@@ -32,6 +32,7 @@ import {
   ChevronRight,
   Zap,
   Database,
+  Globe,
   Store,
   Sparkles,
 } from 'lucide-react';
@@ -46,6 +47,7 @@ import { useAiChat } from '@/components/ai/ai-chat-context';
 export const navItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', group: 'MAIN' },
   { href: '/marketplace', icon: Store, label: 'Marketplace', group: 'OPERATIONS' },
+  { href: '/website', icon: Globe, label: 'Rehanza Store', group: 'OPERATIONS', badge: 'New' },
   { href: '/tasks', icon: ListTodo, label: 'Tasks', group: 'OPERATIONS' },
   { href: '/products', icon: Package, label: 'Products', group: 'CATALOG' },
   { href: '/inventory', icon: Warehouse, label: 'Inventory', group: 'CATALOG' },
@@ -111,7 +113,7 @@ export function SidebarNav() {
   return (
     <Sidebar 
       collapsible="icon" 
-      className="glass-panel border-r border-white/10 bg-slate-950/35 backdrop-blur-2xl transition-all duration-300 rounded-r-[28px] shadow-[0_24px_80px_rgba(2,6,23,0.22)]"
+      className="glass-panel border-r border-white/10 bg-[#060b20]/70 backdrop-blur-2xl transition-all duration-300 rounded-r-[28px] shadow-[0_24px_80px_rgba(2,6,23,0.22)]"
     >
       <SidebarHeader className="p-4 pt-6">
         <div className={cn(
@@ -179,7 +181,7 @@ export function SidebarNav() {
                         className={cn(
                           "h-11 w-full transition-all duration-300 group flex items-center gap-3 px-4 rounded-2xl relative overflow-hidden",
                           isActive 
-                            ? "glass-pill text-white font-black shadow-[0_10px_30px_rgba(99,102,241,0.18)]" 
+                            ? "seller-nav-active glass-pill text-white font-black" 
                             : "text-slate-200/90 hover:bg-white/6 hover:text-white hover:border hover:border-white/10 hover:translate-x-1"
                         )}
                       >
@@ -197,6 +199,12 @@ export function SidebarNav() {
                           {!isCollapsed && (
                             <span className="text-[11px] font-bold uppercase tracking-wider truncate">
                               {item.label}
+                            </span>
+                          )}
+
+                          {!isCollapsed && 'badge' in item && (item as { badge?: string }).badge && (
+                            <span className="seller-badge-new ml-auto rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider shrink-0">
+                              {(item as { badge?: string }).badge}
                             </span>
                           )}
 

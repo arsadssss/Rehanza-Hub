@@ -10,16 +10,22 @@ html {
 :root:not(.theme-blue) body {
   font-family: 'PT Sans', sans-serif;
   min-height: 100vh;
-  background-color: #070d18;
-  background-image: url('/images/bg6.jpg');
-  background-size: cover;
+  background-color: #04081a;
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, rgba(79, 70, 229, 0.20), transparent 60%),
+    radial-gradient(50rem 26rem at -10% 30%, rgba(34, 211, 238, 0.08), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, rgba(124, 58, 237, 0.12), transparent 60%);
+  background-size: auto;
   background-repeat: no-repeat;
   background-attachment: fixed;
 }
 
 :root:not(.theme-blue).dark body {
-  background-color: #070d18;
-  background-image: url('/images/bg6.jpg');
+  background-color: #04081a;
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, rgba(79, 70, 229, 0.20), transparent 60%),
+    radial-gradient(50rem 26rem at -10% 30%, rgba(34, 211, 238, 0.08), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, rgba(124, 58, 237, 0.12), transparent 60%);
   background-position: center center;
   background-repeat: no-repeat;
   background-attachment: fixed;
@@ -673,6 +679,142 @@ body > * {
   .theme-blue header.glass-panel button {
     color: #0f172a !important;
   }
+
+/* =========================================================
+   REHANZA SELLER SUITE — PREMIUM DARK DESIGN SYSTEM
+   Deep navy canvas, blue→purple gradient accents, cyan/green/
+   purple glow. Scoped to the dark (classic) theme; the blue
+   theme keeps its own light design (overrides below).
+   ========================================================= */
+
+:root:not(.theme-blue) {
+  --seller-bg: #04081a;
+  --seller-bg-2: #070d24;
+  --seller-card: rgba(13, 20, 48, 0.66);
+  --seller-card-soft: rgba(13, 20, 48, 0.45);
+  --seller-border: rgba(148, 163, 184, 0.14);
+  --seller-border-strong: rgba(148, 163, 184, 0.22);
+  --seller-accent: #2563eb;
+  --seller-accent-2: #7c3aed;
+  --seller-cyan: #22d3ee;
+  --seller-green: #10b981;
+  --seller-amber: #f59e0b;
+  --seller-rose: #f43f5e;
+}
+
+/* Premium card — deep navy glass, thin border, soft shadow + top glow */
+.seller-card {
+  background: var(--seller-card);
+  border: 1px solid var(--seller-border);
+  border-radius: 1.25rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 20px 50px rgba(2, 6, 23, 0.40);
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+}
+
+/* Primary CTA — blue→purple gradient with glow */
+.seller-btn-gradient {
+  background: linear-gradient(90deg, #2563eb, #7c3aed);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 10px 28px rgba(99, 102, 241, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.seller-btn-gradient:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 34px rgba(99, 102, 241, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.seller-btn-gradient:active {
+  transform: scale(0.98);
+}
+
+/* Dark input — navy field, thin border, indigo focus ring */
+.seller-input {
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid var(--seller-border);
+  color: #f1f5f9;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.seller-input::placeholder {
+  color: #64748b;
+}
+.seller-input:focus {
+  outline: none;
+  border-color: rgba(99, 102, 241, 0.65);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+  background: rgba(2, 6, 23, 0.7);
+}
+
+/* Sidebar active item — blue→purple gradient with glow (dark theme only) */
+:root:not(.theme-blue) .seller-nav-active {
+  background: linear-gradient(90deg, #2563eb, #7c3aed) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow:
+    0 10px 30px rgba(99, 102, 241, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+:root:not(.theme-blue) .seller-nav-active svg {
+  color: #ffffff !important;
+}
+
+/* "New" badge — small gradient pill */
+.seller-badge-new {
+  background: linear-gradient(90deg, #2563eb, #a855f7);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.5);
+}
+
+/* Icon chip — coloured gradient tile with glow (colour via inline style or utility) */
+.seller-icon-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  color: #ffffff;
+  box-shadow:
+    0 8px 20px rgba(2, 6, 23, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Table polish on dark theme */
+:root:not(.theme-blue) .seller-table thead tr {
+  background: rgba(255, 255, 255, 0.02);
+}
+:root:not(.theme-blue) .seller-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+:root:not(.theme-blue) .seller-table tbody tr:hover {
+  background: rgba(99, 102, 241, 0.07);
+}
+
+/* Blue theme fallbacks for the new design-system classes */
+.theme-blue .seller-card {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.theme-blue .seller-input {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+.theme-blue .seller-input::placeholder {
+  color: #94a3b8 !important;
+}
+.theme-blue .seller-input:focus {
+  border-color: #1a56db !important;
+  box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.15) !important;
+}
 
 /* Smooth theme transition */
 * {

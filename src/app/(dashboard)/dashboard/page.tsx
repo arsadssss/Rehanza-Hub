@@ -1,8 +1,8 @@
 "use client";
 
-import Image from 'next/image';
 import Link from 'next/link';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { useSession } from 'next-auth/react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { formatINR } from '@/lib/format';
@@ -28,6 +28,9 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
 // Reconciliation-driven Intelligence Components
+import { WebsiteToday } from './components/website-today';
+import { QuickActions } from './components/quick-actions';
+import { WebsiteOrdersPanel } from './components/website-orders-panel';
 import { ReconciliationSnapshot } from './components/reconciliation-snapshot';
 import { OrderDistribution } from './components/order-distribution';
 import { DailyFinancialTrends } from './components/daily-financial-trends';
@@ -115,37 +118,35 @@ const KpiCard = ({
   periodLabel,
   href,
 }: KpiCardProps) => {
-  const iconBgClass = gradient ? gradient.replace('from-', 'bg-').split(' ')[0] : 'bg-indigo-600';
   const cardContent = (
     <Card className={cn(
-      "glass-panel relative h-full overflow-hidden rounded-[1.5rem] border border-white/10 bg-slate-900/40 shadow-[0_20px_50px_rgba(2,6,23,0.35)] backdrop-blur-xl transition-all duration-300 group",
-      href && "cursor-pointer hover:-translate-y-1 hover:border-indigo-400/40 hover:shadow-[0_20px_60px_rgba(79,70,229,0.22)]"
+      "seller-card relative h-full overflow-hidden transition-all duration-300 group",
+      href && "cursor-pointer hover:-translate-y-1 hover:border-indigo-400/40 hover:shadow-[0_20px_60px_rgba(79,70,229,0.25)]"
     )}>
-      <div className={cn("absolute inset-0 opacity-5 group-hover:opacity-10 transition-opacity bg-gradient-to-br", gradient)} />
-      <CardContent className="p-6 relative z-10 flex flex-col justify-between h-full">
-        <div className="flex justify-between items-start">
-          <div className="space-y-1">
+      <CardContent className="p-5 relative z-10">
+        <div className="flex items-start gap-4">
+          <div className={cn("seller-icon-chip h-12 w-12 shrink-0 bg-gradient-to-br transition-transform group-hover:scale-105", gradient)}>
+            <Icon className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">{title}</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 truncate">{title}</p>
               {href && (
-                <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
               )}
             </div>
-            {loading ? <Skeleton className="h-10 w-24 bg-muted/40" /> : (
+            {loading ? <Skeleton className="h-9 w-24 bg-white/10 mt-1.5" /> : (
               <div>
-                <h2 className="text-3xl font-black font-headline tracking-tighter text-white">
+                <h2 className="text-2xl sm:text-3xl font-black font-headline tracking-tighter text-white mt-0.5">
                   <AnimatedValue value={value} isCurrency={isCurrency} suffix={suffix} />
                 </h2>
                 {periodLabel && (
-                  <p className="text-xs font-semibold text-slate-300/80 mt-1">
+                  <p className="text-xs font-semibold text-slate-400 mt-0.5">
                     {periodLabel}
                   </p>
                 )}
               </div>
             )}
-          </div>
-          <div className={cn("p-3 rounded-2xl shadow-lg shadow-black/5 transition-transform group-hover:scale-105", iconBgClass, "text-white")}>
-            <Icon className="h-5 w-5" />
           </div>
         </div>
         <div className="mt-4 flex items-center gap-2">
@@ -158,7 +159,7 @@ const KpiCard = ({
               {Math.abs(trend)}%
             </div>
           )}
-          <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest">{description}</p>
+          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{description}</p>
         </div>
       </CardContent>
     </Card>
@@ -190,45 +191,44 @@ const LiveOrdersKpiCard = ({
 }: LiveOrdersKpiCardProps) => {
   const cardContent = (
     <Card className={cn(
-      "glass-panel relative h-full overflow-hidden rounded-[1.5rem] border border-white/10 bg-slate-900/40 shadow-[0_20px_50px_rgba(2,6,23,0.35)] backdrop-blur-xl transition-all duration-300 group",
+      "seller-card relative h-full overflow-hidden transition-all duration-300 group",
       href && "cursor-pointer hover:-translate-y-1 hover:border-amber-400/50 hover:shadow-[0_20px_60px_rgba(245,158,11,0.22)]"
     )}>
-      <div className="absolute inset-0 opacity-5 group-hover:opacity-10 transition-opacity bg-gradient-to-br from-amber-500 to-orange-600" />
-      <CardContent className="p-6 relative z-10 flex flex-col justify-between h-full">
-        <div className="flex justify-between items-start">
-          <div className="space-y-1">
+      <CardContent className="p-5 relative z-10">
+        <div className="flex items-start gap-4">
+          <div className="seller-icon-chip h-12 w-12 shrink-0 bg-gradient-to-br from-amber-500 to-orange-600 transition-transform group-hover:scale-105">
+            <Package className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">LIVE ORDERS</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 truncate">LIVE ORDERS</p>
               {href && (
-                <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-amber-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-amber-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
               )}
             </div>
             {loading ? (
-              <Skeleton className="h-10 w-36 bg-muted/40 mt-1" />
+              <Skeleton className="h-9 w-36 bg-white/10 mt-1.5" />
             ) : (
-              <div className="flex items-baseline gap-3.5 mt-1">
+              <div className="flex items-baseline gap-3 mt-0.5">
                 <div>
-                  <span className="text-3xl font-black font-headline tracking-tighter text-amber-400">
+                  <span className="text-2xl sm:text-3xl font-black font-headline tracking-tighter text-amber-400">
                     <AnimatedValue value={pending} />
                   </span>
-                  <span className="text-[10px] font-bold text-muted-foreground ml-1 uppercase tracking-wider">
+                  <span className="text-[10px] font-bold text-slate-500 ml-1 uppercase tracking-wider">
                     Pending
                   </span>
                 </div>
                 <span className="text-white/20 font-light text-2xl select-none">/</span>
                 <div>
-                  <span className="text-3xl font-black font-headline tracking-tighter text-emerald-400">
+                  <span className="text-2xl sm:text-3xl font-black font-headline tracking-tighter text-emerald-400">
                     <AnimatedValue value={readyToShip} />
                   </span>
-                  <span className="text-[10px] font-bold text-muted-foreground ml-1 uppercase tracking-wider">
+                  <span className="text-[10px] font-bold text-slate-500 ml-1 uppercase tracking-wider">
                     Ready to Ship
                   </span>
                 </div>
               </div>
             )}
-          </div>
-          <div className="p-3 rounded-2xl shadow-lg shadow-black/5 bg-amber-600 text-white transition-transform group-hover:scale-105">
-            <Package className="h-5 w-5" />
           </div>
         </div>
 
@@ -238,9 +238,9 @@ const LiveOrdersKpiCard = ({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
-            ● Live from Meesho
+            Live from Meesho
           </div>
-          <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest">Real-Time Sync</p>
+          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Real-Time Sync</p>
         </div>
       </CardContent>
     </Card>
@@ -261,6 +261,8 @@ const LiveOrdersKpiCard = ({
 
 export default function DashboardPage() {
   const { toast } = useToast();
+  const { data: session } = useSession();
+  const userName = session?.user?.name || 'Arsad';
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -470,18 +472,14 @@ export default function DashboardPage() {
   return (
     <div className="relative min-h-screen space-y-10 p-6 md:p-10 font-body">
       {/* 1. Page Header & Global Controls */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 pb-4 border-b border-white/10">
-        <div className="flex items-center gap-3">
-          <Image
-            src="/images/rehanza2.png"
-            alt="Rehanza Hub"
-            width={220}
-            height={56}
-            className="h-10 w-auto object-contain md:h-12"
-          />
-          <h1 className="text-3xl font-black tracking-tighter font-headline text-white md:text-4xl leading-none">
-            Dashboard
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight font-headline text-white md:text-4xl leading-none">
+            Welcome back, {userName}! 👋
           </h1>
+          <p className="text-sm text-slate-400 mt-2 font-medium">
+            Here&apos;s what&apos;s happening with your REHANZA store today.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -595,6 +593,9 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {/* 2b. Rehanza.in website — live today totals from the REHANZA API */}
+      <WebsiteToday />
+
       {/* 3. Reconciliation Snapshot: Returns & RTO, Order Performance, Settlement & Profit */}
       <section>
         <ReconciliationSnapshot
@@ -639,8 +640,8 @@ export default function DashboardPage() {
             />
           </div>
 
-          {/* Order Distribution (4 cols) - Replaces Marketplace Power placeholder */}
-          <div className="lg:col-span-4">
+          {/* Order Distribution + Quick Actions (4 cols) */}
+          <div className="lg:col-span-4 flex flex-col gap-8">
             <OrderDistribution
               orders={reconciliationSummary?.orders || null}
               loading={loading}
@@ -648,9 +649,16 @@ export default function DashboardPage() {
               error={financialsError}
               onRetry={() => fetchAllData()}
             />
+            <QuickActions
+              onSync={() => fetchAllData()}
+              syncing={loading}
+            />
           </div>
         </div>
       </section>
+
+      {/* 4b. Rehanza Store — live website orders from the REHANZA API */}
+      <WebsiteOrdersPanel />
 
       {/* 5. Business Intelligence: 4 AI-Assisted Highlights */}
       <section>

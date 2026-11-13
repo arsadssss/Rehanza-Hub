@@ -35,7 +35,7 @@ export function OrderDistribution({
   // 1. Loading State -> Skeletons
   if (loading) {
     return (
-      <Card className="glass-panel relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-slate-900/40 p-8 shadow-[0_18px_55px_rgba(2,6,23,0.22)] backdrop-blur-xl h-full flex flex-col justify-between">
+      <Card className="seller-card relative overflow-hidden p-8 h-full flex flex-col justify-between">
         <div className="space-y-2">
           <Skeleton className="h-6 w-40 bg-white/10" />
           <Skeleton className="h-4 w-60 bg-white/5" />
@@ -55,7 +55,7 @@ export function OrderDistribution({
   // 2. Error or Missing Data State -> Polished Error Card, NEVER infinite skeleton
   if (error || !orders) {
     return (
-      <Card className="glass-panel relative overflow-hidden rounded-[2.5rem] border border-rose-500/20 bg-rose-950/10 p-8 shadow-[0_18px_55px_rgba(2,6,23,0.22)] backdrop-blur-xl h-full flex flex-col justify-between">
+      <Card className="seller-card relative overflow-hidden p-8 h-full flex flex-col justify-between border-rose-500/20">
         <CardHeader className="p-0 pb-4">
           <div className="flex items-center gap-3">
             <div className="p-2.5 bg-rose-500/10 rounded-xl text-rose-400">
@@ -98,7 +98,7 @@ export function OrderDistribution({
   // 3. Empty Data State (0 total orders)
   if (orders.totalOrders === 0) {
     return (
-      <Card className="glass-panel relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-slate-900/40 p-8 shadow-[0_18px_55px_rgba(2,6,23,0.22)] backdrop-blur-xl h-full flex flex-col justify-between">
+      <Card className="seller-card relative overflow-hidden p-8 h-full flex flex-col justify-between">
         <CardHeader className="p-0 pb-4">
           <div className="flex items-center gap-3">
             <div className="p-2.5 bg-indigo-500/10 rounded-xl text-indigo-400">
@@ -173,7 +173,7 @@ export function OrderDistribution({
   const activePieData = distributionData.filter((d) => d.count > 0);
 
   return (
-    <Card className="glass-panel relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-slate-900/40 shadow-[0_18px_55px_rgba(2,6,23,0.22)] backdrop-blur-xl h-full flex flex-col justify-between">
+    <Card className="seller-card relative overflow-hidden h-full flex flex-col justify-between">
       <CardHeader className="p-8 pb-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -238,10 +238,10 @@ export function OrderDistribution({
           {/* Center Summary Label */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <span className="text-2xl font-black font-headline tracking-tight text-white leading-none">
-              {orders.deliveredRate}%
+              {orders.totalOrders}
             </span>
-            <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-400 mt-1">
-              Delivered
+            <span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 mt-1">
+              Total Orders
             </span>
           </div>
         </div>

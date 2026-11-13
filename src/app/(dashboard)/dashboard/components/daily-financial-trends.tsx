@@ -35,7 +35,7 @@ export function DailyFinancialTrends({
 
   if (loading) {
     return (
-      <Card className="glass-panel relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-slate-900/40 p-8 shadow-[0_18px_55px_rgba(2,6,23,0.22)] backdrop-blur-xl h-full flex flex-col justify-between">
+      <Card className="seller-card relative overflow-hidden p-8 h-full flex flex-col justify-between">
         <div className="flex justify-between items-center">
           <div className="space-y-2">
             <Skeleton className="h-6 w-48 bg-white/10" />
@@ -65,7 +65,7 @@ export function DailyFinancialTrends({
   const totalProfit = dailyTrends.reduce((sum, d) => sum + d.profit, 0);
 
   return (
-    <Card className="glass-panel relative overflow-hidden rounded-[2.5rem] border border-white/10 bg-slate-900/40 shadow-[0_18px_55px_rgba(2,6,23,0.22)] backdrop-blur-xl h-full">
+    <Card className="seller-card relative overflow-hidden h-full">
       <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-8 pb-4 gap-4">
         <div>
           <div className="flex items-center gap-3">
@@ -85,7 +85,7 @@ export function DailyFinancialTrends({
             className={cn(
               'px-3 py-1.5 rounded-xl text-xs font-bold transition-all',
               activeSeries === 'all'
-                ? 'bg-indigo-600 text-white shadow-md'
+                ? 'seller-btn-gradient'
                 : 'bg-white/5 text-slate-400 hover:text-white'
             )}
           >
@@ -96,7 +96,7 @@ export function DailyFinancialTrends({
             className={cn(
               'px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5',
               activeSeries === 'revenue'
-                ? 'bg-indigo-500 text-white shadow-md'
+                ? 'seller-btn-gradient'
                 : 'bg-white/5 text-slate-400 hover:text-white'
             )}
           >
@@ -108,7 +108,7 @@ export function DailyFinancialTrends({
             className={cn(
               'px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5',
               activeSeries === 'settlement'
-                ? 'bg-cyan-600 text-white shadow-md'
+                ? 'seller-btn-gradient'
                 : 'bg-white/5 text-slate-400 hover:text-white'
             )}
           >
@@ -120,7 +120,7 @@ export function DailyFinancialTrends({
             className={cn(
               'px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5',
               activeSeries === 'profit'
-                ? 'bg-emerald-600 text-white shadow-md'
+                ? 'seller-btn-gradient'
                 : 'bg-white/5 text-slate-400 hover:text-white'
             )}
           >
@@ -183,7 +183,7 @@ export function DailyFinancialTrends({
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
+                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.38} />
                     <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="colorSettlement" x1="0" y1="0" x2="0" y2="1">
@@ -251,7 +251,7 @@ export function DailyFinancialTrends({
                     type="monotone"
                     dataKey="revenue"
                     name="revenue"
-                    stroke="#6366f1"
+                    stroke="#a78bfa"
                     strokeWidth={3}
                     fillOpacity={1}
                     fill="url(#colorRevenue)"
