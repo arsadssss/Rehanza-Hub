@@ -125,8 +125,8 @@ const SHOP_DEFS = [
   {
     key: 'lifestyle',
     label: 'Rehanza Lifestyle',
-    email: 'rehanzacollection@gmail.com',
-    match: /lifestyle|collection/i,
+    email: 'rehanzaofficial@gmail.com',
+    match: /lifestyle|home|official/i,
     tone: 'orange' as const,
     icon: ShoppingBag,
   },

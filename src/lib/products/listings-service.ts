@@ -28,7 +28,7 @@ export type ProductTypeKey = (typeof PRODUCT_TYPES)[number]['key'];
 /** Shops matched by account name (accounts table has id + name only). */
 export const SHOP_DEFS = [
   { key: 'shop', label: 'Rehanza Shop', email: 'rehanza.shop@gmail.com', match: /^\s*rehanza\s*$|shop/i },
-  { key: 'lifestyle', label: 'Rehanza Lifestyle', email: 'rehanzacollection@gmail.com', match: /lifestyle|collection/i },
+  { key: 'lifestyle', label: 'Rehanza Lifestyle', email: 'rehanzaofficial@gmail.com', match: /lifestyle|home|official/i },
 ] as const;
 export type ShopKey = (typeof SHOP_DEFS)[number]['key'];
 
@@ -118,7 +118,7 @@ export function normalizeProductType(value: unknown): ProductTypeKey | null {
 interface AccountRow { id: string; name: string }
 
 async function getAccounts(): Promise<AccountRow[]> {
-  return sql`SELECT id, name FROM accounts ORDER BY name ASC`;
+  return sql`SELECT id::text AS id, name FROM accounts ORDER BY name ASC`;
 }
 
 function shopForAccount(name: string): { key: ShopKey | null; label: string; email: string | null } {
@@ -134,7 +134,10 @@ function resolveAccount(accounts: AccountRow[], ref: string | undefined): Accoun
   const v = String(ref).trim().toLowerCase();
   const byId = accounts.find((a) => a.id === ref);
   if (byId) return byId;
-  const def = SHOP_DEFS.find((s) => s.key === v || s.email === v || s.label.toLowerCase() === v);
+  // Legacy alias: Lifestyle email was corrected to rehanzaofficial@gmail.com
+  // (owner, 16 Dec 2026); old import files may still carry the collection email.
+  const refNorm = v === 'rehanzacollection@gmail.com' ? 'rehanzaofficial@gmail.com' : v;
+  const def = SHOP_DEFS.find((s) => s.key === refNorm || s.email === refNorm || s.label.toLowerCase() === refNorm);
   if (def) return accounts.find((a) => def.match.test(a.name || '')) || null;
   return accounts.find((a) => (a.name || '').toLowerCase() === v) || null;
 }
@@ -193,7 +196,7 @@ export async function getListings(filters: ListingFilters) {
   if (filters.account && filters.account !== 'all') {
     const account = resolveAccount(accounts, filters.account);
     // Unknown account filter => no rows rather than silently showing all.
-    add('ps.account_id = ?', account ? account.id : '__none__');
+    add('ps.account_id::text = ?', account ? account.id : '__none__');
   }
 
   if (filters.search?.trim()) {
@@ -206,7 +209,7 @@ export async function getListings(filters: ListingFilters) {
   const rows = await sql(
     `SELECT ps.*, a.name AS account_name
        FROM product_skus ps
-       LEFT JOIN accounts a ON a.id = ps.account_id
+       LEFT JOIN accounts a ON a.id::text = ps.account_id::text
       WHERE ${where.join(' AND ')}
       ORDER BY ps.platform ASC, a.name ASC, ps.product_type ASC, ps.sku ASC
       LIMIT 1000`,
@@ -215,7 +218,7 @@ export async function getListings(filters: ListingFilters) {
 
   // Unfiltered counts for tabs/pills (new listings only).
   const countRows = await sql`
-    SELECT platform, product_type, account_id, COUNT(*)::int AS count
+    SELECT platform, product_type, account_id::text AS account_id, COUNT(*)::int AS count
       FROM product_skus
      WHERE product_type IN ('bottle','juicer','makhana')
      GROUP BY platform, product_type, account_id`;
@@ -259,13 +262,31 @@ export async function upsertListing(input: ListingInput, source = 'manual') {
   if (error) throw new Error(error);
   await ensureProductListingColumns();
   const accounts = await getAccounts();
-  const account = resolveAccount(accounts, input.account);
+  let account = resolveAccount(accounts, input.account);
+  if (!account) {
+    // Create-or-map: known shop (key/email/label) with no account row yet
+    // (e.g. Rehanza Lifestyle / rehanzaofficial@gmail.com) gets its row created
+    // by name — accounts table is id + name only, no email column.
+    const v = String(input.account || '').trim().toLowerCase();
+    const refNorm = v === 'rehanzacollection@gmail.com' ? 'rehanzaofficial@gmail.com' : v;
+    const def = SHOP_DEFS.find((d) => d.key === refNorm || d.email === refNorm || d.label.toLowerCase() === refNorm);
+    if (def) {
+      try {
+        const [created] = await sql`
+          INSERT INTO accounts (name) VALUES (${def.label})
+          RETURNING id::text AS id, name`;
+        account = created || null;
+      } catch (e) {
+        console.error('ensure shop account failed:', e);
+      }
+    }
+  }
   if (!account) throw new Error('Account not found — use Rehanza Shop or Rehanza Lifestyle');
 
   const sku = input.sku.trim();
   const [existing] = await sql`
     SELECT id FROM product_skus
-     WHERE account_id = ${account.id} AND platform = ${platform}
+     WHERE account_id::text = ${account.id} AND platform = ${platform}
        AND LOWER(sku) = LOWER(${sku})`;
 
   const fields = {
@@ -293,7 +314,7 @@ export async function upsertListing(input: ListingInput, source = 'manual') {
         image_url = COALESCE(${fields.imageUrl}, image_url),
         source = ${source},
         updated_at = NOW()
-      WHERE id = ${existing.id}
+      WHERE id::text = ${existing.id}
       RETURNING *`;
     return { created: false, row };
   }
@@ -333,7 +354,7 @@ export async function updateListing(id: string, input: ListingInput) {
       listing_url = ${input.listingUrl?.trim() || null},
       image_url = ${input.imageUrl?.trim() || null},
       updated_at = NOW()
-    WHERE id = ${id} AND product_type IN ('bottle','juicer','makhana')
+    WHERE id::text = ${id} AND product_type IN ('bottle','juicer','makhana')
     RETURNING *`;
   if (!row) throw new Error('Listing not found');
   return row;
@@ -343,7 +364,7 @@ export async function deleteListing(id: string) {
   await ensureProductListingColumns();
   const rows = await sql`
     DELETE FROM product_skus
-     WHERE id = ${id} AND product_type IN ('bottle','juicer','makhana')
+     WHERE id::text = ${id} AND product_type IN ('bottle','juicer','makhana')
      RETURNING id`;
   return rows.length > 0;
 }
