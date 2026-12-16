@@ -5,7 +5,7 @@ const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 const DEFAULT_LEGACY_BASE_URL = "https://api.xkiro.com/v1";
 const DEFAULT_LEGACY_MODEL = "openai/gpt-5.3-codex-spark";
 
-function getGeminiApiKey(): string | undefined {
+export function getGeminiApiKey(): string | undefined {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   return apiKey || undefined;
 }
@@ -51,7 +51,6 @@ export function getAiModel(): string {
 export const GEMINI_MODEL_FALLBACKS = [
   "gemini-2.0-flash",
   "gemini-2.0-flash-lite",
-  "gemini-1.5-flash",
 ] as const;
 
 /**

@@ -54,7 +54,7 @@ const StatCard = ({ title, value, icon: Icon, tone, loading }: { title: string; 
             <div className="p-6 flex items-center justify-between">
                 <div>
                     <h3 className={cn("text-[11px] font-black uppercase tracking-[0.14em]", tone === 'white' ? "text-muted-foreground" : "finexy-sub")}>{title}</h3>
-                    <AnimatedINR value={value} className={cn("block text-3xl sm:text-4xl font-black font-headline tracking-tight mt-2", tone === 'white' ? "text-foreground" : "text-white")} />
+                    <AnimatedINR value={value} className={cn("block text-3xl sm:text-4xl font-black font-headline tracking-tight mt-2", tone === 'white' ? "text-foreground" : "!text-white")} />
                 </div>
                 <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", tone === 'white' ? "bg-primary/10 text-primary" : "bg-white/15 text-white")}>
                     <Icon className="h-5 w-5" />

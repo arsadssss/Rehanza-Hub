@@ -361,7 +361,7 @@ export function PayoutsContent() {
                         <Icon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
-                        <p className={cn("font-black text-base leading-tight truncate", dark ? "text-white" : "text-foreground")}>
+                        <p className={cn("font-black text-base leading-tight truncate", dark ? "!text-white" : "text-foreground")}>
                           {shop.label}
                         </p>
                         <p className={cn("text-[11px] font-semibold truncate", dark ? "finexy-sub" : "text-muted-foreground")}>

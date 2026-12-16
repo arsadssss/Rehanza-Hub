@@ -53,22 +53,22 @@ export function QuickActions({ onSync, syncing = false }: QuickActionsProps) {
             href="/website"
             className="finexy-card-black group relative overflow-hidden rounded-[1.25rem] p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(16,16,16,0.30)]"
           >
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-black text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-black !text-white">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Live
             </span>
             <ShoppingCart className="mt-5 h-6 w-6 text-white transition-transform group-hover:scale-110" />
-            <p className="mt-2 text-sm font-black text-white">View Orders</p>
+            <p className="mt-2 text-sm font-black !text-white">View Orders</p>
             <p className="finexy-sub text-[11px] font-semibold">Rehanza Store</p>
           </Link>
           <Link
             href="/finance?tab=payouts"
             className="finexy-card-orange group relative overflow-hidden rounded-[1.25rem] p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(255,90,31,0.35)]"
           >
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-black text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-black !text-white">
               <span className="h-1.5 w-1.5 rounded-full bg-white" /> Active
             </span>
             <Wallet className="mt-5 h-6 w-6 text-white transition-transform group-hover:scale-110" />
-            <p className="mt-2 text-sm font-black text-white">View Payments</p>
+            <p className="mt-2 text-sm font-black !text-white">View Payments</p>
             <p className="finexy-sub text-[11px] font-semibold">All platforms</p>
           </Link>
         </div>

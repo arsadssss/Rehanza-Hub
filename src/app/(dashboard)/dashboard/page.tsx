@@ -251,7 +251,7 @@ const SmallCard = ({
         {loading ? (
           <Skeleton className={cn('mt-3 h-8 w-24', isDark ? 'bg-white/20' : 'bg-muted')} />
         ) : (
-          <h3 className={cn('mt-1.5 font-headline text-[26px] font-black leading-none tracking-tight', isDark ? 'text-white' : 'text-foreground')}>
+          <h3 className={cn('mt-1.5 font-headline text-[26px] font-black leading-none tracking-tight', isDark ? '!text-white' : 'text-foreground')}>
             <AnimatedValue value={value} isCurrency={isCurrency} suffix={suffix} />
           </h3>
         )}

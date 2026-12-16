@@ -5,7 +5,12 @@ import type {
 } from "openai/resources/chat/completions";
 import OpenAI from "openai";
 import { executeCrmTool } from "./tool-executor";
-import { getAiModelCandidates, isModelNotFoundError } from "./client";
+import { getAiModelCandidates, getGeminiApiKey, isModelNotFoundError } from "./client";
+import {
+  callGeminiNative,
+  toGeminiContents,
+  type GeminiContent,
+} from "./gemini-native";
 
 /**
  * Strict allowlist of permitted tools.
@@ -205,6 +210,152 @@ export interface OrchestratorResult {
  * Detects both native OpenAI tool_calls and textual DSML/XML tool invocations.
  * Guarantees zero leakage of internal tool markup to the user.
  */
+
+/**
+ * Gemini native-REST variant of the tool loop (generateContent).
+ * Same allowlist / sources / sanitize guarantees as the OpenAI-compat loop;
+ * only the transport and message format differ. Model fallback on 404:
+ * configured model → gemini-2.0-flash → gemini-2.0-flash-lite. 429 quota
+ * errors propagate unchanged for the route's Hindi quota message.
+ */
+async function runGeminiNativeOrchestrator(
+  apiKey: string,
+  model: string,
+  messages: ChatCompletionMessageParam[],
+  tools: ChatCompletionTool[],
+  accountId: string,
+  maxTurns: number
+): Promise<OrchestratorResult> {
+  const { systemInstruction, contents } = toGeminiContents(messages);
+  const modelCandidates = getAiModelCandidates(model);
+  const failedModels = new Set<string>();
+  let activeModel = modelCandidates[0];
+  const toolsExecuted: Array<{ name: string; args: any }> = [];
+  const sourcesSet = new Set<string>();
+  let finalAnswer = "";
+  let turn = 0;
+
+  const callWithFallback = async (withTools: boolean) => {
+    for (;;) {
+      try {
+        return await callGeminiNative({
+          apiKey,
+          model: activeModel,
+          systemInstruction,
+          contents,
+          tools: withTools ? tools : undefined,
+          temperature: 0.2,
+        });
+      } catch (apiErr: any) {
+        failedModels.add(activeModel);
+        const nextModel = isModelNotFoundError(apiErr)
+          ? modelCandidates.find((candidate) => !failedModels.has(candidate))
+          : undefined;
+        if (!nextModel) {
+          throw apiErr;
+        }
+        console.warn(
+          `[AI_CHAT] Model "${activeModel}" failed with status ${apiErr?.status} (${apiErr?.message}). Falling back to "${nextModel}"...`
+        );
+        activeModel = nextModel;
+      }
+    }
+  };
+
+  while (turn < maxTurns) {
+    turn++;
+    const result = await callWithFallback(true);
+
+    const detectedCalls: NormalizedToolCall[] = result.functionCalls.map(
+      (call, index) => ({
+        id: `call_gemini_${turn}_${index}`,
+        name: call.name,
+        args: call.args || {},
+        isTextual: false,
+      })
+    );
+    // Textual tool-call fallback, same as the OpenAI-compat loop.
+    for (const call of parseToolCallsFromContent(result.text || "")) {
+      detectedCalls.push({
+        id: `call_textual_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        name: call.name,
+        args: call.args,
+        isTextual: true,
+      });
+    }
+
+    if (detectedCalls.length === 0) {
+      finalAnswer = sanitizeAssistantResponse(result.text || "");
+      break;
+    }
+
+    console.log("[AI_CHAT] Tool execution started");
+    // Echo the model's own parts back (preserves functionCall parts and any
+    // thoughtSignature), then append functionResponse parts as a user turn.
+    contents.push({ role: "model", parts: result.modelParts });
+
+    const responseParts = await Promise.all(
+      detectedCalls.map(async (call) => {
+        toolsExecuted.push({ name: call.name, args: call.args });
+
+        if (!ALLOWED_CRM_TOOLS.has(call.name)) {
+          console.warn(`[AI Security] Rejected disallowed tool: ${call.name}`);
+          return {
+            functionResponse: {
+              name: call.name,
+              response: { error: `Tool "${call.name}" is not permitted or unknown.` },
+            },
+          };
+        }
+
+        sourcesSet.add(TOOL_HUMAN_SOURCES[call.name] || "CRM Live Data");
+
+        try {
+          const toolResult = await executeCrmTool(call.name, call.args, accountId);
+          const response =
+            toolResult && typeof toolResult === "object" && !Array.isArray(toolResult)
+              ? toolResult
+              : { result: toolResult };
+          return { functionResponse: { name: call.name, response } };
+        } catch (toolErr: any) {
+          console.error(
+            "[AI_CHAT_ERROR]",
+            JSON.stringify({
+              stage: "tool",
+              message: `Failed executing ${call.name}: ${toolErr?.message || "unknown error"}`,
+            })
+          );
+          return {
+            functionResponse: {
+              name: call.name,
+              response: {
+                error: `Failed to retrieve data for ${call.name}. Please proceed with available context.`,
+              },
+            },
+          };
+        }
+      })
+    );
+    contents.push({ role: "user", parts: responseParts } as GeminiContent);
+  }
+
+  if (!finalAnswer && turn >= maxTurns) {
+    console.log("[AI_CHAT] Final synthesis after max tool turns");
+    const finalResult = await callWithFallback(false);
+    finalAnswer = sanitizeAssistantResponse(finalResult.text || "");
+  }
+
+  if (!finalAnswer) {
+    finalAnswer = "I analyzed your business data, but could not format the final summary. Please try asking again.";
+  }
+
+  return {
+    answer: finalAnswer,
+    sources: Array.from(sourcesSet),
+    toolsUsed: toolsExecuted,
+  };
+}
+
 export async function runToolOrchestrator(
   client: OpenAI,
   model: string,
@@ -213,6 +364,21 @@ export async function runToolOrchestrator(
   accountId: string,
   maxTurns: number = 4
 ): Promise<OrchestratorResult> {
+  // Gemini keys go through the native REST transport — the
+  // OpenAI-compatible endpoint 404s for every model with the production
+  // key. Legacy provider config keeps the OpenAI-compat loop below.
+  const geminiApiKey = getGeminiApiKey();
+  if (geminiApiKey) {
+    return runGeminiNativeOrchestrator(
+      geminiApiKey,
+      model,
+      messages,
+      tools,
+      accountId,
+      maxTurns
+    );
+  }
+
   let turn = 0;
   let finalAnswer = "";
   // Configured model first (GEMINI_MODEL override or default), then the

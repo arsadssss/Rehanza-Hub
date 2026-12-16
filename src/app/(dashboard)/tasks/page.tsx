@@ -173,7 +173,7 @@ const ProgressCard = ({ title, stats: rawStats, gradient, loading, icon: Icon }:
                                         {title}
                                     </h3>
                                     <div className="flex items-center gap-3 mt-1">
-                                        <div className="text-4xl font-bold tracking-tight text-white">
+                                        <div className="text-4xl font-bold tracking-tight !text-white">
                                             {animatedValue.toFixed(0)}%
                                         </div>
                                         <div className={cn(
@@ -200,12 +200,12 @@ const ProgressCard = ({ title, stats: rawStats, gradient, loading, icon: Icon }:
                                 
                                 <div className="flex flex-wrap justify-between items-center gap-2">
                                     <div className="flex items-baseline gap-1.5 bg-white/10 px-3 py-1 rounded-full">
-                                        <span className="text-xl font-black tracking-tight">{animatedCount}</span>
+                                        <span className="text-xl font-black tracking-tight !text-white">{animatedCount}</span>
                                         <span className="text-[9px] font-black text-white/50 uppercase tracking-widest">/ {stats.total} COMPLETED</span>
                                     </div>
                                     <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-tighter px-3 py-1.5 bg-white/10 rounded-full group-hover:bg-white/20 transition-colors">
                                         <Icon className="h-3 w-3 opacity-70" />
-                                        <span>{stats.percentage >= 100 ? "Fully Synced" : "Operational"}</span>
+                                        <span className="!text-white">{stats.percentage >= 100 ? "Fully Synced" : "Operational"}</span>
                                     </div>
                                 </div>
                             </div>

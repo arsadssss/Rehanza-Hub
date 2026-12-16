@@ -1006,10 +1006,17 @@ body > * {
   theme has no remap; the plain selector covers it and non-main surfaces).
   Nested light surfaces (e.g. a bg-white pill with text-black inside a black
   card) are excluded via :where() so the exclusion adds no specificity.
+  Round 2 (16 Dec re-QA): two escapes remained. (1) The exclusion `.bg-card *`
+  matched EVERYTHING inside a ui/Card (its base class is bg-card) — including
+  <Card className="finexy-card-black"> itself and finexy links nested in a
+  Card — so the guard never applied there. The exclusion is now scoped to
+  light surfaces that are DESCENDANTS of the finexy card. (2) The legacy
+  `.font-black.text-white` remap is 0-4-1 and outranked this guard (0-3-4);
+  .text-white/.font-black in the target :is() raises the guard to 0-4-3.
 */
-html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *, .text-black)),
-html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *, .text-black)),
-:is(.finexy-card-black, .finexy-card-orange) :is(h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *, .text-black)) {
+html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.text-white, .font-black, h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(:is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background), :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background) *, .text-black)),
+html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.text-white, .font-black, h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(:is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background), :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background) *, .text-black)),
+:is(.finexy-card-black, .finexy-card-orange) :is(.text-white, .font-black, h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(:is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background), :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background) *, .text-black)) {
   color: #ffffff !important;
 }
 /* Secondary text on black/orange cards: muted white, not full white */
