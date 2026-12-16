@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/";
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 const DEFAULT_LEGACY_BASE_URL = "https://api.xkiro.com/v1";
 const DEFAULT_LEGACY_MODEL = "openai/gpt-5.3-codex-spark";
 
@@ -49,8 +49,8 @@ export function getAiModel(): string {
  * model — GEMINI_MODEL env override or the default — is always first.
  */
 export const GEMINI_MODEL_FALLBACKS = [
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
 ] as const;
 
 /**
