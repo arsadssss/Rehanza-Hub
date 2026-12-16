@@ -91,6 +91,33 @@ export function ensureProductListingColumns(): Promise<boolean> {
         await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS listing_url TEXT`;
         await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS image_url TEXT`;
         await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS source TEXT`;
+        // Fix 16 Dec 2026 (owner approved): old DB unique rule was
+        // (account_id, sku) — same SKU on another platform was rejected
+        // (9 Meesho listings failed vs Flipkart SKUs). Replace with
+        // (account_id, platform, sku).
+        await sql`
+          DO $$
+          DECLARE c RECORD;
+          BEGIN
+            FOR c IN
+              SELECT con.conname
+                FROM pg_constraint con
+                JOIN pg_class rel ON rel.oid = con.conrelid
+               WHERE rel.relname = 'product_skus'
+                 AND con.contype = 'u'
+                 AND (
+                   SELECT array_agg(att.attname ORDER BY att.attname)
+                     FROM unnest(con.conkey) AS k(attnum)
+                     JOIN pg_attribute att
+                       ON att.attrelid = rel.oid AND att.attnum = k.attnum
+                 ) = ARRAY['account_id','sku']
+            LOOP
+              EXECUTE 'ALTER TABLE product_skus DROP CONSTRAINT ' || quote_ident(c.conname);
+            END LOOP;
+          END $$`;
+        await sql`
+          CREATE UNIQUE INDEX IF NOT EXISTS product_skus_account_platform_sku_key
+            ON product_skus (account_id, platform, LOWER(sku))`;
         return true;
       } catch (error) {
         console.error('ensureProductListingColumns failed:', error);
