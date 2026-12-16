@@ -95,6 +95,7 @@ export function ensureProductListingColumns(): Promise<boolean> {
         // (account_id, sku) — same SKU on another platform was rejected
         // (9 Meesho listings failed vs Flipkart SKUs). Replace with
         // (account_id, platform, sku).
+        await sql`ALTER TABLE product_skus DROP CONSTRAINT IF EXISTS uq_product_skus_acc_sku`;
         await sql`
           DO $$
           DECLARE c RECORD;
