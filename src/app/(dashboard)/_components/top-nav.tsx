@@ -37,6 +37,7 @@ import {
 import { LogoutButton } from '@/components/logout-button';
 import { MobileHeader } from './mobile-header';
 import { isNavItemActive } from './nav-active';
+import { useGlidePill, glidePillClass } from './glide-pill';
 import { MobileBottomNav } from './mobile-bottom-nav';
 import { apiFetch } from '@/lib/apiFetch';
 import { cn } from '@/lib/utils';
@@ -193,6 +194,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         !(item.href === '/finance' && sidebarConfig['/payments'] === false))
   );
   const primaryNavItems = visibleNavItems.filter((item) => item.group !== 'SECONDARY');
+  const headerActiveIndex = primaryNavItems.findIndex((item) => isItemActive(item.href));
+  const headerGlide = useGlidePill(headerActiveIndex, [primaryNavItems.length]);
   const secondaryNavItems = visibleNavItems.filter((item) => item.group === 'SECONDARY');
   // Rail: primary items + Reports + Settings (Profile lives in the header chip).
   const railItems = visibleNavItems.filter((item) => item.href !== '/profile');
@@ -222,19 +225,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           {/* Center text pill nav — active = black pill (reference) */}
-          <nav className="mx-auto flex items-center gap-0.5" aria-label="Primary">
-            {primaryNavItems.map((item) => {
+          <nav ref={headerGlide.containerRef as any} className="relative mx-auto flex items-center gap-0.5" aria-label="Primary">
+            <span aria-hidden className={glidePillClass} style={headerGlide.pillStyle} />
+            {primaryNavItems.map((item, i) => {
               const isActive = isItemActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  ref={headerGlide.setItemRef(i) as any}
                   title={item.label}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-all duration-200 lg:px-4',
+                    'relative z-10 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors duration-300 lg:px-4',
                     isActive
-                      ? 'bg-foreground text-background shadow-sm'
+                      ? 'text-background'
                       : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
                   )}
                 >

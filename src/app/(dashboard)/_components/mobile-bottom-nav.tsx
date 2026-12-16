@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isNavItemActive } from './nav-active';
+import { useGlidePill, glidePillClass } from './glide-pill';
 
 const bottomNavItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Home' },
@@ -42,6 +43,9 @@ export function MobileBottomNav() {
 
   const isItemActive = (href: string) => isNavItemActive(href, currentPath);
   const moreActive = moreItems.some((item) => isItemActive(item.href));
+  const activeIndex = moreActive || moreOpen ? bottomNavItems.length
+    : bottomNavItems.findIndex((item) => isItemActive(item.href));
+  const { containerRef, setItemRef, pillStyle } = useGlidePill(activeIndex, [moreOpen], 56);
 
   const itemClass = (isActive: boolean) =>
     cn(
@@ -50,8 +54,8 @@ export function MobileBottomNav() {
     );
   const pillClass = (isActive: boolean) =>
     cn(
-      'flex items-center justify-center rounded-full px-4 py-1.5 transition-colors',
-      isActive && 'bg-foreground text-background',
+      'relative z-10 flex items-center justify-center rounded-full px-4 py-1.5 transition-colors duration-300',
+      isActive && 'text-background',
     );
   const labelClass = (isActive: boolean) =>
     cn('text-[10px] font-bold uppercase tracking-tighter', isActive ? 'opacity-100' : 'opacity-70');
@@ -96,15 +100,17 @@ export function MobileBottomNav() {
           </div>
         </div>
       )}
-      <nav className="fixed bottom-3 left-3 right-3 z-50 flex h-16 items-center justify-around rounded-full border border-border bg-card/95 px-2 shadow-[0_12px_32px_rgba(16,16,16,0.12)] backdrop-blur-xl md:hidden">
-        {bottomNavItems.map((item) => {
+      <nav ref={containerRef as any} className="fixed bottom-3 left-3 right-3 z-50 flex h-16 items-center justify-around rounded-full border border-border bg-card/95 px-2 shadow-[0_12px_32px_rgba(16,16,16,0.12)] backdrop-blur-xl md:hidden">
+        <span aria-hidden className={glidePillClass} style={{ ...pillStyle, height: 32, marginTop: 6 }} />
+        {bottomNavItems.map((item, i) => {
           const isActive = isItemActive(item.href);
           return (
             <Link
               key={item.href}
               href={item.href}
+              ref={setItemRef(i) as any}
               aria-current={isActive ? 'page' : undefined}
-              className={itemClass(isActive)}
+              className={cn(itemClass(isActive), 'relative z-10')}
             >
               <div className={pillClass(isActive)}>
                 <item.icon className={cn('h-5 w-5', isActive ? 'stroke-[2.5px]' : 'stroke-2')} />
@@ -118,7 +124,8 @@ export function MobileBottomNav() {
           aria-label="More pages"
           aria-expanded={moreOpen}
           onClick={() => setMoreOpen((v) => !v)}
-          className={itemClass(moreActive || moreOpen)}
+          ref={setItemRef(bottomNavItems.length) as any}
+          className={cn(itemClass(moreActive || moreOpen), 'relative z-10')}
         >
           <div className={pillClass(moreActive || moreOpen)}>
             <Menu className={cn('h-5 w-5', moreActive || moreOpen ? 'stroke-[2.5px]' : 'stroke-2')} />

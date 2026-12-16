@@ -1,3 +1,10 @@
+
+// GET cache: same data 20s tak dobara network par nahi jata — page switch
+// turant render hota hai. Koi bhi mutation (POST/PUT/DELETE) cache saaf kar deta hai.
+const getCache = new Map<string, { at: number; body: string; status: number }>();
+const inFlight = new Map<string, Promise<Response>>();
+const CACHE_MS = 20_000;
+
 export async function apiFetch(
   url: string,
   options: RequestInit = {}
@@ -25,6 +32,29 @@ export async function apiFetch(
 
   if (accountId && !headers["x-account-id"]) {
     headers["x-account-id"] = accountId;
+  }
+
+  const method = (options.method || "GET").toUpperCase();
+  if (method !== "GET") getCache.clear();
+
+  if (method === "GET" && typeof window !== "undefined") {
+    const key = `${accountId || ""}|${url}`;
+    const hit = getCache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_MS) {
+      return new Response(hit.body, { status: hit.status, headers: { "Content-Type": "application/json" } });
+    }
+    const pending = inFlight.get(key);
+    if (pending) return pending.then((r) => r.clone());
+    const req = fetch(url, { ...options, headers }).then(async (res) => {
+      if (res.ok) {
+        const body = await res.clone().text();
+        getCache.set(key, { at: Date.now(), body, status: res.status });
+      }
+      inFlight.delete(key);
+      return res;
+    });
+    inFlight.set(key, req);
+    return req.then((r) => r.clone());
   }
 
   const response = await fetch(url, {
