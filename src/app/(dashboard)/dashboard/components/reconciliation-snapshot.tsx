@@ -161,7 +161,7 @@ export function ReconciliationSnapshot({
           No reconciliation data recorded for {periodLabel}.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Upload Meesho Orders and Payments CSV files in Reconciliation Center to populate.
+          Upload Orders and Payments CSV files in Reconciliation Center to populate.
         </p>
       </Card>
     );
@@ -189,7 +189,7 @@ export function ReconciliationSnapshot({
             No reconciliation data recorded for {periodLabel}.
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Upload Meesho Orders and Payments CSV files in Reconciliation Center to populate.
+            Upload Orders and Payments CSV files in Reconciliation Center to populate.
           </p>
         </Card>
       </div>

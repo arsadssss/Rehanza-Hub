@@ -1,9 +1,9 @@
 import React from "react";
 import { AppShell } from "./_components/top-nav";
 import { AccountInitializer } from "@/components/account-initializer";
-import { OrderNotificationListener } from "@/components/meesho/order-notification-listener";
 import { AiChatProvider } from "@/components/ai/ai-chat-context";
-import { AiCopilotModal } from "@/components/ai/ai-copilot-modal";
+
+import { AiCopilotModal } from "./_components/copilot-lazy";
 
 export default function DashboardLayout({
   children,
@@ -13,7 +13,6 @@ export default function DashboardLayout({
   return (
     <>
       <AccountInitializer />
-      <OrderNotificationListener />
       <AiChatProvider>
         <AppShell>{children}</AppShell>
         <AiCopilotModal />

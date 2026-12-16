@@ -1,6 +1,7 @@
 "use client";
 
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import { useToast } from '@/hooks/use-toast';
@@ -32,7 +33,10 @@ import { Button } from '@/components/ui/button';
 import { QuickActions } from './components/quick-actions';
 import { WebsiteOrdersPanel } from './components/website-orders-panel';
 import { ReconciliationSnapshot } from './components/reconciliation-snapshot';
-import { DailyFinancialTrends } from './components/daily-financial-trends';
+const DailyFinancialTrends = dynamic(
+  () => import('./components/daily-financial-trends').then((m) => m.DailyFinancialTrends),
+  { ssr: false, loading: () => <Skeleton className="h-full min-h-[240px] w-full" /> }
+);
 import { AiAssistButton } from '@/components/ai/ai-assist-button';
 import { useAiChat } from '@/components/ai/ai-chat-context';
 
@@ -103,7 +107,7 @@ interface PlatformWallet {
   count: number;
 }
 
-const PLATFORM_ORDER = ['Meesho', 'Amazon', 'Flipkart', 'Myntra'];
+const PLATFORM_ORDER = ['Amazon', 'Flipkart', 'Myntra'];
 
 /** Left big balance card (reference Total Balance + Wallets row). */
 const BalanceCard = ({
@@ -126,7 +130,7 @@ const BalanceCard = ({
     <Card className="h-full transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(16,16,16,0.10)]">
       <CardContent className="flex h-full flex-col p-6">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-semibold text-muted-foreground">Total Payment Received</p>
+          <p className="text-sm font-semibold text-muted-foreground">Total Payment Received · Last 7 Days</p>
           <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 text-[11px] font-bold text-foreground">
             <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-black text-white">
               {accountName.charAt(0).toUpperCase()}
@@ -147,7 +151,7 @@ const BalanceCard = ({
           <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-black text-emerald-600">
             <TrendingUp className="h-3 w-3" /> Live
           </span>
-          Received payouts, all platforms
+          Received payouts, last 7 days · all-time Finance page par
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
@@ -303,9 +307,22 @@ export default function DashboardPage() {
   const [financialsError, setFinancialsError] = useState<string | null>(null);
   const { isOpen: isAiCopilotOpen, toggleChat: toggleAiCopilot } = useAiChat();
 
-  // Reconciliation Period Filter State - defaults to 'all' for 100% exact parity with Reconciliation page source-of-truth
-  const [filter] = useState<ReconciliationDateFilter>({ range: 'all' });
-  const [periodLabel, setPeriodLabel] = useState<string>('All Available Data');
+  // Home financial cards show LAST 7 DAYS only (owner order 16 Dec 2026);
+  // all-time/deep data lives on the Finance page.
+  const last7 = useMemo(() => {
+    const ist = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+    const fmt = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const from = new Date(ist);
+    from.setDate(ist.getDate() - 6);
+    return { fromDate: fmt(from), toDate: fmt(ist) };
+  }, []);
+  const [filter] = useState<ReconciliationDateFilter>({
+    range: 'custom',
+    startDate: undefined,
+    endDate: undefined,
+  } as ReconciliationDateFilter);
+  const [periodLabel, setPeriodLabel] = useState<string>('Last 7 Days');
 
   const netProfitPeriodLabel = useMemo(() => {
     if (periodLabel && periodLabel !== 'All Available Data') {
@@ -346,19 +363,17 @@ export default function DashboardPage() {
       const headers = { 'x-account-id': targetAccountId };
 
       const params = new URLSearchParams();
-      if (currentFilter.range) params.set('range', currentFilter.range);
-      if (currentFilter.month) params.set('month', currentFilter.month);
-      if (currentFilter.year) params.set('year', currentFilter.year.toString());
-      if (currentFilter.startDate) params.set('startDate', currentFilter.startDate);
-      if (currentFilter.endDate) params.set('endDate', currentFilter.endDate);
-      const qs = params.toString() ? `?${params.toString()}` : '';
+      params.set('startDate', last7.fromDate);
+      params.set('endDate', last7.toDate);
+      const qs = `?${params.toString()}`;
+      const rangeQs = `?fromDate=${last7.fromDate}&toDate=${last7.toDate}`;
 
       // Execute endpoints concurrently via allSettled for resilience
       const [dashRes, finRes, dailyRes, walletsRes] = await Promise.allSettled([
-        apiFetch('/api/dashboard', { headers }),
+        apiFetch(`/api/dashboard${rangeQs}`, { headers }),
         apiFetch(`/api/reconciliation/financials${qs}`, { headers }),
         apiFetch(`/api/reconciliation/daily-analytics${qs}`, { headers }),
-        apiFetch('/api/payments-summary', { headers }),
+        apiFetch(`/api/payments-summary${rangeQs}`, { headers }),
       ]);
 
       // 1. Process Operational Dashboard API response
@@ -435,7 +450,7 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [activeAccountId, toast, filter]);
+  }, [activeAccountId, toast, filter, last7]);
 
   useEffect(() => {
     setIsMounted(true);
@@ -545,7 +560,7 @@ export default function DashboardPage() {
               title="Net Cash Flow"
               value={netCashFlow}
               icon={TrendingUp}
-              description="Cash position"
+              description="Last 7 Days"
               variant="orange"
               loading={loading}
               isCurrency
@@ -557,7 +572,7 @@ export default function DashboardPage() {
               title="Net Profit"
               value={reconciliationSummary ? reconciliationSummary.finalPayoutNetProfit : (summary?.net_profit || 0)}
               icon={Target}
-              description={netProfitPeriodLabel}
+              description="Last 7 Days"
               variant="white"
               loading={loading}
               isCurrency
@@ -569,7 +584,7 @@ export default function DashboardPage() {
               title="Returns & RTO"
               value={returnsRtoUnits}
               icon={Undo2}
-              description={`${returnsRtoRate}% return + RTO`}
+              description={`${returnsRtoRate}% return + RTO · Last 7 Days`}
               variant="white"
               loading={loading}
               suffix=" units"

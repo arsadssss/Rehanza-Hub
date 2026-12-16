@@ -24,7 +24,7 @@ export const CRM_AI_TOOLS: ChatCompletionTool[] = [
     type: "function",
     function: {
       name: "get_financial_summary",
-      description: "Returns audited financial metrics matching Meesho workbook parity (revenue, settlement, net profit/loss, orders, AOV, shipping, returns, RTO, TCS, TDS, claims, recovery fees, ads cost). Reuses calculateReconciliationFinancials.",
+      description: "Returns audited financial metrics matching workbook parity (revenue, settlement, net profit/loss, orders, AOV, shipping, returns, RTO, TCS, TDS, claims, recovery fees, ads cost). Reuses calculateReconciliationFinancials.",
       parameters: {
         type: "object",
         properties: {

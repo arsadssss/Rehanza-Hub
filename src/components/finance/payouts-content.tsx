@@ -46,7 +46,7 @@ import { AddPayoutModal } from '@/app/(dashboard)/payments/components/add-payout
 import { AnimatedINR } from '@/components/finance/animated-inr';
 import { apiFetch } from '@/lib/apiFetch';
 
-const PLATFORMS = ['Meesho', 'Amazon', 'Flipkart', 'Myntra'] as const;
+const PLATFORMS = ['Amazon', 'Flipkart', 'Myntra'] as const;
 
 type RangePreset = 'all' | 'this-month' | 'last-month' | '7d' | '30d' | 'month' | 'custom';
 
@@ -406,7 +406,7 @@ export function PayoutsContent() {
 
   const clearRange = () => applyPreset('all');
 
-  // All platform tabs (All/Meesho/Amazon/Flipkart/Myntra) always show for
+  // All platform tabs (All/Amazon/Flipkart/Myntra) always show for
   // every shop; a platform with no entries shows the empty state instead
   // of disappearing.
 
@@ -661,7 +661,8 @@ export function PayoutsContent() {
                   </button>
                 );
               })}
-              <Select value={selectedMonth || undefined} onValueChange={applyMonth}>
+              {/* key remounts on clear so Radix drops the old month label (All Time bug) */}
+              <Select key={selectedMonth || 'month-none'} value={selectedMonth || undefined} onValueChange={applyMonth}>
                 <SelectTrigger
                   aria-label="Select month"
                   className={cn(

@@ -45,8 +45,6 @@ import { apiFetch } from '@/lib/apiFetch';
 import { navItems } from '@/app/(dashboard)/_components/top-nav';
 import { Moon, Sun, Monitor, Palette, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { MeeshoConnectionCard } from './_components/meesho-connection-card';
-import { NotificationSettingsCard } from './_components/notification-settings-card';
 
 const businessConfigSchema = z.object({
   businessName: z.string().min(1, 'Business name is required.'),
@@ -263,7 +261,7 @@ export default function SettingsPage() {
  
         <TabsContent value="channels" className="space-y-6">
           <div className="space-y-6">
-            <MeeshoConnectionCard />
+            
           </div>
         </TabsContent>
 
@@ -277,7 +275,7 @@ export default function SettingsPage() {
                 onSave={handleSave}
                 render={({ form }) => (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {(['meesho', 'flipkart', 'amazon'] as const).map(platform => (
+                    {(['flipkart', 'amazon'] as const).map(platform => (
                     <Card key={platform} className="bg-muted/50 shadow-none">
                         <CardHeader className="p-5 pb-2"><CardTitle className="text-base font-semibold capitalize">{platform}</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
@@ -629,7 +627,7 @@ export default function SettingsPage() {
                 )}
             />
 
-          <NotificationSettingsCard />
+          
 
           <SettingsForm
             title="Menu Management"

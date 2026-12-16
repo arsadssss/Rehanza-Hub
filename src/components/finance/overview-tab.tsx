@@ -25,7 +25,7 @@ import { formatINR } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /** All platforms always shown, matching the Payouts tab. */
-const PLATFORMS = ['Meesho', 'Amazon', 'Flipkart', 'Myntra'] as const;
+const PLATFORMS = ['Amazon', 'Flipkart', 'Myntra'] as const;
 
 type PlatformTotal = { platform: string; total: number; count: number };
 

@@ -3,10 +3,33 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Wallet } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FinanceOverview } from './overview-tab';
-import { ExpensesContent } from './expenses-content';
-import { PayoutsContent } from './payouts-content';
-import { ReconciliationContent } from './reconciliation-content';
+import dynamic from 'next/dynamic';
+import { Skeleton } from '@/components/ui/skeleton';
+
+// Only the active tab's code loads — previously all four tabs (incl.
+// recharts via Expenses) shipped in the Finance first load.
+const tabLoading = () => (
+  <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
+    <Skeleton className="h-32 w-full" />
+    <Skeleton className="h-64 w-full" />
+  </div>
+);
+const FinanceOverview = dynamic(
+  () => import('./overview-tab').then((m) => m.FinanceOverview),
+  { ssr: false, loading: tabLoading }
+);
+const ExpensesContent = dynamic(
+  () => import('./expenses-content').then((m) => m.ExpensesContent),
+  { ssr: false, loading: tabLoading }
+);
+const PayoutsContent = dynamic(
+  () => import('./payouts-content').then((m) => m.PayoutsContent),
+  { ssr: false, loading: tabLoading }
+);
+const ReconciliationContent = dynamic(
+  () => import('./reconciliation-content').then((m) => m.ReconciliationContent),
+  { ssr: false, loading: tabLoading }
+);
 
 type FinanceTab = 'overview' | 'expenses' | 'payouts' | 'reconciliation';
 
@@ -62,20 +85,28 @@ export function FinanceWorkspace() {
         </TabsList>
       </div>
 
-      <TabsContent value="overview">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <FinanceOverview />
-        </div>
-      </TabsContent>
-      <TabsContent value="expenses">
-        <ExpensesContent />
-      </TabsContent>
-      <TabsContent value="payouts">
-        <PayoutsContent />
-      </TabsContent>
-      <TabsContent value="reconciliation">
-        <ReconciliationContent />
-      </TabsContent>
+      {tab === 'overview' && (
+        <TabsContent value="overview">
+          <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <FinanceOverview />
+          </div>
+        </TabsContent>
+      )}
+      {tab === 'expenses' && (
+        <TabsContent value="expenses">
+          <ExpensesContent />
+        </TabsContent>
+      )}
+      {tab === 'payouts' && (
+        <TabsContent value="payouts">
+          <PayoutsContent />
+        </TabsContent>
+      )}
+      {tab === 'reconciliation' && (
+        <TabsContent value="reconciliation">
+          <ReconciliationContent />
+        </TabsContent>
+      )}
     </Tabs>
   );
 }

@@ -147,8 +147,7 @@ export function AddPayoutModal({ isOpen, onClose, onSuccess, payout, accountType
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Platform" /></SelectTrigger></FormControl>
                         <SelectContent>
-                          <SelectItem value="Meesho">Meesho</SelectItem>
-                          <SelectItem value="Flipkart">Flipkart</SelectItem>
+                                                    <SelectItem value="Flipkart">Flipkart</SelectItem>
                           <SelectItem value="Amazon">Amazon</SelectItem>
                           <SelectItem value="Myntra">Myntra</SelectItem>
                         </SelectContent>

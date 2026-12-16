@@ -1,0 +1,431 @@
+import { sql } from '@/lib/db';
+
+/**
+ * Platform listings for the redesigned Products page (owner order 16 Dec 2026).
+ *
+ * One row = one SKU listing on one platform under one shop account.
+ * Stored in the existing product_skus table (account_id + sku + title +
+ * platform already existed) extended additively with listing columns.
+ * New listings are marked by product_type IN ('bottle','juicer','makhana');
+ * rows without product_type are OLD products (purge candidates) and are
+ * never shown on the new page.
+ *
+ * Only three product types are allowed right now: Water Steel Bottles,
+ * Manual Hand Juicers, Makhana. Other products must not be added until
+ * the owner says so.
+ */
+
+export const LISTING_PLATFORMS = ['Meesho', 'Flipkart', 'Amazon', 'Myntra'] as const;
+export type ListingPlatform = (typeof LISTING_PLATFORMS)[number];
+
+export const PRODUCT_TYPES = [
+  { key: 'bottle', label: 'Water Steel Bottles' },
+  { key: 'juicer', label: 'Manual Hand Juicers' },
+  { key: 'makhana', label: 'Makhana' },
+] as const;
+export type ProductTypeKey = (typeof PRODUCT_TYPES)[number]['key'];
+
+/** Shops matched by account name (accounts table has id + name only). */
+export const SHOP_DEFS = [
+  { key: 'shop', label: 'Rehanza Shop', email: 'rehanza.shop@gmail.com', match: /^\s*rehanza\s*$|shop/i },
+  { key: 'lifestyle', label: 'Rehanza Lifestyle', email: 'rehanzacollection@gmail.com', match: /lifestyle|collection/i },
+] as const;
+export type ShopKey = (typeof SHOP_DEFS)[number]['key'];
+
+export interface ListingRecord {
+  id: string;
+  accountId: string;
+  accountName: string;
+  shopKey: ShopKey | null;
+  shopLabel: string;
+  shopEmail: string | null;
+  sku: string;
+  title: string | null;
+  platform: string;
+  productType: ProductTypeKey;
+  variant: string | null;
+  price: number | null;
+  mrp: number | null;
+  stock: number | null;
+  listingStatus: string | null;
+  listingUrl: string | null;
+  imageUrl: string | null;
+  source: string | null;
+  updatedAt: string;
+}
+
+export interface ListingInput {
+  platform: string;
+  account?: string; // shop key, email, or account name/id
+  productType: string;
+  sku: string;
+  title?: string;
+  variant?: string;
+  price?: number | null;
+  mrp?: number | null;
+  stock?: number | null;
+  status?: string;
+  listingUrl?: string;
+  imageUrl?: string;
+}
+
+let ensurePromise: Promise<boolean> | null = null;
+
+/**
+ * Self-applying listing columns on product_skus (same pattern as
+ * src/lib/user-profile.ts). Manual SQL fallback if DB user cannot ALTER:
+ *   ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS product_type TEXT;
+ *   ... price NUMERIC, mrp NUMERIC, stock INT, variant TEXT,
+ *       listing_status TEXT, listing_url TEXT, image_url TEXT, source TEXT;
+ */
+export function ensureProductListingColumns(): Promise<boolean> {
+  if (!ensurePromise) {
+    ensurePromise = (async () => {
+      try {
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS product_type TEXT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS variant TEXT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS price NUMERIC`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS mrp NUMERIC`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS stock INT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS listing_status TEXT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS listing_url TEXT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS image_url TEXT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS source TEXT`;
+        return true;
+      } catch (error) {
+        console.error('ensureProductListingColumns failed:', error);
+        ensurePromise = null;
+        return false;
+      }
+    })();
+  }
+  return ensurePromise;
+}
+
+export function normalizePlatform(value: unknown): ListingPlatform | null {
+  const v = String(value || '').trim().toLowerCase();
+  return LISTING_PLATFORMS.find((p) => p.toLowerCase() === v) || null;
+}
+
+export function normalizeProductType(value: unknown): ProductTypeKey | null {
+  const v = String(value || '').trim().toLowerCase();
+  if (['bottle', 'bottles', 'water steel bottles', 'steel bottle'].includes(v)) return 'bottle';
+  if (['juicer', 'juicers', 'manual hand juicers', 'hand juicer'].includes(v)) return 'juicer';
+  if (v === 'makhana') return 'makhana';
+  return null;
+}
+
+interface AccountRow { id: string; name: string }
+
+async function getAccounts(): Promise<AccountRow[]> {
+  return sql`SELECT id, name FROM accounts ORDER BY name ASC`;
+}
+
+function shopForAccount(name: string): { key: ShopKey | null; label: string; email: string | null } {
+  const def = SHOP_DEFS.find((s) => s.match.test(name || ''));
+  return def
+    ? { key: def.key, label: def.label, email: def.email }
+    : { key: null, label: name || 'Unknown account', email: null };
+}
+
+/** Resolve import/UI account reference (shop key, email, name, or id) to an account row. */
+function resolveAccount(accounts: AccountRow[], ref: string | undefined): AccountRow | null {
+  if (!ref) return null;
+  const v = String(ref).trim().toLowerCase();
+  const byId = accounts.find((a) => a.id === ref);
+  if (byId) return byId;
+  const def = SHOP_DEFS.find((s) => s.key === v || s.email === v || s.label.toLowerCase() === v);
+  if (def) return accounts.find((a) => def.match.test(a.name || '')) || null;
+  return accounts.find((a) => (a.name || '').toLowerCase() === v) || null;
+}
+
+function mapRow(r: any): ListingRecord {
+  const shop = shopForAccount(r.account_name || '');
+  return {
+    id: r.id,
+    accountId: r.account_id,
+    accountName: r.account_name || '',
+    shopKey: shop.key,
+    shopLabel: shop.label,
+    shopEmail: shop.email,
+    sku: r.sku,
+    title: r.title,
+    platform: r.platform,
+    productType: r.product_type,
+    variant: r.variant,
+    price: r.price == null ? null : Number(r.price),
+    mrp: r.mrp == null ? null : Number(r.mrp),
+    stock: r.stock == null ? null : Number(r.stock),
+    listingStatus: r.listing_status,
+    listingUrl: r.listing_url,
+    imageUrl: r.image_url,
+    source: r.source,
+    updatedAt: r.updated_at,
+  };
+}
+
+export interface ListingFilters {
+  platform?: string;
+  account?: string; // shop key or account id
+  type?: string;
+  search?: string;
+}
+
+export async function getListings(filters: ListingFilters) {
+  await ensureProductListingColumns();
+  const accounts = await getAccounts();
+
+  const where: string[] = [`ps.product_type IN ('bottle','juicer','makhana')`];
+  const params: any[] = [];
+  const add = (clause: string, value: any) => {
+    params.push(value);
+    where.push(clause.replace('?', `$${params.length}`));
+  };
+
+  const platform = filters.platform && filters.platform !== 'all'
+    ? normalizePlatform(filters.platform) : null;
+  if (platform) add('ps.platform = ?', platform);
+
+  const type = filters.type && filters.type !== 'all'
+    ? normalizeProductType(filters.type) : null;
+  if (type) add('ps.product_type = ?', type);
+
+  if (filters.account && filters.account !== 'all') {
+    const account = resolveAccount(accounts, filters.account);
+    // Unknown account filter => no rows rather than silently showing all.
+    add('ps.account_id = ?', account ? account.id : '__none__');
+  }
+
+  if (filters.search?.trim()) {
+    add('(ps.sku ILIKE ? OR ps.title ILIKE ?)', `%${filters.search.trim()}%`);
+    // second placeholder reuses same param index
+    where[where.length - 1] = where[where.length - 1].replace(
+      'ps.title ILIKE ?', `ps.title ILIKE $${params.length}`);
+  }
+
+  const rows = await sql(
+    `SELECT ps.*, a.name AS account_name
+       FROM product_skus ps
+       LEFT JOIN accounts a ON a.id = ps.account_id
+      WHERE ${where.join(' AND ')}
+      ORDER BY ps.platform ASC, a.name ASC, ps.product_type ASC, ps.sku ASC
+      LIMIT 1000`,
+    params,
+  );
+
+  // Unfiltered counts for tabs/pills (new listings only).
+  const countRows = await sql`
+    SELECT platform, product_type, account_id, COUNT(*)::int AS count
+      FROM product_skus
+     WHERE product_type IN ('bottle','juicer','makhana')
+     GROUP BY platform, product_type, account_id`;
+  const byPlatform: Record<string, number> = {};
+  const byType: Record<string, number> = {};
+  const byShop: Record<string, number> = {};
+  let total = 0;
+  for (const c of countRows) {
+    total += c.count;
+    byPlatform[c.platform] = (byPlatform[c.platform] || 0) + c.count;
+    byType[c.product_type] = (byType[c.product_type] || 0) + c.count;
+    const account = accounts.find((a) => a.id === c.account_id);
+    const key = account ? shopForAccount(account.name).key : null;
+    if (key) byShop[key] = (byShop[key] || 0) + c.count;
+  }
+
+  return {
+    listings: rows.map(mapRow),
+    counts: { total, byPlatform, byType, byShop },
+    shops: SHOP_DEFS.map((s) => ({
+      key: s.key,
+      label: s.label,
+      email: s.email,
+      accountId: accounts.find((a) => s.match.test(a.name || ''))?.id || null,
+    })),
+  };
+}
+
+function validateInput(input: ListingInput): { error?: string; platform?: ListingPlatform; type?: ProductTypeKey } {
+  const platform = normalizePlatform(input.platform);
+  if (!platform) return { error: `Platform must be one of: ${LISTING_PLATFORMS.join(', ')}` };
+  const type = normalizeProductType(input.productType);
+  if (!type) return { error: 'Product type must be bottle, juicer or makhana (only these 3 allowed for now)' };
+  if (!input.sku?.trim()) return { error: 'SKU is required' };
+  return { platform, type };
+}
+
+/** Upsert one listing by (account_id, platform, sku). */
+export async function upsertListing(input: ListingInput, source = 'manual') {
+  const { error, platform, type } = validateInput(input);
+  if (error) throw new Error(error);
+  await ensureProductListingColumns();
+  const accounts = await getAccounts();
+  const account = resolveAccount(accounts, input.account);
+  if (!account) throw new Error('Account not found — use Rehanza Shop or Rehanza Lifestyle');
+
+  const sku = input.sku.trim();
+  const [existing] = await sql`
+    SELECT id FROM product_skus
+     WHERE account_id = ${account.id} AND platform = ${platform}
+       AND LOWER(sku) = LOWER(${sku})`;
+
+  const fields = {
+    title: input.title?.trim() || null,
+    variant: input.variant?.trim() || null,
+    price: input.price ?? null,
+    mrp: input.mrp ?? null,
+    stock: input.stock ?? null,
+    status: input.status?.trim() || 'Active',
+    listingUrl: input.listingUrl?.trim() || null,
+    imageUrl: input.imageUrl?.trim() || null,
+  };
+
+  if (existing) {
+    const [row] = await sql`
+      UPDATE product_skus SET
+        title = COALESCE(${fields.title}, title),
+        product_type = ${type},
+        variant = COALESCE(${fields.variant}, variant),
+        price = COALESCE(${fields.price}, price),
+        mrp = COALESCE(${fields.mrp}, mrp),
+        stock = COALESCE(${fields.stock}, stock),
+        listing_status = ${fields.status},
+        listing_url = COALESCE(${fields.listingUrl}, listing_url),
+        image_url = COALESCE(${fields.imageUrl}, image_url),
+        source = ${source},
+        updated_at = NOW()
+      WHERE id = ${existing.id}
+      RETURNING *`;
+    return { created: false, row };
+  }
+
+  const [row] = await sql`
+    INSERT INTO product_skus (
+      account_id, sku, title, platform, product_type, variant,
+      price, mrp, stock, listing_status, listing_url, image_url, source,
+      purchase_cost, packaging_cost, settlement_price,
+      total_orders, delivered_orders, return_orders,
+      main_product_id, assignment_status, last_discovered_at, created_at, updated_at
+    ) VALUES (
+      ${account.id}, ${sku}, ${fields.title}, ${platform}, ${type}, ${fields.variant},
+      ${fields.price}, ${fields.mrp}, ${fields.stock}, ${fields.status},
+      ${fields.listingUrl}, ${fields.imageUrl}, ${source},
+      0, 0, 0, 0, 0, 0, NULL, 'manually_assigned', NOW(), NOW(), NOW()
+    )
+    RETURNING *`;
+  return { created: true, row };
+}
+
+export async function updateListing(id: string, input: ListingInput) {
+  const { error, platform, type } = validateInput(input);
+  if (error) throw new Error(error);
+  await ensureProductListingColumns();
+  const [row] = await sql`
+    UPDATE product_skus SET
+      sku = ${input.sku.trim()},
+      title = ${input.title?.trim() || null},
+      platform = ${platform},
+      product_type = ${type},
+      variant = ${input.variant?.trim() || null},
+      price = ${input.price ?? null},
+      mrp = ${input.mrp ?? null},
+      stock = ${input.stock ?? null},
+      listing_status = ${input.status?.trim() || 'Active'},
+      listing_url = ${input.listingUrl?.trim() || null},
+      image_url = ${input.imageUrl?.trim() || null},
+      updated_at = NOW()
+    WHERE id = ${id} AND product_type IN ('bottle','juicer','makhana')
+    RETURNING *`;
+  if (!row) throw new Error('Listing not found');
+  return row;
+}
+
+export async function deleteListing(id: string) {
+  await ensureProductListingColumns();
+  const rows = await sql`
+    DELETE FROM product_skus
+     WHERE id = ${id} AND product_type IN ('bottle','juicer','makhana')
+     RETURNING id`;
+  return rows.length > 0;
+}
+
+/**
+ * Bulk import from seller-panel fetch. Expected JSON (seed file
+ * ~/workspace/crm-products-listings.json or POST body):
+ * {
+ *   "listings": [
+ *     { "platform": "Meesho", "account": "rehanza.shop@gmail.com",
+ *       "productType": "makhana", "sku": "MK-250G", "title": "...",
+ *       "variant": "250g", "price": 286, "mrp": 499, "stock": 120,
+ *       "status": "Active", "listingUrl": "https://...", "imageUrl": "https://..." }
+ *   ]
+ * }
+ * Upserts by (account, platform, SKU); invalid rows are reported, not fatal.
+ */
+export async function importListings(items: ListingInput[]) {
+  let created = 0;
+  let updated = 0;
+  const errors: { index: number; sku?: string; error: string }[] = [];
+  for (let i = 0; i < items.length; i++) {
+    try {
+      const result = await upsertListing(items[i], 'panel-import');
+      if (result.created) created++; else updated++;
+    } catch (e: any) {
+      errors.push({ index: i, sku: items[i]?.sku, error: e.message || 'Import failed' });
+    }
+  }
+  return { total: items.length, created, updated, errors };
+}
+
+/**
+ * Old-products purge (owner order: purane sare products delete).
+ * Old = product_skus rows WITHOUT one of the 3 new product types.
+ * New listings always survive. main_products (old two-tier grouping) is
+ * only deleted when includeMainProducts is explicitly true.
+ * allproducts (legacy pricing/inventory table) is NEVER touched here —
+ * inventory + dashboard read it; its count is reported for owner decision.
+ */
+export async function getPurgeCounts() {
+  await ensureProductListingColumns();
+  const [oldSkus] = await sql`
+    SELECT COUNT(*)::int AS count FROM product_skus
+     WHERE product_type IS NULL OR product_type NOT IN ('bottle','juicer','makhana')`;
+  const [newListings] = await sql`
+    SELECT COUNT(*)::int AS count FROM product_skus
+     WHERE product_type IN ('bottle','juicer','makhana')`;
+  let mainProducts = 0;
+  let allProducts = 0;
+  try {
+    const [r] = await sql`SELECT COUNT(*)::int AS count FROM main_products`;
+    mainProducts = r.count;
+  } catch { /* table may not exist */ }
+  try {
+    const [r] = await sql`SELECT COUNT(*)::int AS count FROM allproducts`;
+    allProducts = r.count;
+  } catch { /* table may not exist */ }
+  return { oldSkus: oldSkus.count, newListings: newListings.count, mainProducts, allProducts };
+}
+
+export async function purgeOldProducts(includeMainProducts: boolean) {
+  await ensureProductListingColumns();
+  const before = await getPurgeCounts();
+  // AI suggestions pointing at old SKUs first (FK safety), ignore if absent.
+  try {
+    await sql`
+      DELETE FROM ai_product_grouping_suggestions
+       WHERE sku_id IN (
+         SELECT id FROM product_skus
+          WHERE product_type IS NULL OR product_type NOT IN ('bottle','juicer','makhana'))`;
+  } catch { /* suggestions table may not exist */ }
+  const deleted = await sql`
+    DELETE FROM product_skus
+     WHERE product_type IS NULL OR product_type NOT IN ('bottle','juicer','makhana')
+     RETURNING id`;
+  let deletedMain = 0;
+  if (includeMainProducts) {
+    try {
+      const rows = await sql`DELETE FROM main_products RETURNING id`;
+      deletedMain = rows.length;
+    } catch { /* table may not exist */ }
+  }
+  return { before, deletedOldSkus: deleted.length, deletedMainProducts: deletedMain };
+}

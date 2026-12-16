@@ -7,6 +7,14 @@ export const revalidate = 0;
 export async function GET(request: Request) {
   try {
     const accountId = request.headers.get("x-account-id");
+    // Optional range (additive): fromDate/toDate YYYY-MM-DD scope the
+    // payment/expense totals (dashboard home shows Last 7 Days).
+    const { searchParams } = new URL(request.url);
+    const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+    const fromRaw = searchParams.get('fromDate');
+    const toRaw = searchParams.get('toDate');
+    const fromDate = fromRaw && dateRe.test(fromRaw) ? fromRaw : null;
+    const toDate = toRaw && dateRe.test(toRaw) ? toRaw : null;
     if (!accountId) {
       return NextResponse.json({ success: false, message: "Account not selected" }, { status: 400 });
     }
@@ -25,8 +33,7 @@ export async function GET(request: Request) {
       inventoryDataset,
       taskProgressRes,
       trackRecordRes,
-      expenseRes,
-      liveOrdersRes
+      expenseRes
     ] = await Promise.all([
       // Total Units and Gross Revenue
       sql`
@@ -73,6 +80,8 @@ export async function GET(request: Request) {
         SELECT COALESCE(SUM(amount), 0)::numeric as total
         FROM platform_payouts
         WHERE account_id = ${accountId} AND is_deleted = false
+          AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
+          AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
       `,
       // Total Inventory Value using authoritative Inventory dataset (identical to Inventory page)
       getInventoryDataset(accountId).catch((err) => {
@@ -105,15 +114,9 @@ export async function GET(request: Request) {
         SELECT COALESCE(SUM(amount), 0)::numeric as total
         FROM business_expenses
         WHERE is_deleted = false
-      `,
-      // Live Meesho Orders (Pending & Ready to Ship)
-      sql`
-        SELECT 
-          COUNT(*) FILTER (WHERE status = 'pending')::int as pending,
-          COUNT(*) FILTER (WHERE status = 'ready_to_ship')::int as ready_to_ship
-        FROM meesho_orders
-        WHERE account_id = ${accountId} AND marketplace = 'meesho'
-      `.catch(() => [{ pending: 0, ready_to_ship: 0 }])
+          AND (${fromDate}::date IS NULL OR expense_date >= ${fromDate}::date)
+          AND (${toDate}::date IS NULL OR expense_date <= ${toDate}::date)
+      `
     ]);
 
     // Secondary Calculations
@@ -185,10 +188,7 @@ export async function GET(request: Request) {
         total_revenue: Number(p.total_revenue),
         total_units_sold: Number(p.total_units_sold)
       })),
-      liveOrders: {
-        pending: Number(liveOrdersRes[0]?.pending || 0),
-        readyToShip: Number(liveOrdersRes[0]?.ready_to_ship || 0),
-      },
+      liveOrders: { pending: 0, readyToShip: 0 },
       platformPerformance: [],
       ordersReturnsData: [],
       recentOrders: []

@@ -202,7 +202,7 @@ export default function AnalyticsReportsPage() {
             variant="outline"
             className="h-7 px-3 rounded-full border border-emerald-500/30 bg-emerald-500/10 font-semibold text-xs text-emerald-600"
           >
-            Marketplace: Meesho (Authoritative)
+            Marketplace data (historical)
           </Badge>
           </div>
         </div>
