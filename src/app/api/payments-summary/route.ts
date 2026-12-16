@@ -5,7 +5,8 @@ export const revalidate = 0;
 
 export async function GET(request: Request) {
   try {
-    const accountId = request.headers.get("x-account-id");
+    const { searchParams: sp0 } = new URL(request.url);
+    const accountId = sp0.get("accountId") || request.headers.get("x-account-id");
     if (!accountId) {
       return NextResponse.json({ success: false, message: "Account not selected" }, { status: 400 });
     }

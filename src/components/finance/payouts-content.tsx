@@ -209,7 +209,7 @@ export function PayoutsContent() {
       const summaries = await Promise.all(
         accounts.map(async (acc) => {
           try {
-            const r = await apiFetch('/api/payments-summary', {
+            const r = await apiFetch(`/api/payments-summary?accountId=${encodeURIComponent(acc.id)}`, {
               headers: { 'x-account-id': acc.id },
             });
             const d = await r.json();

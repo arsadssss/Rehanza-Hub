@@ -38,7 +38,7 @@ export async function apiFetch(
   if (method !== "GET") getCache.clear();
 
   if (method === "GET" && typeof window !== "undefined") {
-    const key = `${accountId || ""}|${url}`;
+    const key = `${headers["x-account-id"] || accountId || ""}|${url}`;
     const hit = getCache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) {
       return new Response(hit.body, { status: hit.status, headers: { "Content-Type": "application/json" } });
