@@ -107,7 +107,7 @@ interface PlatformWallet {
   count: number;
 }
 
-const PLATFORM_ORDER = ['Amazon', 'Flipkart', 'Myntra'];
+const PLATFORM_ORDER = ['Amazon', 'Flipkart', 'Meesho', 'Myntra'];
 
 /** Left big balance card (reference Total Balance + Wallets row). */
 const BalanceCard = ({

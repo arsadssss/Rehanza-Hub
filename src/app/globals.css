@@ -949,7 +949,7 @@ body > * {
 .theme-classic:not(.dark) main .text-slate-200 { color: #26262a !important; }
 .theme-classic:not(.dark) main .text-slate-300 { color: #3f3f46 !important; }
 .theme-classic:not(.dark) main .text-slate-400,
-.theme-classic:not(.dark) main .text-muted-foreground { color: #71717a !important; }
+.theme-classic:not(.dark) main .text-muted-foreground { color: #52525b !important; }
 .theme-classic:not(.dark) main p.text-white,
 .theme-classic:not(.dark) main h1.text-white,
 .theme-classic:not(.dark) main h2.text-white,

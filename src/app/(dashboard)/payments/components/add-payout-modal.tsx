@@ -149,6 +149,7 @@ export function AddPayoutModal({ isOpen, onClose, onSuccess, payout, accountType
                         <SelectContent>
                                                     <SelectItem value="Flipkart">Flipkart</SelectItem>
                           <SelectItem value="Amazon">Amazon</SelectItem>
+                          <SelectItem value="Meesho">Meesho</SelectItem>
                           <SelectItem value="Myntra">Myntra</SelectItem>
                         </SelectContent>
                       </Select>

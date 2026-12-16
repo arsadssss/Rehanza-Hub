@@ -260,9 +260,27 @@ export default function SettingsPage() {
         </TabsContent>
  
         <TabsContent value="channels" className="space-y-6">
-          <div className="space-y-6">
-            
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {[
+              { platform: 'Meesho', accounts: 'Rehanza Shop · Rehanza Lifestyle' },
+              { platform: 'Flipkart', accounts: 'Rehanza Shop (Flipkart1) · Rehanza Lifestyle (Flipkart2)' },
+              { platform: 'Amazon', accounts: 'Rehanza Shop (Amazon-Rehanza1) · Rehanza Lifestyle' },
+              { platform: 'Myntra', accounts: 'Rehanza Shop' },
+              { platform: 'Website', accounts: 'rehanza.in' },
+            ].map((channel) => (
+              <Card key={channel.platform} className="bg-muted/50 shadow-none">
+                <CardHeader className="p-5 pb-2">
+                  <CardTitle className="text-base font-semibold">{channel.platform}</CardTitle>
+                </CardHeader>
+                <CardContent className="p-5 pt-0">
+                  <p className="text-sm text-muted-foreground">{channel.accounts}</p>
+                </CardContent>
+              </Card>
+            ))}
           </div>
+          <p className="text-sm text-muted-foreground">
+            Listings Products page par platform aur account ke hisab se dikhti hain. Orders roz 12:30 PM check hote hain.
+          </p>
         </TabsContent>
 
         <TabsContent value="finance_rules" className="space-y-6">

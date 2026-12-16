@@ -46,7 +46,7 @@ import { AddPayoutModal } from '@/app/(dashboard)/payments/components/add-payout
 import { AnimatedINR } from '@/components/finance/animated-inr';
 import { apiFetch } from '@/lib/apiFetch';
 
-const PLATFORMS = ['Amazon', 'Flipkart', 'Myntra'] as const;
+const PLATFORMS = ['Amazon', 'Flipkart', 'Meesho', 'Myntra'] as const;
 
 type RangePreset = 'all' | 'this-month' | 'last-month' | '7d' | '30d' | 'month' | 'custom';
 

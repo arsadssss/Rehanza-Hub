@@ -81,7 +81,7 @@ export function ChangePasswordForm() {
             <Label htmlFor="currentPassword" className="text-sm font-medium text-muted-foreground">Current Password</Label>
             <Input
               id="currentPassword"
-              type="password"
+              type="password" autoComplete="new-password"
               placeholder="••••••••"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
@@ -92,7 +92,7 @@ export function ChangePasswordForm() {
             <Label htmlFor="newPassword" className="text-sm font-medium text-muted-foreground">New Password</Label>
             <Input
               id="newPassword"
-              type="password"
+              type="password" autoComplete="new-password"
               placeholder="••••••••"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -103,7 +103,7 @@ export function ChangePasswordForm() {
             <Label htmlFor="confirmPassword" className="text-sm font-medium text-muted-foreground">Confirm New Password</Label>
             <Input
               id="confirmPassword"
-              type="password"
+              type="password" autoComplete="new-password"
               placeholder="••••••••"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}

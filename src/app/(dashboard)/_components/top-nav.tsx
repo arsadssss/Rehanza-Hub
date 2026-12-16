@@ -543,7 +543,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Content on the gray canvas; cards provide the white surfaces */}
           <main className="relative flex min-w-0 flex-1 flex-col md:overflow-y-auto md:pr-1 [scrollbar-width:thin]">
-            <div className="w-full flex-1 pb-20 md:pb-2">{children}</div>
+            <div className="w-full flex-1 pb-28 md:pb-2">{children}</div>
           </main>
         </div>
 
