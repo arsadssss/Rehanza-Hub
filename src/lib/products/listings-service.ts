@@ -450,3 +450,4 @@ export async function purgeOldProducts(includeMainProducts: boolean) {
   }
   return { before, deletedOldSkus: deleted.length, deletedMainProducts: deletedMain };
 }
+
