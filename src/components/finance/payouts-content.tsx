@@ -174,6 +174,7 @@ export function PayoutsContent() {
   const [loading, setLoading] = useState(true);
 
   const [isAddPayoutOpen, setIsAddPayoutOpen] = useState(false);
+  const [resetArmed, setResetArmed] = useState(false);
   const [payoutToEdit, setPayoutToEdit] = useState<any>(null);
   const [itemToDelete, setItemToDelete] = useState<{ id: string; description: string } | null>(null);
 
@@ -624,8 +625,9 @@ export function PayoutsContent() {
             )}
           </div>
           <div className="flex flex-col sm:flex-row gap-2 shrink-0">
-            <Button variant="outline" className="w-full sm:w-auto" onClick={async () => {
-              if (!window.confirm('Purane sare payouts delete karke sirf December 2026 ke settled payouts add karun?')) return;
+            <Button variant={resetArmed ? 'destructive' : 'outline'} className="w-full sm:w-auto" onClick={async () => {
+              if (!resetArmed) { setResetArmed(true); toast({ title: 'Confirm karo', description: 'Purane payouts delete + December settled add. Pakka ho to button dobara dabao.' }); return; }
+              setResetArmed(false);
               try {
                 const res = await fetch('/api/payments/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: 'DELETE_OLD_PAYOUTS', entries: DECEMBER_RESET_ENTRIES }) });
                 const data = await res.json();
@@ -635,7 +637,7 @@ export function PayoutsContent() {
               } catch (e: any) {
                 toast({ title: 'Reset nahi hua', description: e.message, variant: 'destructive' });
               }
-            }}>December Reset</Button>
+            }}>{resetArmed ? 'Pakka? December Reset' : 'December Reset'}</Button>
             <Button className="w-full sm:w-auto" onClick={() => setIsAddPayoutOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Payout</Button>
           </div>
         </CardHeader>
