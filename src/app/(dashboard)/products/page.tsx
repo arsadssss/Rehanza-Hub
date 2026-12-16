@@ -267,7 +267,7 @@ export default function ProductsPage() {
       if (!json.success) throw new Error(json.message || 'Import failed');
       toast({
         title: `Import complete: ${json.created} naye, ${json.updated} update`,
-        description: json.errors?.length ? `${json.errors.length} rows me error (SKU/type check karein)` : undefined,
+        description: json.errors?.length ? `${json.errors.length} rows me error — pehla: ${json.errors[0].sku || ''} ${json.errors[0].error}` : undefined,
       });
       load();
     } catch (e: any) {

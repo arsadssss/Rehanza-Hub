@@ -125,7 +125,7 @@ export function ensureProductListingColumns(): Promise<boolean> {
                  AND NOT ix.indisprimary
                  AND (
                    SELECT array_agg(att.attname ORDER BY att.attname)
-                     FROM unnest(ix.indkey) AS k(attnum)
+                     FROM unnest(string_to_array(ix.indkey::text, ' ')::int[]) AS k(attnum)
                      JOIN pg_attribute att
                        ON att.attrelid = rel.oid AND att.attnum = k.attnum
                  ) = ARRAY['account_id','sku']
