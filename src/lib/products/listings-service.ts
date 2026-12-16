@@ -114,6 +114,24 @@ export function ensureProductListingColumns(): Promise<boolean> {
             LOOP
               EXECUTE 'ALTER TABLE product_skus DROP CONSTRAINT ' || quote_ident(c.conname);
             END LOOP;
+            -- Same rule may exist as a plain unique index instead.
+            FOR c IN
+              SELECT idx.relname AS conname
+                FROM pg_index ix
+                JOIN pg_class idx ON idx.oid = ix.indexrelid
+                JOIN pg_class rel ON rel.oid = ix.indrelid
+               WHERE rel.relname = 'product_skus'
+                 AND ix.indisunique
+                 AND NOT ix.indisprimary
+                 AND (
+                   SELECT array_agg(att.attname ORDER BY att.attname)
+                     FROM unnest(ix.indkey) AS k(attnum)
+                     JOIN pg_attribute att
+                       ON att.attrelid = rel.oid AND att.attnum = k.attnum
+                 ) = ARRAY['account_id','sku']
+            LOOP
+              EXECUTE 'DROP INDEX IF EXISTS ' || quote_ident(c.conname);
+            END LOOP;
           END $$`;
         await sql`
           CREATE UNIQUE INDEX IF NOT EXISTS product_skus_account_platform_sku_key
