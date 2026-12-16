@@ -244,20 +244,8 @@ export function PayoutsContent() {
         });
       }
 
-      // Any remaining accounts as their own white cards, real name kept.
-      accounts.forEach((acc, idx) => {
-        if (used.has(acc.id)) return;
-        wallets.push({
-          accountId: acc.id,
-          accountName: acc.name,
-          label: acc.name,
-          email: null,
-          tone: 'white',
-          icon: Wallet,
-          total: summaries[idx].total,
-          byPlatform: summaries[idx].byPlatform,
-        });
-      });
+      // Sirf do account hain — Rehanza Shop aur Rehanza Lifestyle.
+      // Baki (jaise purana Cosmetics) card nahi dikhega.
 
       setShops(wallets);
     } catch (e) {

@@ -1,0 +1,121 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Download, FileText } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+const REPORTS = [
+  { type: 'payouts', label: 'Payouts Report', desc: 'Account + platform wise settled payouts', dated: true, platform: true, account: true },
+  { type: 'expenses', label: 'Expenses Report', desc: 'Sare business expenses date wise', dated: true, platform: false, account: false },
+  { type: 'products', label: 'Products Report', desc: 'Listings — account, platform, price, stock, status', dated: false, platform: true, account: true },
+  { type: 'sku', label: 'SKU Wise Report', desc: 'Har SKU ki detail — type, variant, MRP, stock', dated: false, platform: true, account: true },
+  { type: 'tasks', label: 'Tasks Report', desc: 'Tasks date + status wise', dated: true, platform: false, account: false },
+] as const;
+
+export function ReportsTab() {
+  const { toast } = useToast();
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [accountId, setAccountId] = useState('all');
+  const [platform, setPlatform] = useState('all');
+  const [productType, setProductType] = useState('all');
+  const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
+
+  useEffect(() => {
+    fetch('/api/accounts').then((r) => r.json()).then((j) => {
+      const list = (j.data || []).filter((a: any) => /^\s*rehanza\s*$/i.test(a.name) || /shop|lifestyle|home|official/i.test(a.name));
+      setAccounts(list);
+    }).catch(() => {});
+  }, []);
+
+  const params = (type: string, format: string) => {
+    const p = new URLSearchParams({ type, format });
+    if (from) p.set('from', from);
+    if (to) p.set('to', to);
+    if (accountId !== 'all') p.set('accountId', accountId);
+    if (platform !== 'all') p.set('platform', platform);
+    if (productType !== 'all') p.set('productType', productType);
+    return p.toString();
+  };
+
+  const downloadCsv = (type: string) => {
+    window.location.href = `/api/reports/export?${params(type, 'csv')}`;
+  };
+
+  const downloadPdf = async (type: string, label: string) => {
+    try {
+      const res = await fetch(`/api/reports/export?${params(type, 'json')}`);
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Report failed');
+      const rows: any[] = data.rows || [];
+      const cols = rows.length ? Object.keys(rows[0]) : [];
+      const total = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+      const esc = (v: any) => String(v ?? '').replace(/</g, '&lt;');
+      const html = `<!doctype html><html><head><title>${label}</title><style>
+        body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{font-size:20px;margin:0 0 4px}
+        p{color:#555;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}
+        th,td{border:1px solid #ddd;padding:6px 8px;text-align:left}th{background:#111;color:#fff;text-transform:capitalize}
+        .total{margin-top:12px;font-weight:bold}</style></head><body>
+        <h1>Rehanza — ${label}</h1><p>${from || 'Start'} to ${to || 'Today'} · ${rows.length} rows</p>
+        <table><thead><tr>${cols.map((c) => `<th>${esc(c.replace(/_/g, ' '))}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>
+        ${total ? `<div class="total">Total Amount: ₹${total.toLocaleString('en-IN')}</div>` : ''}
+        <script>window.onload=()=>window.print()</script></body></html>`;
+      const w = window.open('', '_blank');
+      if (!w) throw new Error('Popup blocked — allow karke dobara try karo');
+      w.document.write(html); w.document.close();
+    } catch (e: any) {
+      toast({ title: 'PDF nahi bana', description: e.message, variant: 'destructive' });
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Reports Download</CardTitle>
+        <CardDescription>Filter lagao, phir har report alag se CSV ya PDF me download karo.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <label className="space-y-1 text-xs font-bold">From Date<Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label className="space-y-1 text-xs font-bold">To Date<Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+          <label className="space-y-1 text-xs font-bold">Account
+            <Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="all">Dono Account</SelectItem>
+                {accounts.map((a) => <SelectItem key={a.id} value={a.id}>{/lifestyle|home|official/i.test(a.name) ? 'Rehanza Lifestyle' : 'Rehanza Shop'}</SelectItem>)}
+              </SelectContent></Select></label>
+          <label className="space-y-1 text-xs font-bold">Platform
+            <Select value={platform} onValueChange={setPlatform}><SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="all">Sab Platform</SelectItem>
+                {['Meesho', 'Flipkart', 'Amazon', 'Myntra'].map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              </SelectContent></Select></label>
+          <label className="space-y-1 text-xs font-bold">Product Type
+            <Select value={productType} onValueChange={setProductType}><SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="all">Sab Type</SelectItem>
+                <SelectItem value="bottle">Steel Bottle</SelectItem>
+                <SelectItem value="juicer">Manual Hand Juicer</SelectItem>
+                <SelectItem value="makhana">Makhana</SelectItem>
+              </SelectContent></Select></label>
+        </div>
+        <div className="space-y-3">
+          {REPORTS.map((r) => (
+            <div key={r.type} className="flex flex-col gap-3 rounded-3xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="font-black text-foreground">{r.label}</div>
+                <div className="text-sm text-muted-foreground">{r.desc}</div>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => downloadCsv(r.type)}><Download className="mr-2 h-4 w-4" /> CSV</Button>
+                <Button onClick={() => downloadPdf(r.type, r.label)}><FileText className="mr-2 h-4 w-4" /> PDF</Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

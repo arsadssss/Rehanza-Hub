@@ -6,6 +6,7 @@ export async function GET() {
     const accounts = await sql`
       SELECT id, name
       FROM accounts
+      WHERE name ~* '^\s*rehanza\s*$' OR name ~* 'shop|lifestyle|home|official'
       ORDER BY (CASE WHEN name ILIKE '%rehanza%' OR name ILIKE '%fashion%' THEN 0 ELSE 1 END), name ASC
     `;
 

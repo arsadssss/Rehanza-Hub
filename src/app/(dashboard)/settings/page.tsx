@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/form';
 import { apiFetch } from '@/lib/apiFetch';
 import { navItems } from '@/app/(dashboard)/_components/top-nav';
+import { ReportsTab } from './_components/reports-tab';
 import { Moon, Sun, Monitor, Palette, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -209,6 +210,7 @@ export default function SettingsPage() {
           <TabsTrigger value="finance_rules" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Finance Rules</TabsTrigger>
           <TabsTrigger value="inventory_settings" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Inventory</TabsTrigger>
           <TabsTrigger value="preferences" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Preferences</TabsTrigger>
+          <TabsTrigger value="reports" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Reports</TabsTrigger>
         </TabsList>
         
         <TabsContent value="business_config">
@@ -691,6 +693,7 @@ export default function SettingsPage() {
           />
         </TabsContent>
 
+              <TabsContent value="reports"><ReportsTab /></TabsContent>
       </Tabs>
     </div>
   );
