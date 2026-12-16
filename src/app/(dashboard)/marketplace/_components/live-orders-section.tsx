@@ -32,8 +32,8 @@ export function LiveOrdersSection({
           <Skeleton className="h-4 w-28" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Skeleton className="h-28 rounded-xl" />
-          <Skeleton className="h-28 rounded-xl" />
+          <Skeleton className="h-28 rounded-[1.5rem]" />
+          <Skeleton className="h-28 rounded-[1.5rem]" />
         </div>
       </div>
     );
@@ -61,7 +61,7 @@ export function LiveOrdersSection({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Pending Orders Card */}
-        <Card className="border-border/60 shadow-sm bg-gradient-to-br from-amber-500/5 via-card to-card hover:border-amber-500/30 transition-all duration-200">
+        <Card className="shadow-sm hover:border-amber-500/30 transition-all duration-200">
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
               <div className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400 uppercase tracking-wider">
@@ -82,7 +82,7 @@ export function LiveOrdersSection({
         </Card>
 
         {/* Ready to Dispatch Card */}
-        <Card className="border-border/60 shadow-sm bg-gradient-to-br from-emerald-500/5 via-card to-card hover:border-emerald-500/30 transition-all duration-200">
+        <Card className="shadow-sm hover:border-emerald-500/30 transition-all duration-200">
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
               <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">

@@ -219,7 +219,7 @@ export default function MarketplacePage() {
       className="flex-1"
     >
       <div className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 max-w-7xl mx-auto">
-        <TabsList className="grid grid-cols-2 w-full max-w-sm h-auto p-1 bg-muted/60">
+        <TabsList className="grid grid-cols-2 w-full max-w-sm h-auto">
           <TabsTrigger value="meesho" className="text-xs py-2">
             Meesho
           </TabsTrigger>
@@ -232,22 +232,25 @@ export default function MarketplacePage() {
       <TabsContent value="meesho">
     <div className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
       {/* Page Header with Multi-Account Selector */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/60 pb-4">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border pb-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-pink-500/10 text-pink-600 dark:text-pink-400">
+            <div className="p-2 rounded-xl bg-primary/10 text-primary">
               <Store className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Meesho
-            </h1>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                Meesho
+              </h1>
+              <p className="text-sm text-muted-foreground">Accounts, live orders and supplier payments.</p>
+            </div>
           </div>
         </div>
 
         {/* Account Selector & Add Account Button */}
         <div className="flex items-center gap-2.5 self-start md:self-center">
           {loadingAccounts ? (
-            <Skeleton className="h-9 w-48 rounded-lg" />
+            <Skeleton className="h-10 w-48 rounded-full" />
           ) : (
             <div className="flex items-center gap-2">
               <Select
@@ -255,13 +258,13 @@ export default function MarketplacePage() {
                 onValueChange={(val) => setSelectedAccountId(val)}
                 disabled={accounts.length === 0}
               >
-                <SelectTrigger className="w-[200px] sm:w-[240px] h-9 text-xs font-medium">
-                  <Store className="w-3.5 h-3.5 mr-2 text-pink-600 dark:text-pink-400 shrink-0" />
+                <SelectTrigger className="w-[200px] sm:w-[240px] h-10 text-xs font-medium rounded-full bg-card text-foreground border-border backdrop-blur-none">
+                  <Store className="w-3.5 h-3.5 mr-2 text-primary shrink-0" />
                   <SelectValue placeholder={accounts.length === 0 ? "No accounts available" : "Select Account"} />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-card text-foreground border-border shadow-sm backdrop-blur-none">
                   {accounts.map((acc) => (
-                    <SelectItem key={acc.accountId} value={acc.accountId} className="text-xs">
+                    <SelectItem key={acc.accountId} value={acc.accountId} className="text-xs text-foreground focus:bg-muted focus:text-foreground">
                       <div className="flex items-center gap-2">
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
@@ -269,7 +272,7 @@ export default function MarketplacePage() {
                               ? "bg-emerald-500"
                               : acc.connectionStatus === "expired"
                               ? "bg-amber-500"
-                              : "bg-zinc-400"
+                              : "bg-muted-foreground/40"
                           }`}
                         />
                         <span className="font-medium">{acc.displayName || acc.accountName}</span>
@@ -287,7 +290,7 @@ export default function MarketplacePage() {
               <Button
                 onClick={() => setIsAddAccountOpen(true)}
                 size="sm"
-                className="h-9 text-xs gap-1.5 bg-pink-600 hover:bg-pink-700 text-white shrink-0"
+                className="h-10 text-xs gap-1.5 shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Add Meesho Account</span>
@@ -300,7 +303,7 @@ export default function MarketplacePage() {
 
       {/* Account Status Card */}
       {loadingAccounts ? (
-        <Card className="border-border/60 p-6">
+        <Card className="border-border p-6">
           <div className="space-y-3">
             <Skeleton className="h-6 w-48" />
             <Skeleton className="h-20 w-full" />
@@ -326,7 +329,7 @@ export default function MarketplacePage() {
           onStatusChanged={fetchAccounts}
         />
       ) : (
-        <Card className="border-border/60 p-6 text-center">
+        <Card className="border-border p-6 text-center">
           <p className="text-xs text-muted-foreground">No accounts found. Please add a Meesho account.</p>
         </Card>
       )}
@@ -341,7 +344,7 @@ export default function MarketplacePage() {
       {/* Payments Section mirroring official Meesho Supplier Hub */}
       <div className="space-y-4 pt-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-foreground tracking-tight flex items-center gap-2">
+          <h2 className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-primary" />
             Supplier Payments
           </h2>
@@ -353,7 +356,7 @@ export default function MarketplacePage() {
         </div>
 
         <Tabs defaultValue="upcoming" className="space-y-4">
-          <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full h-auto p-1 bg-muted/60">
+          <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full h-auto">
             <TabsTrigger value="upcoming" className="text-xs py-2 gap-1.5">
               <CalendarDays className="w-3.5 h-3.5" />
               Upcoming Payments
@@ -381,8 +384,8 @@ export default function MarketplacePage() {
           <TabsContent value="upcoming">
             {loadingData ? (
               <div className="space-y-3">
-                <Skeleton className="h-16 rounded-xl" />
-                <Skeleton className="h-64 rounded-xl" />
+                <Skeleton className="h-16 rounded-[1.5rem]" />
+                <Skeleton className="h-64 rounded-[1.5rem]" />
               </div>
             ) : (
               <UpcomingPaymentsTab
@@ -408,12 +411,12 @@ export default function MarketplacePage() {
             {loadingData ? (
               <div className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                  <Skeleton className="h-24 rounded-xl" />
-                  <Skeleton className="h-24 rounded-xl" />
-                  <Skeleton className="h-24 rounded-xl" />
-                  <Skeleton className="h-24 rounded-xl" />
+                  <Skeleton className="h-24 rounded-[1.5rem]" />
+                  <Skeleton className="h-24 rounded-[1.5rem]" />
+                  <Skeleton className="h-24 rounded-[1.5rem]" />
+                  <Skeleton className="h-24 rounded-[1.5rem]" />
                 </div>
-                <Skeleton className="h-64 rounded-xl" />
+                <Skeleton className="h-64 rounded-[1.5rem]" />
               </div>
             ) : (
               <UnscheduledPaymentsTab
@@ -437,7 +440,7 @@ export default function MarketplacePage() {
           {/* Tab 3: Completed Payments */}
           <TabsContent value="completed">
             {loadingData ? (
-              <Skeleton className="h-64 rounded-xl" />
+              <Skeleton className="h-64 rounded-[1.5rem]" />
             ) : (
               <CompletedPaymentsTab
                 completed={
@@ -460,7 +463,7 @@ export default function MarketplacePage() {
           {/* Tab 4: Payments Over Time */}
           <TabsContent value="graph">
             {loadingData ? (
-              <Skeleton className="h-80 rounded-xl" />
+              <Skeleton className="h-80 rounded-[1.5rem]" />
             ) : (
               <PaymentsGraphTab graph={payments?.graph} />
             )}

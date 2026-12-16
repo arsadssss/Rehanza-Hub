@@ -90,15 +90,15 @@ export function FinancialDashboard({
 
       {/* 2. Error State */}
       {error && !loading && (
-        <Card className="glass-panel bg-rose-950/30 border-rose-500/40 rounded-2xl p-5 text-center shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+        <Card className="bg-rose-500/10 border-rose-500/40 rounded-[1.5rem] p-5 text-center shadow-sm">
           <CardContent className="p-0 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3 text-left">
-              <div className="h-10 w-10 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center flex-shrink-0">
+              <div className="h-10 w-10 rounded-full bg-rose-500/10 text-rose-600 flex items-center justify-center flex-shrink-0">
                 <AlertCircle className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="font-bold text-sm text-white">Error Loading Financial Overview</h4>
-                <p className="text-xs text-rose-300 mt-0.5">{error}</p>
+                <h4 className="font-bold text-sm text-foreground">Error Loading Financial Overview</h4>
+                <p className="text-xs text-rose-600 mt-0.5">{error}</p>
               </div>
             </div>
             <Button
@@ -106,7 +106,7 @@ export function FinancialDashboard({
               variant="outline"
               size="sm"
               onClick={handleRefresh}
-              className="glass-button bg-rose-900/40 border-rose-400/30 text-white text-xs font-bold rounded-xl"
+              className="bg-rose-500/10 border-rose-400/30 text-rose-600 hover:bg-rose-500/20 hover:text-rose-600 text-xs font-bold rounded-full"
             >
               <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
               Try Again
@@ -117,20 +117,20 @@ export function FinancialDashboard({
 
       {/* 3. Empty State Banner (When not loading, no error, but 0 total orders & 0 sales) */}
       {!loading && !error && summary && summary.orders.totalOrders === 0 && summary.totalSalesInvoice === 0 && (
-        <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl p-6 text-center shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+        <Card className="bg-card border-border rounded-[1.5rem] p-6 text-center shadow-sm">
           <CardContent className="p-0 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 text-left">
-              <div className="h-10 w-10 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-400 flex-shrink-0">
+              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
                 <Inbox className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="font-black text-sm text-white">No Reconciliation Data for this Period</h4>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <h4 className="font-black text-sm text-foreground">No Reconciliation Data for this Period</h4>
+                <p className="text-sm text-muted-foreground mt-0.5">
                   Import Meesho Order, Payment, and Ads files below to generate the financial overview.
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-xs text-indigo-300 font-bold bg-indigo-500/10 px-3 py-1.5 rounded-xl border border-indigo-400/20">
+            <div className="flex items-center gap-2 text-xs text-primary font-bold bg-primary/10 px-3 py-1.5 rounded-full border border-primary/20">
               <UploadCloud className="h-4 w-4" />
               <span>Use Data Ingestion Section Below</span>
             </div>

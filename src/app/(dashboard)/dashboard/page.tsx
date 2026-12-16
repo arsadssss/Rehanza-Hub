@@ -11,30 +11,25 @@ import {
   Wallet, 
   TrendingUp, 
   TrendingDown, 
-  ShoppingCart, 
-  Zap, 
-  Target, 
+  Zap,
+  Target,
   AlertCircle,
-  Package,
+  Undo2,
   RefreshCw,
   ArrowUpRight,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/apiFetch';
 import { resolveActiveAccount, getStoredAccountId, ACTIVE_ACCOUNT_CHANGED_EVENT } from '@/lib/account';
-import { TaskPerformanceCard, type TrackRecordEntry } from '@/components/TaskPerformanceCard';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
 // Reconciliation-driven Intelligence Components
-import { WebsiteToday } from './components/website-today';
 import { QuickActions } from './components/quick-actions';
 import { WebsiteOrdersPanel } from './components/website-orders-panel';
 import { ReconciliationSnapshot } from './components/reconciliation-snapshot';
-import { OrderDistribution } from './components/order-distribution';
 import { DailyFinancialTrends } from './components/daily-financial-trends';
-import { BusinessIntelligence } from './components/business-intelligence';
 import { AiAssistButton } from '@/components/ai/ai-assist-button';
 import { useAiChat } from '@/components/ai/ai-chat-context';
 
@@ -42,10 +37,8 @@ import { useAiChat } from '@/components/ai/ai-chat-context';
 import {
   FinancialSummary,
   DailyTrendMetric,
-  SkuProfitabilityMetric,
   ReconciliationDateFilter,
 } from '@/lib/reconciliation/types';
-import { DecisionEngineSummary } from '@/lib/reconciliation/decision-engine';
 
 // --- Sub-components ---
 
@@ -96,7 +89,7 @@ interface KpiCardProps {
   value: number;
   icon: React.ComponentType<{ className?: string }>;
   description: string;
-  gradient: string;
+  variant?: 'black' | 'orange' | 'white';
   loading?: boolean;
   isCurrency?: boolean;
   trend?: number;
@@ -110,7 +103,7 @@ const KpiCard = ({
   value,
   icon: Icon,
   description,
-  gradient,
+  variant = 'white',
   loading = false,
   isCurrency = false,
   trend,
@@ -118,129 +111,52 @@ const KpiCard = ({
   periodLabel,
   href,
 }: KpiCardProps) => {
+  const isDark = variant !== 'white';
   const cardContent = (
     <Card className={cn(
-      "seller-card relative h-full overflow-hidden transition-all duration-300 group",
-      href && "cursor-pointer hover:-translate-y-1 hover:border-indigo-400/40 hover:shadow-[0_20px_60px_rgba(79,70,229,0.25)]"
+      "relative h-full overflow-hidden transition-all duration-300 group",
+      variant === 'black' && "finexy-card-black",
+      variant === 'orange' && "finexy-card-orange",
+      href && "cursor-pointer hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(16,16,16,0.12)]"
     )}>
-      <CardContent className="p-5 relative z-10">
-        <div className="flex items-start gap-4">
-          <div className={cn("seller-icon-chip h-12 w-12 shrink-0 bg-gradient-to-br transition-transform group-hover:scale-105", gradient)}>
-            <Icon className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 truncate">{title}</p>
-              {href && (
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-              )}
-            </div>
-            {loading ? <Skeleton className="h-9 w-24 bg-white/10 mt-1.5" /> : (
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-black font-headline tracking-tighter text-white mt-0.5">
-                  <AnimatedValue value={value} isCurrency={isCurrency} suffix={suffix} />
-                </h2>
-                {periodLabel && (
-                  <p className="text-xs font-semibold text-slate-400 mt-0.5">
-                    {periodLabel}
-                  </p>
-                )}
-              </div>
-            )}
+      <CardContent className="p-6 relative z-10">
+        <div className="flex items-start justify-between gap-3">
+          <p className={cn("text-[11px] font-black uppercase tracking-[0.14em]", isDark ? "finexy-sub" : "text-muted-foreground")}>{title}</p>
+          <div className={cn(
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform group-hover:scale-105",
+            isDark ? "bg-white/15 text-white" : "bg-primary/10 text-primary"
+          )}>
+            <Icon className="h-[18px] w-[18px]" />
           </div>
         </div>
+        {loading ? <Skeleton className={cn("h-9 w-28 mt-3", isDark ? "bg-white/20" : "bg-muted")} /> : (
+          <div>
+            <h2 className={cn("text-[28px] sm:text-[32px] font-black font-headline tracking-tight leading-none mt-2", isDark ? "text-white" : "text-foreground")}>
+              <AnimatedValue value={value} isCurrency={isCurrency} suffix={suffix} />
+            </h2>
+            {periodLabel && (
+              <p className={cn("text-xs font-semibold mt-1.5", isDark ? "finexy-sub" : "text-muted-foreground")}>
+                {periodLabel}
+              </p>
+            )}
+          </div>
+        )}
         <div className="mt-4 flex items-center gap-2">
           {trend !== undefined && trend !== null && (
             <div className={cn(
-              "flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold",
-              trend > 0 ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"
+              "flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-black",
+              isDark
+                ? "bg-white/15 text-white"
+                : trend > 0 ? "bg-emerald-500/10 text-emerald-600" : "bg-rose-500/10 text-rose-600"
             )}>
               {trend > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
               {Math.abs(trend)}%
             </div>
           )}
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{description}</p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  if (href) {
-    return (
-      <Link href={href} className="block h-full focus:outline-none">
-        {cardContent}
-      </Link>
-    );
-  }
-
-  return cardContent;
-};
-
-interface LiveOrdersKpiCardProps {
-  pending: number;
-  readyToShip: number;
-  loading?: boolean;
-  href?: string;
-}
-
-const LiveOrdersKpiCard = ({
-  pending,
-  readyToShip,
-  loading = false,
-  href,
-}: LiveOrdersKpiCardProps) => {
-  const cardContent = (
-    <Card className={cn(
-      "seller-card relative h-full overflow-hidden transition-all duration-300 group",
-      href && "cursor-pointer hover:-translate-y-1 hover:border-amber-400/50 hover:shadow-[0_20px_60px_rgba(245,158,11,0.22)]"
-    )}>
-      <CardContent className="p-5 relative z-10">
-        <div className="flex items-start gap-4">
-          <div className="seller-icon-chip h-12 w-12 shrink-0 bg-gradient-to-br from-amber-500 to-orange-600 transition-transform group-hover:scale-105">
-            <Package className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 truncate">LIVE ORDERS</p>
-              {href && (
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-amber-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
-              )}
-            </div>
-            {loading ? (
-              <Skeleton className="h-9 w-36 bg-white/10 mt-1.5" />
-            ) : (
-              <div className="flex items-baseline gap-3 mt-0.5">
-                <div>
-                  <span className="text-2xl sm:text-3xl font-black font-headline tracking-tighter text-amber-400">
-                    <AnimatedValue value={pending} />
-                  </span>
-                  <span className="text-[10px] font-bold text-slate-500 ml-1 uppercase tracking-wider">
-                    Pending
-                  </span>
-                </div>
-                <span className="text-white/20 font-light text-2xl select-none">/</span>
-                <div>
-                  <span className="text-2xl sm:text-3xl font-black font-headline tracking-tighter text-emerald-400">
-                    <AnimatedValue value={readyToShip} />
-                  </span>
-                  <span className="text-[10px] font-bold text-slate-500 ml-1 uppercase tracking-wider">
-                    Ready to Ship
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="mt-4 flex items-center justify-between">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-bold text-emerald-400">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            Live from Meesho
-          </div>
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Real-Time Sync</p>
+          <p className={cn("text-[11px] font-bold", isDark ? "finexy-sub" : "text-muted-foreground")}>{description}</p>
+          {href && (
+            <ArrowUpRight className={cn("ml-auto h-4 w-4 shrink-0 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5", isDark ? "text-white/70" : "text-muted-foreground")} />
+          )}
         </div>
       </CardContent>
     </Card>
@@ -263,29 +179,23 @@ export default function DashboardPage() {
   const { toast } = useToast();
   const { data: session } = useSession();
   const userName = session?.user?.name || 'Arsad';
+  const firstName = userName.split(' ')[0];
+  const greetingHour = new Date().getHours();
+  const greeting = greetingHour < 12 ? 'Good morning' : greetingHour < 17 ? 'Good afternoon' : 'Good evening';
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Operational Data States
   const [summary, setSummary] = useState<any>(null);
-  const [liveOrders, setLiveOrders] = useState<{ pending: number; readyToShip: number }>({ pending: 0, readyToShip: 0 });
-  const [trackRecord, setTrackRecord] = useState<TrackRecordEntry[]>([]);
-  const [taskProgress, setTaskProgress] = useState<any>(null);
   const [activeTasks, setActiveTasks] = useState(0);
-  const [inventoryValue, setInventoryValue] = useState(0);
   const [totalPaymentReceived, setTotalPaymentReceived] = useState(0);
   const [netCashFlow, setNetCashFlow] = useState(0);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
-  const [totalExpenses, setTotalExpenses] = useState(0);
-
   // Reconciliation Intelligence States
   const [reconciliationSummary, setReconciliationSummary] = useState<FinancialSummary | null>(null);
   const [reconciliationDailyTrends, setReconciliationDailyTrends] = useState<DailyTrendMetric[]>([]);
-  const [reconciliationDecisions, setReconciliationDecisions] = useState<DecisionEngineSummary | null>(null);
-  const [topProfitSku, setTopProfitSku] = useState<SkuProfitabilityMetric | null>(null);
-  const [worstProfitSku, setWorstProfitSku] = useState<SkuProfitabilityMetric | null>(null);
 
   const [financialsError, setFinancialsError] = useState<string | null>(null);
   const { isOpen: isAiCopilotOpen, toggleChat: toggleAiCopilot } = useAiChat();
@@ -335,12 +245,10 @@ export default function DashboardPage() {
       const qs = params.toString() ? `?${params.toString()}` : '';
 
       // Execute all 5 server-side endpoints concurrently in parallel via allSettled for resilience
-      const [dashRes, finRes, skuRes, dailyRes, decRes] = await Promise.allSettled([
+      const [dashRes, finRes, dailyRes] = await Promise.allSettled([
         apiFetch('/api/dashboard', { headers }),
         apiFetch(`/api/reconciliation/financials${qs}`, { headers }),
-        apiFetch(`/api/reconciliation/sku-analytics${qs}`, { headers }),
         apiFetch(`/api/reconciliation/daily-analytics${qs}`, { headers }),
-        apiFetch(`/api/reconciliation/decision-engine${qs}`, { headers }),
       ]);
 
       // 1. Process Operational Dashboard API response
@@ -348,23 +256,13 @@ export default function DashboardPage() {
         try {
           const d = await dashRes.value.json();
           setSummary(d.summary);
-          if (d.liveOrders) {
-            setLiveOrders({
-              pending: Number(d.liveOrders.pending || 0),
-              readyToShip: Number(d.liveOrders.readyToShip || 0),
-            });
-          }
           setTotalPaymentReceived(d.totalPaymentReceived || 0);
-          setTotalExpenses(d.totalExpenses || 0);
           setNetCashFlow(d.netCashFlow || 0);
-          setInventoryValue(d.inventoryValue || 0);
-          setTaskProgress(d.taskProgress || null);
           if (typeof d.activeTasks === 'number') {
             setActiveTasks(d.activeTasks);
           } else if (d.taskProgress?.overall) {
             setActiveTasks((d.taskProgress.overall.total || 0) - (d.taskProgress.overall.completed || 0));
           }
-          setTrackRecord(d.trackRecord || []);
         } catch (e) {
           console.error('Error parsing dashboard response:', e);
         }
@@ -392,20 +290,7 @@ export default function DashboardPage() {
         setFinancialsError('Reconciliation financials API unavailable');
       }
 
-      // 3. Process Reconciliation SKU Analytics API response
-      if (skuRes.status === 'fulfilled' && skuRes.value.ok) {
-        try {
-          const s = await skuRes.value.json();
-          if (s.success) {
-            setTopProfitSku(s.rankings?.topProfitSku || null);
-            setWorstProfitSku(s.rankings?.worstProfitSku || null);
-          }
-        } catch (e) {
-          console.error('Error parsing SKU analytics response:', e);
-        }
-      }
-
-      // 4. Process Reconciliation Daily Analytics API response
+      // 3. Process Reconciliation Daily Analytics API response
       if (dailyRes.status === 'fulfilled' && dailyRes.value.ok) {
         try {
           const day = await dailyRes.value.json();
@@ -417,17 +302,6 @@ export default function DashboardPage() {
         }
       }
 
-      // 5. Process Reconciliation Decision Engine API response
-      if (decRes.status === 'fulfilled' && decRes.value.ok) {
-        try {
-          const dec = await decRes.value.json();
-          if (dec.success) {
-            setReconciliationDecisions(dec.summary || null);
-          }
-        } catch (e) {
-          console.error('Error parsing decision engine response:', e);
-        }
-      }
     } catch (error: any) {
       console.error('Failed to load dashboard data:', error);
       setFetchError(error.message || 'Failed to load dashboard data');
@@ -467,38 +341,46 @@ export default function DashboardPage() {
     return () => window.removeEventListener(ACTIVE_ACCOUNT_CHANGED_EVENT, handleAccountInit);
   }, []);
 
+  const returnsRtoUnits =
+    (reconciliationSummary?.orders.returnOrders || 0) +
+    (reconciliationSummary?.orders.rtoOrders || 0);
+  const returnsRtoRate = reconciliationSummary?.orders.totalOrders
+    ? Math.round(((returnsRtoUnits / reconciliationSummary.orders.totalOrders) * 100 + Number.EPSILON) * 10) / 10
+    : 0;
+
   if (!isMounted) return null;
 
   return (
-    <div className="relative min-h-screen space-y-10 p-6 md:p-10 font-body">
-      {/* 1. Page Header & Global Controls */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+    <div className="relative mx-auto min-h-screen w-full max-w-[1600px] space-y-6 p-4 font-body sm:p-6 lg:px-8 lg:py-6">
+      {/* 1. Greeting header (Finexy) */}
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <h1 className="text-3xl font-black tracking-tight font-headline text-white md:text-4xl leading-none">
-            Welcome back, {userName}! 👋
+          <h1 className="font-headline text-3xl font-black leading-none tracking-tight text-foreground md:text-4xl">
+            {greeting}, {firstName}
           </h1>
-          <p className="text-sm text-slate-400 mt-2 font-medium">
-            Here&apos;s what&apos;s happening with your REHANZA store today.
+          <p className="mt-2 text-sm font-medium text-muted-foreground">
+            {format(new Date(), 'EEEE, d MMMM yyyy')} · Stay on top of your store, monitor progress, and track status.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <AiAssistButton
             isOpen={isAiCopilotOpen}
             onClick={toggleAiCopilot}
           />
           <Badge
             variant="outline"
-            className="glass-pill h-11 px-4 rounded-xl border border-white/10 bg-slate-900/35 font-bold text-xs uppercase tracking-widest flex items-center gap-2 text-slate-200"
+            className="h-11 rounded-full px-4 text-xs font-black uppercase tracking-widest"
           >
-            <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            Live Sync: Online
+            <span className="mr-2 h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            Live Sync
           </Badge>
           <Button
             onClick={() => fetchAllData()}
             variant="outline"
             size="icon"
-            className="glass-button h-11 w-11 rounded-xl border border-white/10 bg-slate-900/35 text-slate-200 hover:bg-white/5 hover:text-white transition-all"
+            className="h-11 w-11"
+            title="Refresh dashboard"
           >
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
@@ -506,12 +388,12 @@ export default function DashboardPage() {
       </div>
 
       {fetchError && (
-        <div className="glass-panel p-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-200 flex items-center justify-between">
+        <div className="flex items-center justify-between rounded-[1.5rem] border border-amber-500/30 bg-amber-500/10 p-4 text-amber-700 dark:text-amber-200">
           <div className="flex items-center gap-3">
             <AlertCircle className="h-5 w-5 text-amber-400 shrink-0" />
             <p className="text-sm font-bold">{fetchError}</p>
           </div>
-          <Button size="sm" variant="outline" onClick={() => fetchAllData()} className="glass-button text-xs">
+          <Button size="sm" variant="outline" onClick={() => fetchAllData()} className="text-xs">
             <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
             Retry
           </Button>
@@ -520,81 +402,74 @@ export default function DashboardPage() {
 
       {/* 2. Top KPI Row */}
       <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Badge
-            variant="outline"
-            className="glass-pill h-6 px-2 rounded-md border border-indigo-500/30 bg-indigo-500/10 font-bold text-[10px] uppercase tracking-wider text-indigo-300"
-          >
-            Overview
-          </Badge>
-          <h2 className="text-lg font-black tracking-tight text-white font-headline">
-            Key Metrics
-          </h2>
-        </div>
+        <h2 className="font-headline text-lg font-black tracking-tight text-foreground">Key Metrics</h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <LiveOrdersKpiCard 
-            pending={liveOrders.pending} 
-            readyToShip={liveOrders.readyToShip} 
-            loading={loading} 
-            href="/marketplace#live-orders"
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard
+            title="Total Payment Received"
+            value={totalPaymentReceived}
+            icon={Wallet}
+            description="Received Payouts"
+            variant="black"
+            loading={loading}
+            isCurrency
+            href="/finance?tab=payouts"
           />
-          <KpiCard 
-            title="Net Cash Flow" 
-            value={netCashFlow} 
-            icon={TrendingUp} 
-            description="Cash Position" 
-            gradient="from-emerald-500 to-teal-600" 
-            loading={loading} 
-            isCurrency 
-            href="/expenses"
+          <KpiCard
+            title="Net Cash Flow"
+            value={netCashFlow}
+            icon={TrendingUp}
+            description="Cash Position"
+            variant="orange"
+            loading={loading}
+            isCurrency
+            href="/finance?tab=expenses"
           />
-          <KpiCard 
-            title="Total Payment Received" 
-            value={totalPaymentReceived} 
-            icon={Wallet} 
-            description="Received Payouts" 
-            gradient="from-blue-600 to-cyan-700" 
-            loading={loading} 
-            isCurrency 
-            href="/payments"
-          />
-          <KpiCard 
-            title="Active Tasks" 
-            value={activeTasks} 
-            icon={Zap} 
-            description="Pending Execution" 
-            gradient="from-blue-600 to-cyan-700" 
-            loading={loading} 
-            href="/tasks?status=Pending"
-          />
-          <KpiCard 
-            title="Net Profit" 
-            value={reconciliationSummary ? reconciliationSummary.finalPayoutNetProfit : (summary?.net_profit || 0)} 
-            icon={Target} 
-            description="Post-Cost Ledger" 
-            gradient="from-emerald-500 to-teal-600" 
-            loading={loading} 
+          <KpiCard
+            title="Net Profit"
+            value={reconciliationSummary ? reconciliationSummary.finalPayoutNetProfit : (summary?.net_profit || 0)}
+            icon={Target}
+            description="Post-Cost Ledger"
+            variant="white"
+            loading={loading}
             isCurrency
             trend={(reconciliationSummary?.finalPayoutNetProfit ?? summary?.net_profit ?? 0) >= 0 ? 5 : -5}
             periodLabel={netProfitPeriodLabel}
-            href="/reconciliation#settlement-profit"
+            href="/finance?tab=reconciliation"
           />
-          <KpiCard 
-            title="TOTAL INVENTORY VALUE" 
-            value={inventoryValue} 
-            icon={Package} 
-            description="Capital Invested" 
-            gradient="from-slate-700 to-slate-900" 
-            loading={loading} 
-            isCurrency
-            href="/inventory"
+          <KpiCard
+            title="Returns & RTO"
+            value={returnsRtoUnits}
+            icon={Undo2}
+            description={`${returnsRtoRate}% Return + RTO`}
+            variant="white"
+            loading={loading}
+            suffix=" units"
+            periodLabel={periodLabel}
+            href="/finance?tab=reconciliation"
           />
         </div>
       </section>
 
-      {/* 2b. Rehanza.in website — live today totals from the REHANZA API */}
-      <WebsiteToday />
+      {/* 4. Analytics & Operational Deep Dive */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-headline text-lg font-black tracking-tight text-foreground">Analytics</h2>
+          <Link
+            href="/finance?tab=reconciliation#order-performance"
+            className="flex items-center gap-1 text-xs font-black text-primary transition-colors hover:opacity-80"
+          >
+            <span>Deep Analytics</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <DailyFinancialTrends
+          dailyTrends={reconciliationDailyTrends}
+          loading={loading}
+          periodLabel={periodLabel}
+        />
+      </section>
 
       {/* 3. Reconciliation Snapshot: Returns & RTO, Order Performance, Settlement & Profit */}
       <section>
@@ -607,93 +482,36 @@ export default function DashboardPage() {
         />
       </section>
 
-      {/* 4. Analytics & Operational Deep Dive */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Badge
-              variant="outline"
-              className="glass-pill h-6 px-2 rounded-md border border-cyan-500/30 bg-cyan-500/10 font-bold text-[10px] uppercase tracking-wider text-cyan-300"
-            >
-              Analytics
-            </Badge>
-            <h2 className="text-lg font-black tracking-tight text-white font-headline">
-              Analytics
-            </h2>
-          </div>
-          <Link
-            href="/reconciliation#order-performance"
-            className="text-xs text-cyan-400 hover:text-white font-bold flex items-center gap-1 transition-colors"
-          >
-            <span>Deep Analytics</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* Daily Financial Trends (8 cols) - Replaces empty Growth Analytics */}
-          <div className="lg:col-span-8">
-            <DailyFinancialTrends
-              dailyTrends={reconciliationDailyTrends}
-              loading={loading}
-              periodLabel={periodLabel}
-            />
-          </div>
-
-          {/* Order Distribution + Quick Actions (4 cols) */}
-          <div className="lg:col-span-4 flex flex-col gap-8">
-            <OrderDistribution
-              orders={reconciliationSummary?.orders || null}
-              loading={loading}
-              periodLabel={periodLabel}
-              error={financialsError}
-              onRetry={() => fetchAllData()}
-            />
-            <QuickActions
-              onSync={() => fetchAllData()}
-              syncing={loading}
-            />
-          </div>
-        </div>
-      </section>
-
       {/* 4b. Rehanza Store — live website orders from the REHANZA API */}
       <WebsiteOrdersPanel />
 
-      {/* 5. Business Intelligence: 4 AI-Assisted Highlights */}
-      <section>
-        <BusinessIntelligence
-          decisionSummary={reconciliationDecisions}
-          topProfitSku={topProfitSku}
-          worstProfitSku={worstProfitSku}
-          loading={loading}
-          periodLabel={periodLabel}
-        />
-      </section>
-
-      {/* 6. Operational Task Performance (Full Width) */}
+      {/* 5. Tasks count + Quick Actions */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Badge
-              variant="outline"
-              className="glass-pill h-6 px-2 rounded-md border border-indigo-500/30 bg-indigo-500/10 font-bold text-[10px] uppercase tracking-wider text-indigo-300"
-            >
-              Operations
-            </Badge>
-            <h2 className="text-lg font-black tracking-tight text-white font-headline">
-              Task Performance
-            </h2>
-          </div>
+          <h2 className="font-headline text-lg font-black tracking-tight text-foreground">Tasks & Quick Actions</h2>
           <Link
             href="/tasks"
-            className="text-xs text-indigo-400 hover:text-white font-bold flex items-center gap-1 transition-colors"
+            className="flex items-center gap-1 text-xs font-black text-primary transition-colors hover:opacity-80"
           >
             <span>View Tasks</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>
-        <TaskPerformanceCard data={trackRecord} loading={loading} />
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+          <KpiCard
+            title="Active Tasks"
+            value={activeTasks}
+            icon={Zap}
+            description="Pending Execution"
+            variant="black"
+            loading={loading}
+            href="/tasks?status=Pending"
+          />
+          <QuickActions
+            onSync={() => fetchAllData()}
+            syncing={loading}
+          />
+        </div>
       </section>
     </div>
   );

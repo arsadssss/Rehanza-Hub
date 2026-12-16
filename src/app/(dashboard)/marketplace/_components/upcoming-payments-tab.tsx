@@ -67,9 +67,9 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
   return (
     <div className="space-y-6">
       {/* Overview Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border/70 bg-gradient-to-r from-pink-500/5 via-purple-500/5 to-transparent">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-[1.5rem] border border-border bg-card shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-pink-500/10 text-pink-600 dark:text-pink-400 flex items-center justify-center font-bold shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0">
             <CalendarDays className="w-5 h-5" />
           </div>
           <div>
@@ -85,7 +85,7 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
         <div className="flex items-center gap-2 self-start sm:self-center">
           <Badge
             variant="outline"
-            className="px-3 py-1.5 text-xs font-semibold bg-background border-border shadow-sm flex items-center gap-1.5"
+            className="px-3 py-1.5 text-xs font-semibold bg-muted/50 border-border shadow-sm rounded-full flex items-center gap-1.5"
           >
             <span className="text-muted-foreground font-normal">Next 7 Days Estimated:</span>
             <span className="text-foreground font-bold">{total7DaysAmount}</span>
@@ -94,7 +94,7 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
       </div>
 
       {days.length === 0 ? (
-        <Card className="border-border/60 p-8 text-center">
+        <Card className="border-border p-8 text-center">
           <div className="flex flex-col items-center justify-center space-y-2 max-w-sm mx-auto">
             <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
               <Calendar className="w-6 h-6" />
@@ -126,7 +126,7 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
                       "flex items-center gap-2.5 px-4 py-2.5 rounded-lg border text-xs font-medium transition-all shrink-0 text-left cursor-pointer",
                       isSelected
                         ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                        : "bg-card hover:bg-accent/50 border-border/70 text-foreground"
+                        : "bg-card hover:bg-accent/50 border-border text-foreground"
                     )}
                   >
                     <Calendar className="w-3.5 h-3.5 shrink-0 opacity-70" />
@@ -151,8 +151,8 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
 
           {/* Active Payment Breakdown Table */}
           {activePayment && (
-            <Card className="border-border/60 shadow-sm overflow-hidden">
-              <CardHeader className="bg-muted/20 border-b border-border/60 pb-3">
+            <Card className="border-border shadow-sm overflow-hidden">
+              <CardHeader className="bg-muted/20 border-b border-border pb-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <CardTitle className="text-base font-semibold">
@@ -176,9 +176,9 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
                 </div>
               </CardHeader>
 
-              <CardContent className="p-0 divide-y divide-border/60">
+              <CardContent className="p-0 divide-y divide-border">
                 {/* Orders / Sales & Returns */}
-                <div className="p-4 sm:p-5 flex items-center justify-between hover:bg-muted/10 transition-colors">
+                <div className="p-4 sm:p-5 flex items-center justify-between hover:bg-muted/50 transition-colors">
                   <div className="space-y-0.5">
                     <div className="text-sm font-medium text-foreground flex items-center gap-1.5">
                       <CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -194,7 +194,7 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
                 </div>
 
                 {/* Net Platform Recovery */}
-                <div className="p-4 sm:p-5 space-y-2 hover:bg-muted/10 transition-colors">
+                <div className="p-4 sm:p-5 space-y-2 hover:bg-muted/50 transition-colors">
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
                       <div className="text-sm font-medium text-foreground flex items-center gap-1.5">
@@ -211,7 +211,7 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
                   </div>
 
                   {/* Sub-item details */}
-                  <div className="pl-6 border-l-2 border-border/80 space-y-1 pt-1 text-xs text-muted-foreground">
+                  <div className="pl-6 border-l-2 border-border space-y-1 pt-1 text-xs text-muted-foreground">
                     <div className="flex justify-between">
                       <span>Ads Cost:</span>
                       <span className="font-mono text-rose-600 dark:text-rose-400">
@@ -236,7 +236,7 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
                 </div>
 
                 {/* Net Platform Compensation */}
-                <div className="p-4 sm:p-5 space-y-2 hover:bg-muted/10 transition-colors">
+                <div className="p-4 sm:p-5 space-y-2 hover:bg-muted/50 transition-colors">
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
                       <div className="text-sm font-medium text-foreground flex items-center gap-1.5">
@@ -253,7 +253,7 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
                   </div>
 
                   {/* Sub-item details */}
-                  <div className="pl-6 border-l-2 border-border/80 space-y-1 pt-1 text-xs text-muted-foreground">
+                  <div className="pl-6 border-l-2 border-border space-y-1 pt-1 text-xs text-muted-foreground">
                     <div className="flex justify-between">
                       <span>Program Benefits:</span>
                       <span className="font-mono">
@@ -293,7 +293,7 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
               </CardContent>
 
               {/* Bank Transfer Advisory Note */}
-              <div className="p-4 bg-muted/10 border-t border-border/60 flex items-start gap-2.5 text-xs text-muted-foreground">
+              <div className="p-4 bg-muted/10 border-t border-border flex items-start gap-2.5 text-xs text-muted-foreground">
                 <Building2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                 <p>
                   Payments will be transferred to your registered supplier bank account by the end of the day or subsequent business days as per standard RBI clearing cycles (NEFT/RTGS).

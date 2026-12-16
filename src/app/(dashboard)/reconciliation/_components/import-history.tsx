@@ -99,42 +99,42 @@ export function ImportHistory({
       case 'completed':
         if (successful_rows === 0 && (duplicate_rows || 0) > 0) {
           return (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/30">
               <CheckCircle2 className="h-3 w-3" />
               All Duplicates Skipped
             </span>
           );
         }
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/30">
             <CheckCircle2 className="h-3 w-3" />
             Completed
           </span>
         );
       case 'completed_with_errors':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 border border-amber-500/30">
             <AlertTriangle className="h-3 w-3" />
             Completed with Warnings
           </span>
         );
       case 'processing':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/30">
             <Clock className="h-3 w-3 animate-spin" />
             Processing
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/10 text-rose-600 border border-rose-500/30">
             <AlertCircle className="h-3 w-3" />
             Failed
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-500/15 text-slate-300 border border-slate-500/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-muted text-foreground border border-border">
             {status}
           </span>
         );
@@ -156,15 +156,15 @@ export function ImportHistory({
 
   return (
     <>
-      <Card className="glass-panel bg-slate-950/60 border border-white/15 rounded-2xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
-        <CardHeader className="border-b border-white/15 pb-4 flex flex-row items-center justify-between">
+      <Card className="bg-card border border-border rounded-[1.5rem] overflow-hidden shadow-sm">
+        <CardHeader className="border-b border-border pb-4 flex flex-row items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-400">
+            <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary">
               <History className="h-4 w-4" />
             </div>
             <div>
-              <CardTitle className="text-base sm:text-lg font-black text-white">Import History & Audit Log</CardTitle>
-              <p className="text-xs text-slate-300 mt-0.5 font-medium">
+              <CardTitle className="text-base font-semibold text-foreground">Import History & Audit Log</CardTitle>
+              <p className="text-sm text-muted-foreground mt-0.5">
                 Verified logs of uploaded Meesho reconciliation files, row ingestion, and duplicate skipping metrics
               </p>
             </div>
@@ -174,7 +174,7 @@ export function ImportHistory({
             disabled={refreshing}
             size="sm"
             variant="outline"
-            className="glass-button bg-slate-900/80 border-white/15 text-white h-9 px-3 rounded-xl hover:bg-white/10"
+            className="bg-card border-border text-foreground h-9 px-3 rounded-full hover:bg-muted"
           >
             <RotateCcw className={cn('h-3.5 w-3.5 mr-1.5', refreshing && 'animate-spin')} />
             Refresh
@@ -185,14 +185,14 @@ export function ImportHistory({
           {loading ? (
             <div className="p-6 space-y-3">
               {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-14 w-full bg-white/10 rounded-xl" />
+                <Skeleton key={i} className="h-14 w-full bg-muted/50 rounded-xl" />
               ))}
             </div>
           ) : uploads.length === 0 ? (
             <div className="text-center py-12 px-4">
-              <Calendar className="h-10 w-10 mx-auto text-slate-400 mb-2 opacity-60" />
-              <p className="text-slate-200 font-bold text-sm">No imports recorded yet</p>
-              <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+              <Calendar className="h-10 w-10 mx-auto text-muted-foreground mb-2 opacity-60" />
+              <p className="text-foreground font-bold text-sm">No imports recorded yet</p>
+              <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
                 Use the Import Center above to upload Meesho Orders, Payments, or RM Ads CSV files.
               </p>
             </div>
@@ -200,49 +200,49 @@ export function ImportHistory({
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="border-b border-white/10 hover:bg-transparent">
-                    <TableHead className="text-xs font-black uppercase text-slate-300">File & Source</TableHead>
-                    <TableHead className="text-xs font-black uppercase text-slate-300">Upload Date</TableHead>
-                    <TableHead className="text-xs font-black uppercase text-slate-300">Status</TableHead>
-                    <TableHead className="text-xs font-black uppercase text-slate-300 text-right">Total Rows</TableHead>
-                    <TableHead className="text-xs font-black uppercase text-slate-300 text-right">Imported</TableHead>
-                    <TableHead className="text-xs font-black uppercase text-slate-300 text-right">Duplicates</TableHead>
-                    <TableHead className="text-xs font-black uppercase text-slate-300 text-right">Failed</TableHead>
-                    <TableHead className="text-xs font-black uppercase text-slate-300 text-center">Actions</TableHead>
+                  <TableRow className="border-b border-border hover:bg-transparent">
+                    <TableHead className="text-xs font-black uppercase text-muted-foreground">File & Source</TableHead>
+                    <TableHead className="text-xs font-black uppercase text-muted-foreground">Upload Date</TableHead>
+                    <TableHead className="text-xs font-black uppercase text-muted-foreground">Status</TableHead>
+                    <TableHead className="text-xs font-black uppercase text-muted-foreground text-right">Total Rows</TableHead>
+                    <TableHead className="text-xs font-black uppercase text-muted-foreground text-right">Imported</TableHead>
+                    <TableHead className="text-xs font-black uppercase text-muted-foreground text-right">Duplicates</TableHead>
+                    <TableHead className="text-xs font-black uppercase text-muted-foreground text-right">Failed</TableHead>
+                    <TableHead className="text-xs font-black uppercase text-muted-foreground text-center">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {uploads.map((upload) => (
                     <TableRow
                       key={upload.id}
-                      className="border-b border-white/5 hover:bg-white/[0.03] transition-colors"
+                      className="border-b border-border hover:bg-muted/50 transition-colors"
                     >
                       <TableCell className="py-3.5">
                         <div className="flex flex-col">
-                          <span className="font-bold text-sm text-white truncate max-w-xs sm:max-w-md">
+                          <span className="font-bold text-sm text-foreground truncate max-w-xs sm:max-w-md">
                             {upload.filename}
                           </span>
-                          <span className="text-[11px] font-medium text-indigo-300">
+                          <span className="text-[11px] font-medium text-primary">
                             {formatSourceType(upload.source_type)}
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="py-3.5 text-xs text-slate-300 whitespace-nowrap">
+                      <TableCell className="py-3.5 text-xs text-foreground whitespace-nowrap">
                         {format(new Date(upload.created_at), 'dd MMM yyyy, HH:mm:ss')}
                       </TableCell>
                       <TableCell className="py-3.5 whitespace-nowrap">
                         {getStatusBadge(upload)}
                       </TableCell>
-                      <TableCell className="py-3.5 text-xs font-black text-white text-right">
+                      <TableCell className="py-3.5 text-xs font-black text-foreground text-right">
                         {upload.row_count.toLocaleString()}
                       </TableCell>
-                      <TableCell className="py-3.5 text-xs font-black text-emerald-400 text-right">
+                      <TableCell className="py-3.5 text-xs font-black text-emerald-600 text-right">
                         {(upload.successful_rows || 0).toLocaleString()}
                       </TableCell>
-                      <TableCell className="py-3.5 text-xs font-black text-amber-400 text-right">
+                      <TableCell className="py-3.5 text-xs font-black text-amber-600 text-right">
                         {(upload.duplicate_rows || 0).toLocaleString()}
                       </TableCell>
-                      <TableCell className="py-3.5 text-xs font-black text-rose-400 text-right">
+                      <TableCell className="py-3.5 text-xs font-black text-rose-600 text-right">
                         {(upload.failed_rows || 0).toLocaleString()}
                       </TableCell>
                       <TableCell className="py-3.5 text-center whitespace-nowrap">
@@ -251,13 +251,13 @@ export function ImportHistory({
                             variant="outline"
                             size="sm"
                             onClick={() => handleViewErrors(upload)}
-                            className="glass-button bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20 text-xs font-bold h-7 px-2.5 rounded-lg"
+                            className="bg-amber-500/10 border-amber-500/30 text-amber-600 hover:bg-amber-500/20 text-xs font-bold h-7 px-3 rounded-full"
                           >
                             <AlertTriangle className="h-3 w-3 mr-1" />
                             View Errors
                           </Button>
                         ) : (
-                          <span className="text-[11px] font-medium text-slate-500">None</span>
+                          <span className="text-[11px] font-medium text-muted-foreground">None</span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -271,13 +271,13 @@ export function ImportHistory({
 
       {/* Row-level Validation Errors Modal */}
       <Dialog open={errorModalOpen} onOpenChange={setErrorModalOpen}>
-        <DialogContent className="glass-panel bg-slate-950/95 border-white/20 text-white max-w-3xl max-h-[85vh] flex flex-col rounded-2xl shadow-2xl">
-          <DialogHeader className="border-b border-white/10 pb-3">
-            <DialogTitle className="text-lg font-black text-white flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-400" />
+        <DialogContent className="bg-card border-border text-foreground max-w-3xl max-h-[85vh] flex flex-col rounded-[1.5rem] shadow-xl">
+          <DialogHeader className="border-b border-border pb-3">
+            <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-600" />
               <span>Validation Errors: {selectedUpload?.filename}</span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-300">
+            <DialogDescription className="text-sm text-muted-foreground">
               Row-by-row validation error report for import run #{selectedUpload?.id} ({selectedUpload?.failed_rows} failed rows)
             </DialogDescription>
           </DialogHeader>
@@ -286,35 +286,35 @@ export function ImportHistory({
             {loadingErrors ? (
               <div className="space-y-2 p-4">
                 {[1, 2, 3, 4].map((i) => (
-                  <Skeleton key={i} className="h-10 w-full bg-white/10 rounded-lg" />
+                  <Skeleton key={i} className="h-10 w-full bg-muted/50 rounded-lg" />
                 ))}
               </div>
             ) : errorDetails.length === 0 ? (
-              <div className="py-10 text-center text-xs text-slate-400">
-                <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto mb-2 opacity-80" />
-                <p className="font-bold text-white text-sm">No recorded row-level errors</p>
+              <div className="py-10 text-center text-xs text-muted-foreground">
+                <CheckCircle2 className="h-8 w-8 text-emerald-600 mx-auto mb-2 opacity-80" />
+                <p className="font-bold text-foreground text-sm">No recorded row-level errors</p>
                 <p className="mt-0.5">All rows either passed validation or failed at the file header stage.</p>
               </div>
             ) : (
-              <div className="border border-white/10 rounded-xl overflow-hidden">
+              <div className="border border-border rounded-xl overflow-hidden">
                 <Table>
                   <TableHeader>
-                    <TableRow className="border-b border-white/10 bg-white/5">
-                      <TableHead className="text-xs font-bold text-slate-300 w-24">Row #</TableHead>
-                      <TableHead className="text-xs font-bold text-slate-300 w-44">Field</TableHead>
-                      <TableHead className="text-xs font-bold text-slate-300">Error Description</TableHead>
+                    <TableRow className="border-b border-border bg-muted/50">
+                      <TableHead className="text-xs font-bold text-muted-foreground w-24">Row #</TableHead>
+                      <TableHead className="text-xs font-bold text-muted-foreground w-44">Field</TableHead>
+                      <TableHead className="text-xs font-bold text-muted-foreground">Error Description</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {errorDetails.map((err, idx) => (
-                      <TableRow key={idx} className="border-b border-white/5 hover:bg-white/[0.02]">
-                        <TableCell className="text-xs font-black text-amber-400">
+                      <TableRow key={idx} className="border-b border-border hover:bg-muted/50">
+                        <TableCell className="text-xs font-black text-amber-600">
                           Row {err.rowNumber || 'N/A'}
                         </TableCell>
-                        <TableCell className="text-xs font-semibold text-slate-300">
+                        <TableCell className="text-xs font-semibold text-foreground">
                           {err.field || 'General'}
                         </TableCell>
-                        <TableCell className="text-xs text-rose-300">
+                        <TableCell className="text-xs text-rose-600">
                           {err.message}
                         </TableCell>
                       </TableRow>
@@ -325,12 +325,12 @@ export function ImportHistory({
             )}
           </div>
 
-          <div className="border-t border-white/10 pt-3 flex justify-end">
+          <div className="border-t border-border pt-3 flex justify-end">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setErrorModalOpen(false)}
-              className="glass-button bg-slate-900 border-white/15 text-white rounded-xl text-xs"
+              className="bg-card border-border text-foreground rounded-full text-xs hover:bg-muted"
             >
               Close
             </Button>

@@ -115,37 +115,37 @@ export function ResetReconciliationDialog({
           aria-label="Reset Data"
           className={cn(
             compact
-              ? 'glass-button h-9 w-9 p-0 rounded-xl border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 hover:text-rose-200 transition-all shadow-sm flex items-center justify-center'
-              : 'glass-button h-9 px-3.5 rounded-xl border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 hover:text-rose-200 transition-all font-medium text-xs shadow-sm',
+              ? 'h-9 w-9 p-0 rounded-full border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 hover:text-rose-600 transition-all shadow-sm flex items-center justify-center'
+              : 'h-9 px-3.5 rounded-full border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 hover:text-rose-600 transition-all font-medium text-xs shadow-sm',
             className
           )}
         >
-          <Trash2 className={cn('text-rose-400', compact ? 'h-4 w-4' : 'h-3.5 w-3.5 mr-1.5')} />
+          <Trash2 className={cn('text-rose-600', compact ? 'h-4 w-4' : 'h-3.5 w-3.5 mr-1.5')} />
           {!compact && <span>Reset Data</span>}
         </Button>
       </AlertDialogTrigger>
 
-      <AlertDialogContent className="max-w-md border-white/15 bg-slate-950/90 text-white backdrop-blur-2xl shadow-2xl p-6 rounded-2xl">
+      <AlertDialogContent className="max-w-md border-border bg-card text-foreground shadow-xl p-6 rounded-[1.5rem]">
         <AlertDialogHeader className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center text-rose-400">
+              <div className="h-9 w-9 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-600">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <AlertDialogTitle className="text-lg font-bold text-white tracking-tight">
+                <AlertDialogTitle className="text-lg font-bold text-foreground tracking-tight">
                   Reset Reconciliation Data
                 </AlertDialogTitle>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <Badge
                     variant="outline"
-                    className="border-indigo-400/30 bg-indigo-500/10 text-indigo-300 text-[10px] px-2 py-0 font-semibold"
+                    className="rounded-full border-border bg-card text-muted-foreground text-[10px] px-2.5 py-0.5 font-semibold"
                   >
                     Account: {accountName}
                   </Badge>
                   <Badge
                     variant="outline"
-                    className="border-rose-400/30 bg-rose-500/10 text-rose-300 text-[10px] px-2 py-0 font-semibold"
+                    className="rounded-full border-rose-500/30 bg-rose-500/10 text-rose-600 text-[10px] px-2.5 py-0.5 font-semibold"
                   >
                     Irreversible
                   </Badge>
@@ -154,46 +154,46 @@ export function ResetReconciliationDialog({
             </div>
           </div>
 
-          <AlertDialogDescription className="text-xs text-slate-300 leading-relaxed pt-1">
+          <AlertDialogDescription className="text-sm text-muted-foreground leading-relaxed pt-1">
             This will permanently remove previously uploaded Meesho reconciliation reports (Orders,
             Payments, RM Ads), raw staging records, and calculated transactions for{' '}
-            <span className="font-semibold text-white">{accountName}</span>.
+            <span className="font-semibold text-foreground">{accountName}</span>.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         {/* Data to be Cleared Preview */}
-        <div className="bg-slate-900/70 border border-white/10 rounded-xl p-3.5 space-y-2 text-xs">
-          <div className="flex items-center justify-between text-slate-300 font-semibold pb-1 border-b border-white/10">
+        <div className="bg-muted/50 border border-border rounded-[1.25rem] p-3.5 space-y-2 text-xs">
+          <div className="flex items-center justify-between text-foreground font-semibold pb-1 border-b border-border">
             <span>Reconciliation Data to Clear</span>
             {previewLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
             ) : (
-              <span className="text-[11px] text-slate-400">Scoped to {accountName}</span>
+              <span className="text-[11px] text-muted-foreground">Scoped to {accountName}</span>
             )}
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-center pt-1">
-            <div className="bg-slate-950/60 rounded-lg p-2 border border-white/5">
-              <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+            <div className="bg-card rounded-xl p-2 border border-border">
+              <div className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
                 Uploads
               </div>
-              <div className="text-base font-black text-rose-400 mt-0.5">
+              <div className="text-base font-black text-rose-600 mt-0.5">
                 {previewCounts ? previewCounts.uploads : '—'}
               </div>
             </div>
-            <div className="bg-slate-950/60 rounded-lg p-2 border border-white/5">
-              <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+            <div className="bg-card rounded-xl p-2 border border-border">
+              <div className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
                 Transactions
               </div>
-              <div className="text-base font-black text-rose-400 mt-0.5">
+              <div className="text-base font-black text-rose-600 mt-0.5">
                 {previewCounts ? previewCounts.transactions : '—'}
               </div>
             </div>
-            <div className="bg-slate-950/60 rounded-lg p-2 border border-white/5">
-              <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+            <div className="bg-card rounded-xl p-2 border border-border">
+              <div className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
                 Raw Staging
               </div>
-              <div className="text-base font-black text-rose-400 mt-0.5">
+              <div className="text-base font-black text-rose-600 mt-0.5">
                 {previewCounts
                   ? previewCounts.ordersRaw + previewCounts.paymentsRaw + previewCounts.adsRaw
                   : '—'}
@@ -203,28 +203,28 @@ export function ResetReconciliationDialog({
         </div>
 
         {/* Critical Safety Boundaries Reassurance */}
-        <div className="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-3.5 space-y-2 text-xs">
-          <div className="flex items-center gap-2 text-emerald-300 font-bold">
-            <ShieldCheck className="h-4 w-4 text-emerald-400 flex-shrink-0" />
+        <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-[1.25rem] p-3.5 space-y-2 text-xs">
+          <div className="flex items-center gap-2 text-emerald-600 font-bold">
+            <ShieldCheck className="h-4 w-4 text-emerald-600 flex-shrink-0" />
             <span>Strict Data Safety Boundaries</span>
           </div>
 
-          <ul className="space-y-1.5 text-[11px] text-slate-300">
+          <ul className="space-y-1.5 text-[11px] text-muted-foreground">
             <li className="flex items-start gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
               <span>
-                <strong className="text-white">SKU Cost Master Preserved:</strong> All configured
+                <strong className="text-foreground">SKU Cost Master Preserved:</strong> All configured
                 SKUs (including{' '}
-                <span className="text-amber-300 font-mono text-[10px]">
+                <span className="text-amber-600 font-mono text-[10px]">
                   Color-Purple-3in1 @ ₹185 / ₹15
                 </span>
                 ) remain completely intact.
               </span>
             </li>
             <li className="flex items-start gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
               <span>
-                <strong className="text-white">CRM Data Untouched:</strong> Orders, Returns, Tasks,
+                <strong className="text-foreground">CRM Data Untouched:</strong> Orders, Returns, Tasks,
                 Expenses, Inventory, and Marketplace connections are never touched.
               </span>
             </li>
@@ -234,7 +234,7 @@ export function ResetReconciliationDialog({
         <AlertDialogFooter className="pt-2 gap-2 sm:gap-0">
           <AlertDialogCancel
             disabled={isResetting}
-            className="border-white/10 bg-slate-900 text-slate-300 hover:bg-white/10 hover:text-white rounded-xl h-9 text-xs"
+            className="border-border bg-card text-foreground hover:bg-muted hover:text-foreground rounded-full h-9 px-4 text-xs"
           >
             Cancel
           </AlertDialogCancel>
@@ -242,7 +242,7 @@ export function ResetReconciliationDialog({
             type="button"
             disabled={isResetting}
             onClick={handleReset}
-            className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl h-9 text-xs font-bold shadow-lg shadow-rose-600/30"
+            className="bg-rose-600 hover:bg-rose-700 text-white rounded-full h-9 text-xs font-bold"
           >
             {isResetting ? (
               <>

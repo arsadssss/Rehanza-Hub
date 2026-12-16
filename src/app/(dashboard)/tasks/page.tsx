@@ -138,20 +138,17 @@ const ProgressCard = ({ title, stats, gradient, loading, icon: Icon }: { title: 
         <Tooltip>
             <TooltipTrigger asChild>
                 <Card className={cn(
-                    "group relative text-white shadow-xl rounded-[2.5rem] border border-white/10 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl active:scale-[0.98] hover:z-30",
-                    "bg-gradient-to-br backdrop-blur-xl",
+                    "group relative text-white shadow-sm rounded-[1.5rem] transition-all duration-500 hover:-translate-y-1 hover:z-30",
                     gradient
                 )}>
-                    <div className="absolute inset-0 rounded-[2.5rem] overflow-hidden pointer-events-none">
-                        <div className="absolute inset-0 bg-white/5 opacity-50 group-hover:opacity-10 transition-opacity" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-                        <div className="absolute -right-6 -bottom-6 opacity-10 group-hover:opacity-20 group-hover:scale-110 group-hover:-rotate-12 transition-all duration-700 pointer-events-none">
+                    <div className="absolute inset-0 rounded-[1.5rem] overflow-hidden pointer-events-none">
+                                                <div className="absolute -right-6 -bottom-6 opacity-10 group-hover:opacity-20 group-hover:scale-110 group-hover:-rotate-12 transition-all duration-700 pointer-events-none">
                             <Icon size={140} strokeWidth={1} />
                         </div>
                     </div>
 
                     {loading ? (
-                        <CardContent className="p-8">
+                        <CardContent className="p-6">
                             <Skeleton className="h-6 w-32 bg-white/20 rounded-lg" />
                             <div className="mt-8 space-y-4">
                                 <Skeleton className="h-3 w-full bg-white/20 rounded-full" />
@@ -162,14 +159,14 @@ const ProgressCard = ({ title, stats, gradient, loading, icon: Icon }: { title: 
                             </div>
                         </CardContent>
                     ) : (
-                        <CardContent className="p-8 relative z-10">
+                        <CardContent className="p-6 relative z-10">
                             <div className="flex justify-between items-start">
                                 <div className="space-y-1">
-                                    <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/60 group-hover:text-white transition-colors duration-300">
+                                    <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] finexy-sub group-hover:text-white transition-colors duration-300">
                                         {title}
                                     </h3>
                                     <div className="flex items-center gap-3 mt-1">
-                                        <div className="text-4xl font-black font-headline tracking-tighter drop-shadow-md">
+                                        <div className="text-4xl font-bold tracking-tight text-white">
                                             {animatedValue.toFixed(0)}%
                                         </div>
                                         <div className={cn(
@@ -181,25 +178,25 @@ const ProgressCard = ({ title, stats, gradient, loading, icon: Icon }: { title: 
                                 <CircularIndicator value={animatedValue} colorClass={getStatusColor(stats.percentage)} />
                             </div>
 
-                            <div className="mt-10 space-y-4">
-                                <div className="relative h-3 w-full bg-black/20 rounded-full overflow-hidden border border-white/5 shadow-inner">
+                            <div className="mt-8 space-y-4">
+                                <div className="relative h-3 w-full bg-white/10 rounded-full overflow-hidden">
                                     <div 
                                         className={cn(
-                                            "h-full transition-all duration-1000 ease-out relative rounded-full shadow-lg",
+                                            "h-full transition-all duration-1000 ease-out relative rounded-full",
                                             getStatusColor(stats.percentage)
                                         )}
                                         style={{ width: `${animatedValue}%` }}
                                     >
-                                        <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full animate-shimmer" />
+                                        <div className="absolute inset-0 w-full h-full -translate-x-full animate-shimmer" />
                                     </div>
                                 </div>
                                 
                                 <div className="flex justify-between items-center">
-                                    <div className="flex items-baseline gap-1.5 bg-white/10 px-3 py-1 rounded-2xl backdrop-blur-md border border-white/10">
+                                    <div className="flex items-baseline gap-1.5 bg-white/10 px-3 py-1 rounded-full">
                                         <span className="text-xl font-black tracking-tight">{animatedCount}</span>
                                         <span className="text-[9px] font-black text-white/50 uppercase tracking-widest">/ {stats.total} COMPLETED</span>
                                     </div>
-                                    <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-tighter px-3 py-1.5 bg-black/20 rounded-xl backdrop-blur-sm border border-white/5 group-hover:bg-white/10 transition-colors">
+                                    <div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-tighter px-3 py-1.5 bg-white/10 rounded-full group-hover:bg-white/20 transition-colors">
                                         <Icon className="h-3 w-3 opacity-70" />
                                         <span>{stats.percentage >= 100 ? "Fully Synced" : "Operational"}</span>
                                     </div>
@@ -209,7 +206,7 @@ const ProgressCard = ({ title, stats, gradient, loading, icon: Icon }: { title: 
                     )}
                 </Card>
             </TooltipTrigger>
-            <TooltipContent className="rounded-2xl text-white border-white/10 bg-slate-900/95 backdrop-blur-xl font-black text-[10px] uppercase tracking-[0.2em] px-5 py-3 shadow-2xl z-[9999]">
+            <TooltipContent className="rounded-full text-background border-transparent bg-foreground font-bold text-[10px] uppercase tracking-[0.14em] px-4 py-2 shadow-sm z-[9999]">
                 {stats.completed} OUT OF {stats.total} WORKFLOWS COMPLETE
             </TooltipContent>
         </Tooltip>
@@ -445,10 +442,10 @@ export default function TasksPage() {
         };
 
         const listingStepsConfig = [
-          { key: 'imageGeneration', icon: ImageIcon, label: 'Image Generated', activeBg: 'bg-indigo-500', iconColor: 'text-white' },
+          { key: 'imageGeneration', icon: ImageIcon, label: 'Image Generated', activeBg: 'bg-primary', iconColor: 'text-white' },
           { key: 'meesho', icon: ShoppingBag, label: 'Listed on Meesho', activeBg: 'bg-[#ff4fa3]', iconColor: 'text-white' },
           { key: 'flipkart', icon: Package, label: 'Listed on Flipkart', activeBg: 'bg-[#ffda00]', iconColor: 'text-[#2874f0]' },
-          { key: 'amazon', icon: Zap, label: 'Listed on Amazon', activeBg: 'bg-slate-100 dark:bg-slate-800', iconColor: 'text-[#ff9900]' }
+          { key: 'amazon', icon: Zap, label: 'Listed on Amazon', activeBg: 'bg-muted', iconColor: 'text-[#ff9900]' }
         ];
 
         return (
@@ -495,7 +492,7 @@ export default function TasksPage() {
                                         <button 
                                           onClick={() => updateListingStep(task.id, step.key as any, !isActive)}
                                           className={cn(
-                                            "w-8 h-8 flex items-center justify-center rounded-lg transition-all duration-300 hover:-translate-y-0.5 active:scale-95 border border-transparent",
+                                            "w-8 h-8 flex items-center justify-center rounded-full transition-all duration-300 hover:-translate-y-0.5 active:scale-95 border border-transparent",
                                             isActive 
                                               ? cn(step.activeBg, step.iconColor, "shadow-md scale-105") 
                                               : "bg-muted/50 text-muted-foreground/40 opacity-40 hover:opacity-100"
@@ -526,7 +523,7 @@ export default function TasksPage() {
                         onClick={cycleStatus}
                         className={cn(
                             "px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-tighter transition-all hover:scale-105 active:scale-95",
-                            task.status === 'Pending' && "bg-slate-100 text-slate-600 border border-slate-200",
+                            task.status === 'Pending' && "bg-muted text-muted-foreground border border-border",
                             task.status === 'In Progress' && "bg-amber-100 text-amber-700 border border-amber-200 shadow-sm shadow-amber-100",
                             task.status === 'Completed' && "bg-emerald-100 text-emerald-700 border border-emerald-200"
                         )}
@@ -540,8 +537,8 @@ export default function TasksPage() {
                 <TableCell>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button className="flex items-center gap-2 hover:bg-muted/50 p-1.5 pr-3 rounded-xl transition-all group/owner outline-none border border-transparent hover:border-border/50">
-                                <div className="h-7 w-7 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 border-2 border-white flex items-center justify-center text-[10px] font-black text-white shadow-sm transition-transform group-hover/owner:scale-110">
+                            <button className="flex items-center gap-2 hover:bg-muted/50 p-1.5 pr-3 rounded-xl transition-all group/owner outline-none border border-transparent hover:border-border">
+                                <div className="h-7 w-7 rounded-full bg-foreground border-2 border-card flex items-center justify-center text-[10px] font-black text-white shadow-sm transition-transform group-hover/owner:scale-110">
                                     {(task.created_by_name || "S").charAt(0).toUpperCase()}
                                 </div>
                                 <div className="flex flex-col items-start overflow-hidden">
@@ -553,7 +550,7 @@ export default function TasksPage() {
                                 <ChevronDown className="h-3 w-3 text-muted-foreground/30 ml-1 opacity-0 group-hover/owner:opacity-100 transition-opacity" />
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" className="rounded-2xl w-56 p-2 shadow-2xl border-border/50 backdrop-blur-xl">
+                        <DropdownMenuContent align="start" className="rounded-[1.5rem] w-56 p-2 shadow-sm border-border bg-card text-foreground">
                             <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 px-3 py-2">Change Assignment</DropdownMenuLabel>
                             <DropdownMenuSeparator className="opacity-50" />
                             {users.map(u => (
@@ -589,14 +586,14 @@ export default function TasksPage() {
                     <div className="flex items-center justify-end gap-2">
                         {task.is_today ? (
                             <div className="flex items-center gap-1">
-                                <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold py-0 px-2.5 h-8 rounded-lg flex items-center gap-1 whitespace-nowrap">
+                                <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold py-0 px-2.5 h-8 rounded-full flex items-center gap-1 whitespace-nowrap">
                                     <Check className="h-3 w-3" />
                                     <span>TODAY</span>
                                 </Badge>
                                 <Button 
                                     variant="ghost" 
                                     size="icon" 
-                                    className="h-8 w-8 text-rose-500 hover:bg-rose-50 rounded-lg shrink-0"
+                                    className="h-8 w-8 text-rose-500 hover:bg-rose-500/10 rounded-full shrink-0"
                                     onClick={() => handleToggleToday(task, false)}
                                     title="Remove from Today"
                                 >
@@ -607,7 +604,7 @@ export default function TasksPage() {
                             <Button 
                                 variant="outline" 
                                 size="sm" 
-                                className="h-8 text-[10px] font-black uppercase tracking-tighter rounded-lg border-primary/20 text-primary hover:bg-primary hover:text-white transition-all opacity-0 group-hover/row:opacity-100 whitespace-nowrap"
+                                className="h-8 text-[10px] font-bold uppercase tracking-wide rounded-full border-primary/30 text-primary hover:bg-primary hover:text-white transition-all opacity-0 group-hover/row:opacity-100 whitespace-nowrap"
                                 onClick={() => handleToggleToday(task, true)}
                                 disabled={task.status === 'Completed'}
                             >
@@ -615,8 +612,8 @@ export default function TasksPage() {
                             </Button>
                         )}
                         <div className="flex gap-1 opacity-0 group-hover/row:opacity-100 transition-opacity">
-                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10 hover:text-primary rounded-lg" onClick={() => handleOpenModal(task)}><Pencil className="h-4 w-4" /></Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive rounded-lg" onClick={() => setItemToDelete({id: task.id, description: task.task_name})}><Trash2 className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10 hover:text-primary rounded-full" onClick={() => handleOpenModal(task)}><Pencil className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive rounded-full" onClick={() => setItemToDelete({id: task.id, description: task.task_name})}><Trash2 className="h-4 w-4" /></Button>
                         </div>
                     </div>
                 </TableCell>
@@ -625,90 +622,93 @@ export default function TasksPage() {
     }
 
     return (
-        <div className="w-full px-6 py-6 space-y-8 bg-gray-50/50 dark:bg-black/50 min-h-full font-body">
+        <div className="w-full px-4 sm:px-6 py-6 space-y-6 min-h-full">
             <AddTaskModal isOpen={isModalOpen} onClose={handleCloseModal} onSuccess={handleSuccess} task={taskToEdit} />
              <AlertDialog open={!!itemToDelete} onOpenChange={() => setItemToDelete(null)}>
-                <AlertDialogContent className="rounded-[2.5rem]">
+                <AlertDialogContent className="rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
                     <AlertDialogHeader>
-                    <AlertDialogTitle className="font-headline text-2xl font-bold">Confirm Deletion</AlertDialogTitle>
+                    <AlertDialogTitle className="text-xl font-bold tracking-tight">Confirm Deletion</AlertDialogTitle>
                     <AlertDialogDescription>This will permanently remove the task record. This action cannot be reversed.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-4">
-                    <AlertDialogCancel className="rounded-xl border-0 bg-muted hover:bg-muted/80">Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleConfirmDelete} className="bg-destructive hover:bg-destructive/90 rounded-xl px-8 font-bold">Delete Task</AlertDialogAction>
+                    <AlertDialogCancel className="rounded-full border-border bg-card hover:bg-muted">Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleConfirmDelete} className="bg-destructive hover:bg-destructive/90 rounded-full px-6 font-semibold">Delete Task</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
             <Dialog open={!!viewingTaskNotes} onOpenChange={() => setViewingTaskNotes(null)}>
-                <DialogContent className="rounded-[2.5rem] sm:max-w-lg">
+                <DialogContent className="rounded-[1.5rem] sm:max-w-lg bg-card text-foreground border-border shadow-sm backdrop-blur-none">
                     <DialogHeader>
-                        <div className="p-3 bg-primary/10 rounded-2xl w-fit mb-4 text-primary">
+                        <div className="p-3 bg-primary/10 rounded-xl w-fit mb-4 text-primary">
                             <FileText className="h-6 w-6" />
                         </div>
-                        <DialogTitle className="font-headline text-2xl font-bold">{viewingTaskNotes?.task_name}</DialogTitle>
+                        <DialogTitle className="text-xl font-bold tracking-tight">{viewingTaskNotes?.task_name}</DialogTitle>
                         <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest pt-1">Task Context & Notes</p>
                     </DialogHeader>
                     <div className="text-sm text-foreground/80 py-6 max-h-[400px] overflow-y-auto whitespace-pre-wrap leading-relaxed border-y my-2">
                         {viewingTaskNotes?.notes || "No additional briefing provided for this task."}
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setViewingTaskNotes(null)} className="rounded-xl px-8 font-bold">Close Brief</Button>
+                        <Button variant="outline" onClick={() => setViewingTaskNotes(null)} className="rounded-full px-6 font-semibold">Close Brief</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
             <div className="grid grid-cols-1 md:grid-cols-1 gap-6 w-full relative z-20">
-                <ProgressCard title="Rehanza Workflow" stats={progressStats.fashion} gradient="from-blue-600 to-cyan-700" icon={ShoppingBag} loading={loadingProgress} />
+                <ProgressCard title="Rehanza Workflow" stats={progressStats.fashion} gradient="finexy-card-black" icon={ShoppingBag} loading={loadingProgress} />
             </div>
 
-            <Card className="relative z-10 border border-white/10 shadow-[0_18px_55px_rgba(2,6,23,0.22)] rounded-[2.5rem] overflow-hidden glass-panel">
-                <CardHeader className="bg-muted/20 pb-6 border-b border-border/50 px-8 pt-6">
+            <Card className="relative z-10 shadow-sm overflow-hidden">
+                <CardHeader className="pb-5 border-b border-border px-6 pt-6">
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-primary rounded-xl shadow-lg shadow-primary/20">
+                            <div className="p-2 bg-primary rounded-xl">
                                 <Zap className="h-5 w-5 text-white" />
                             </div>
-                            <CardTitle className="font-headline text-3xl font-black tracking-tight">Tasks</CardTitle>
+                            <div>
+                                <CardTitle className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Tasks</CardTitle>
+                                <p className="text-sm text-muted-foreground">Today queue, full registry and team performance.</p>
+                            </div>
                         </div>
-                        <Button onClick={() => handleOpenModal()} className="font-black h-12 px-8 rounded-xl shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all bg-primary text-primary-foreground">
+                        <Button onClick={() => handleOpenModal()} className="h-11 px-6 rounded-full font-semibold">
                             <PlusCircle className="mr-2 h-5 w-5" /> CREATE TASK
                         </Button>
                     </div>
                 </CardHeader>
-                <CardContent className="pt-8 px-8">
-                    <div className="flex flex-col md:flex-row gap-4 mb-8">
+                <CardContent className="pt-6 px-6">
+                    <div className="flex flex-col md:flex-row gap-3 mb-6">
                         <Select value={groupFilter} onValueChange={setGroupFilter}>
-                            <SelectTrigger className="w-full md:w-[220px] h-11 bg-background rounded-xl border-border/50 font-bold text-xs uppercase tracking-tight"><SelectValue placeholder="Rehanza" /></SelectTrigger>
-                            <SelectContent className="rounded-xl">
-                                <SelectItem value="Fashion" className="text-xs font-bold">REHANZA</SelectItem>
+                            <SelectTrigger className="w-full md:w-[220px] h-11 font-semibold text-xs uppercase tracking-tight rounded-full bg-card text-foreground border-border backdrop-blur-none"><SelectValue placeholder="Rehanza" /></SelectTrigger>
+                            <SelectContent className="rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+                                <SelectItem value="Fashion" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">REHANZA</SelectItem>
                             </SelectContent>
                         </Select>
                         <Select value={statusFilter} onValueChange={setStatusFilter}>
-                            <SelectTrigger className="w-full md:w-[220px] h-11 bg-background rounded-xl border-border/50 font-bold text-xs uppercase tracking-tight"><SelectValue placeholder="All Statuses" /></SelectTrigger>
-                            <SelectContent className="rounded-xl">
-                                <SelectItem value="all" className="text-xs font-bold">ALL STATUSES</SelectItem>
-                                <SelectItem value="Pending" className="text-xs font-bold">PENDING</SelectItem>
-                                <SelectItem value="In Progress" className="text-xs font-bold">IN PROGRESS</SelectItem>
-                                <SelectItem value="Completed" className="text-xs font-bold">COMPLETED</SelectItem>
+                            <SelectTrigger className="w-full md:w-[220px] h-11 font-semibold text-xs uppercase tracking-tight rounded-full bg-card text-foreground border-border backdrop-blur-none"><SelectValue placeholder="All Statuses" /></SelectTrigger>
+                            <SelectContent className="rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+                                <SelectItem value="all" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">ALL STATUSES</SelectItem>
+                                <SelectItem value="Pending" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">PENDING</SelectItem>
+                                <SelectItem value="In Progress" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">IN PROGRESS</SelectItem>
+                                <SelectItem value="Completed" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">COMPLETED</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
 
                     <Tabs defaultValue="today" className="w-full">
-                        <TabsList className="bg-muted/50 p-1.5 rounded-2xl mb-8 flex w-fit h-auto">
-                            <TabsTrigger value="today" className="rounded-xl px-10 py-3 font-black uppercase tracking-widest text-[10px] flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg data-[state=active]:text-primary transition-all">
+                        <TabsList className="mb-6 flex w-fit h-auto">
+                            <TabsTrigger value="today" className="px-6 py-2.5 font-semibold uppercase tracking-wider text-[11px] flex items-center gap-2">
                                 <Zap className="h-3.5 w-3.5" /> TODAY TASKS ({todayTasks.length})
                             </TabsTrigger>
-                            <TabsTrigger value="all" className="rounded-xl px-10 py-3 font-black uppercase tracking-widest text-[10px] flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-lg data-[state=active]:text-primary transition-all">
+                            <TabsTrigger value="all" className="px-6 py-2.5 font-semibold uppercase tracking-wider text-[11px] flex items-center gap-2">
                                 <ChevronRight className="h-3.5 w-3.5" /> FULL TASKS ({totalRows})
                             </TabsTrigger>
                         </TabsList>
 
                         <TabsContent value="today" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                            <div className="rounded-[2rem] border border-border/50 overflow-hidden bg-background/40 shadow-inner">
+                            <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
                                 <Table>
                                     <TableHeader className="bg-muted/30">
-                                        <TableRow className="h-14 border-border/50 hover:bg-transparent">
+                                        <TableRow className="h-14 border-border hover:bg-transparent">
                                             <TableHead className="px-6 font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Task Overview</TableHead>
                                             <TableHead className="font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Workflow Steps</TableHead>
                                             <TableHead className="w-[140px] font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Live Status</TableHead>
@@ -743,10 +743,10 @@ export default function TasksPage() {
                         </TabsContent>
 
                         <TabsContent value="all" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                            <div className="rounded-[2rem] border border-border/50 overflow-hidden bg-background/40 shadow-inner">
+                            <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
                                 <Table>
                                     <TableHeader className="bg-muted/30">
-                                        <TableRow className="h-14 border-border/50 hover:bg-transparent">
+                                        <TableRow className="h-14 border-border hover:bg-transparent">
                                             <TableHead className="px-6 font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Task Overview</TableHead>
                                             <TableHead className="font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Workflow Steps</TableHead>
                                             <TableHead className="w-[140px] font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Live Status</TableHead>
@@ -773,9 +773,9 @@ export default function TasksPage() {
                                     Registry Volume: <span className="text-foreground">{totalRows} RECORDS</span>
                                 </p>
                                 <div className="flex items-center gap-3">
-                                    <Button variant="outline" size="sm" className="h-10 px-6 rounded-xl font-black text-[10px] uppercase tracking-tighter border-border/50 shadow-sm" onClick={() => setPage(p => p - 1)} disabled={page === 1}>Previous</Button>
-                                    <div className="bg-muted/50 h-10 px-4 flex items-center rounded-xl text-[10px] font-black text-muted-foreground">PAGE {page}</div>
-                                    <Button variant="outline" size="sm" className="h-10 px-6 rounded-xl font-black text-[10px] uppercase tracking-tighter border-border/50 shadow-sm" onClick={() => setPage(p => + 1)} disabled={(page * pageSize) >= totalRows}>Next</Button>
+                                    <Button variant="outline" size="sm" className="h-10 px-6 rounded-full font-bold text-[11px] uppercase tracking-wide border-border shadow-sm" onClick={() => setPage(p => p - 1)} disabled={page === 1}>Previous</Button>
+                                    <div className="bg-muted/50 h-10 px-4 flex items-center rounded-full text-[11px] font-bold text-muted-foreground">PAGE {page}</div>
+                                    <Button variant="outline" size="sm" className="h-10 px-6 rounded-full font-bold text-[11px] uppercase tracking-wide border-border shadow-sm" onClick={() => setPage(p => + 1)} disabled={(page * pageSize) >= totalRows}>Next</Button>
                                 </div>
                             </div>
                         </TabsContent>

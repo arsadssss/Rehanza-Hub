@@ -77,8 +77,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.classList.add("theme-blue");
       root.style.colorScheme = "light";
     } else if (theme === "classic") {
-      root.classList.add("theme-classic", "dark");
-      root.style.colorScheme = "dark";
+      // Classic = Finexy light design (default). Dark Glass is "dark".
+      root.classList.add("theme-classic");
+      root.style.colorScheme = "light";
     } else if (theme === "light") {
       root.classList.add("light");
       root.style.colorScheme = "light";

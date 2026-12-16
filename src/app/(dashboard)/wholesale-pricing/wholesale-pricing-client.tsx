@@ -207,7 +207,7 @@ export function WholesalePricingClient() {
 
   if (!isMounted) {
     return (
-      <div className="p-6 space-y-6">
+      <div className="space-y-6 p-4 sm:p-6">
         <Skeleton className="h-10 w-1/4" />
         <div className="space-y-8">
           <Skeleton className="h-64 w-full" />
@@ -218,23 +218,24 @@ export function WholesalePricingClient() {
   }
 
   return (
-    <div className="p-6 space-y-8 bg-gray-50/50 dark:bg-black/50 min-h-full font-body">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight font-headline text-foreground">Wholesale Pricing</h1>
+    <div className="space-y-6 p-4 sm:p-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Wholesale Pricing</h1>
+        <p className="text-sm text-muted-foreground">Bulk quantity price tiers for wholesale orders.</p>
       </div>
 
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         {/* Add New Tier Form Section */}
-        <Card className="w-full shadow-2xl border-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-[2rem] overflow-hidden">
-          <CardHeader className="pt-8 px-8">
+        <Card className="w-full overflow-hidden">
+          <CardHeader className="p-5 pb-2 sm:p-6 sm:pb-2">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-xl">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
                 <PlusCircle className="h-5 w-5 text-primary" />
               </div>
-              <CardTitle className="text-xl font-headline font-bold">Add Item</CardTitle>
+              <CardTitle className="text-base font-semibold">Add Item</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="px-8 pb-10 mt-2">
+          <CardContent className="p-5 pt-4 sm:p-6 sm:pt-4">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -247,7 +248,7 @@ export function WholesalePricingClient() {
                         <FormControl>
                           <Input 
                             placeholder="e.g. Bulk Cotton T-Shirts" 
-                            className="bg-gray-100/50 dark:bg-white/5 border-0 focus-visible:ring-primary/20 h-12 rounded-xl text-sm font-medium" 
+                            className="text-sm font-medium" 
                             {...field} 
                           />
                         </FormControl>
@@ -265,7 +266,7 @@ export function WholesalePricingClient() {
                           <FormControl>
                             <Input 
                               type="number" 
-                              className="bg-gray-100/50 dark:bg-white/5 border-0 focus-visible:ring-primary/20 h-12 rounded-xl text-sm font-medium" 
+                              className="text-sm font-medium" 
                               {...field} 
                             />
                           </FormControl>
@@ -283,7 +284,7 @@ export function WholesalePricingClient() {
                             <Input 
                               type="number" 
                               step="0.01" 
-                              className="bg-gray-100/50 dark:bg-white/5 border-0 focus-visible:ring-primary/20 h-12 rounded-xl text-sm font-medium" 
+                              className="text-sm font-medium" 
                               {...field} 
                             />
                           </FormControl>
@@ -297,7 +298,7 @@ export function WholesalePricingClient() {
                   <Button 
                     type="submit" 
                     disabled={isSubmitting}
-                    className="w-full md:w-auto px-12 h-12 rounded-xl font-bold tracking-tight shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform bg-primary text-primary-foreground"
+                    className="w-full px-8 font-semibold md:w-auto"
                   >
                     {isSubmitting ? "Processing..." : "Add Pricing Tier"}
                   </Button>
@@ -308,22 +309,22 @@ export function WholesalePricingClient() {
         </Card>
 
         {/* Wholesale Tiers Registry Section */}
-        <Card className="w-full shadow-2xl border-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-[2rem] overflow-hidden">
-          <CardHeader className="pt-8 px-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <Card className="w-full overflow-hidden">
+          <CardHeader className="flex flex-col justify-between gap-4 p-5 pb-4 sm:p-6 sm:pb-4 md:flex-row md:items-center">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-xl">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
                 <Tag className="h-5 w-5 text-primary" />
               </div>
-              <CardTitle className="text-xl font-headline font-bold">Pricing Tiers</CardTitle>
+              <CardTitle className="text-base font-semibold">Pricing Tiers</CardTitle>
             </div>
 
             {/* Filter Bar */}
             <div className="flex flex-col sm:flex-row items-center gap-3">
               <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input 
                   placeholder="Search products..." 
-                  className="pl-9 h-10 rounded-xl bg-background border-border/50 text-xs font-medium"
+                  className="pl-11 text-xs font-medium"
                   value={searchTerm}
                   onChange={(e) => {
                     setSearchTerm(e.target.value);
@@ -332,7 +333,7 @@ export function WholesalePricingClient() {
                 />
               </div>
               <Select value={sortOrder} onValueChange={(v) => { setSortOrder(v); setPage(1); }}>
-                <SelectTrigger className="w-full sm:w-40 h-10 rounded-xl bg-background border-border/50 text-xs font-bold uppercase">
+                <SelectTrigger className="h-11 w-full rounded-full border-input bg-card text-xs font-semibold uppercase sm:w-40">
                   <SelectValue placeholder="Sort By" />
                 </SelectTrigger>
                 <SelectContent>
@@ -342,16 +343,16 @@ export function WholesalePricingClient() {
                   <SelectItem value="qty_desc" className="text-xs uppercase font-bold">Qty (High)</SelectItem>
                 </SelectContent>
               </Select>
-              <Button variant="ghost" size="icon" onClick={resetFilters} className="h-10 w-10 rounded-xl hover:bg-destructive/10 hover:text-destructive">
+              <Button variant="ghost" size="icon" onClick={resetFilters} className="h-10 w-10 hover:bg-destructive/10 hover:text-destructive">
                 <FilterX className="h-4 w-4" />
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="px-8 pb-10">
-            <div className="rounded-[1.5rem] border border-border/50 overflow-hidden bg-background/40">
+          <CardContent className="p-5 pt-0 sm:p-6 sm:pt-0">
+            <div className="overflow-hidden rounded-[1.25rem] border border-border bg-card">
               <Table>
-                <TableHeader className="bg-muted/30">
-                  <TableRow className="border-border/50 hover:bg-transparent">
+                <TableHeader className="bg-muted/50">
+                  <TableRow className="border-border hover:bg-transparent">
                     <TableHead className="font-bold text-[10px] uppercase tracking-[0.2em] px-6 h-14 text-muted-foreground">Product Name</TableHead>
                     <TableHead className="text-center font-bold text-[10px] uppercase tracking-[0.2em] h-14 text-muted-foreground">Min Qty</TableHead>
                     <TableHead className="text-right font-bold text-[10px] uppercase tracking-[0.2em] h-14 text-muted-foreground">Wholesale Price</TableHead>
@@ -362,13 +363,13 @@ export function WholesalePricingClient() {
                 <TableBody>
                   {loading ? (
                     Array.from({ length: 5 }).map((_, i) => (
-                      <TableRow key={i} className="border-border/50">
-                        <TableCell colSpan={5} className="px-6 py-6"><Skeleton className="h-10 w-full opacity-40 rounded-xl" /></TableCell>
+                      <TableRow key={i} className="border-border">
+                        <TableCell colSpan={5} className="px-6 py-6"><Skeleton className="h-10 w-full rounded-full" /></TableCell>
                       </TableRow>
                     ))
                   ) : tiers.length > 0 ? (
                     tiers.map((tier) => (
-                      <TableRow key={tier.id} className="hover:bg-primary/5 transition-colors border-border/50">
+                      <TableRow key={tier.id} className="border-border transition-colors hover:bg-muted/50">
                         <TableCell className="font-bold text-sm px-6 py-5 text-foreground">{tier.product_name}</TableCell>
                         <TableCell className="text-center py-5">
                           <span className="px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase tracking-tighter">
@@ -376,7 +377,7 @@ export function WholesalePricingClient() {
                           </span>
                         </TableCell>
                         <TableCell className="text-right py-5">
-                          <span className="font-black text-lg text-emerald-600 dark:text-emerald-400">
+                          <span className="text-lg font-black text-emerald-600">
                             {formatINR(tier.wholesale_price)}
                           </span>
                         </TableCell>
@@ -393,7 +394,7 @@ export function WholesalePricingClient() {
                             variant="ghost" 
                             size="icon" 
                             onClick={() => onDelete(tier.id)} 
-                            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-9 w-9 rounded-xl transition-colors"
+                            className="h-9 w-9 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -403,12 +404,12 @@ export function WholesalePricingClient() {
                   ) : (
                     <TableRow>
                       <TableCell colSpan={5} className="h-64 text-center px-6">
-                        <div className="flex flex-col items-center justify-center text-muted-foreground gap-4 opacity-30">
-                          <div className="p-4 bg-muted rounded-3xl">
+                        <div className="flex flex-col items-center justify-center gap-4 text-muted-foreground">
+                          <div className="rounded-full bg-muted p-4">
                             <TrendingDown className="h-12 w-12" />
                           </div>
                           <div className="space-y-1">
-                            <p className="text-sm font-black uppercase tracking-widest">No tiers found</p>
+                            <p className="text-sm font-semibold text-foreground">No tiers found</p>
                             <p className="text-xs font-medium">Add your first wholesale price level or try a different search.</p>
                           </div>
                         </div>
@@ -431,7 +432,7 @@ export function WholesalePricingClient() {
                     size="sm" 
                     onClick={() => setPage(p => Math.max(1, p - 1))} 
                     disabled={page === 1}
-                    className="h-9 px-4 rounded-xl font-bold text-[10px] uppercase tracking-tighter"
+                    className="h-9 px-4 text-[10px] font-semibold uppercase tracking-wide"
                   >
                     <ChevronLeft className="mr-1 h-3 w-3" /> Previous
                   </Button>
@@ -447,7 +448,7 @@ export function WholesalePricingClient() {
                           variant={page === pageNum ? "default" : "ghost"}
                           size="sm"
                           onClick={() => setPage(pageNum)}
-                          className={`h-8 w-8 rounded-lg font-black text-xs ${page === pageNum ? 'shadow-md shadow-primary/20' : ''}`}
+                          className={`h-8 w-8 rounded-full text-xs font-bold ${page === pageNum ? 'bg-foreground text-background hover:bg-foreground/90' : ''}`}
                         >
                           {pageNum}
                         </Button>
@@ -459,7 +460,7 @@ export function WholesalePricingClient() {
                     size="sm" 
                     onClick={() => setPage(p => Math.min(totalPages, p + 1))} 
                     disabled={page >= totalPages}
-                    className="h-9 px-4 rounded-xl font-bold text-[10px] uppercase tracking-tighter"
+                    className="h-9 px-4 text-[10px] font-semibold uppercase tracking-wide"
                   >
                     Next <ChevronRight className="ml-1 h-3 w-3" />
                   </Button>

@@ -49,16 +49,16 @@ export function ImportMeeshoDialog({
               aria-label="Import Meesho Data"
               onClick={() => setOpen(true)}
               className={cn(
-                'glass-button h-9 w-9 p-0 rounded-xl border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 hover:text-indigo-200 transition-all shadow-sm flex items-center justify-center flex-shrink-0',
+                'h-9 w-9 p-0 rounded-full border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary transition-all shadow-sm flex items-center justify-center flex-shrink-0',
                 className
               )}
             >
-              <Upload className="h-4 w-4 text-indigo-400" />
+              <Upload className="h-4 w-4 text-primary" />
             </Button>
           </TooltipTrigger>
           <TooltipContent
             side="bottom"
-            className="bg-slate-900 border-white/15 text-white text-xs font-semibold shadow-xl"
+            className="bg-card border-border rounded-xl text-foreground text-xs font-semibold shadow-xl"
           >
             Import Meesho Data
           </TooltipContent>
@@ -66,31 +66,31 @@ export function ImportMeeshoDialog({
       </TooltipProvider>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="w-[95vw] max-w-2xl lg:max-w-3xl max-h-[90vh] overflow-y-auto border-white/15 bg-slate-950/95 text-white backdrop-blur-2xl shadow-2xl p-4 sm:p-6 rounded-2xl">
-          <DialogHeader className="space-y-3 pb-3 border-b border-white/10 text-left">
+        <DialogContent className="w-[95vw] max-w-2xl lg:max-w-3xl max-h-[90vh] overflow-y-auto border-border bg-card text-foreground shadow-xl p-4 sm:p-6 rounded-[1.5rem]">
+          <DialogHeader className="space-y-3 pb-3 border-b border-border text-left">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pr-6">
               <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-400 flex-shrink-0">
+                <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
                   <FileSpreadsheet className="h-4 w-4" />
                 </div>
                 <div>
-                  <DialogTitle className="text-base sm:text-lg font-black text-white tracking-tight">
+                  <DialogTitle className="text-base font-semibold text-foreground tracking-tight">
                     Import Meesho Data
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-slate-300 mt-0.5">
+                  <DialogDescription className="text-sm text-muted-foreground mt-0.5">
                     Upload Orders, Payments, or RM Ads CSV with auto-detection & deduplication
                   </DialogDescription>
                 </div>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[11px] font-semibold text-slate-400">Supported:</span>
-                <Badge variant="outline" className="text-[10px] font-bold border-white/15 bg-slate-900/60 text-slate-300">
+                <span className="text-[11px] font-semibold text-muted-foreground">Supported:</span>
+                <Badge variant="outline" className="rounded-full text-[10px] font-bold border-border bg-card text-muted-foreground">
                   Orders
                 </Badge>
-                <Badge variant="outline" className="text-[10px] font-bold border-white/15 bg-slate-900/60 text-slate-300">
+                <Badge variant="outline" className="rounded-full text-[10px] font-bold border-border bg-card text-muted-foreground">
                   Payments
                 </Badge>
-                <Badge variant="outline" className="text-[10px] font-bold border-white/15 bg-slate-900/60 text-slate-300">
+                <Badge variant="outline" className="rounded-full text-[10px] font-bold border-border bg-card text-muted-foreground">
                   RM Ads
                 </Badge>
               </div>

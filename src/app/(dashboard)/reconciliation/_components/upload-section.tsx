@@ -328,9 +328,9 @@ export function UploadSection({
           {uploadResult.success ? (
             <div
               className={cn(
-                  'p-4 sm:p-5 rounded-2xl border flex flex-col gap-3.5 transition-all',
+                  'p-4 sm:p-5 rounded-[1.5rem] border flex flex-col gap-3.5 transition-all',
                   uploadResult.allDuplicates
-                    ? 'border-indigo-500/30 bg-indigo-500/10'
+                    ? 'border-primary/30 bg-primary/10'
                     : uploadResult.stats?.failedRows === 0
                     ? 'border-emerald-500/30 bg-emerald-500/10'
                     : 'border-amber-500/30 bg-amber-500/10'
@@ -341,12 +341,12 @@ export function UploadSection({
                     <CheckCircle2
                       className={cn(
                         'h-5 w-5 flex-shrink-0 mt-0.5',
-                        uploadResult.allDuplicates ? 'text-indigo-400' : 'text-emerald-400'
+                        uploadResult.allDuplicates ? 'text-primary' : 'text-emerald-600'
                       )}
                     />
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="font-bold text-sm sm:text-base text-white">
+                        <h4 className="font-bold text-sm sm:text-base text-foreground">
                           {uploadResult.allDuplicates
                             ? 'Upload completed — All records already present'
                             : 'Upload completed'}
@@ -354,20 +354,20 @@ export function UploadSection({
                         {uploadResult.allDuplicates ? (
                           <Badge
                             variant="outline"
-                            className="bg-indigo-500/20 text-indigo-300 border-indigo-400/40 text-[10px] font-bold uppercase tracking-wider"
+                            className="rounded-full bg-primary/10 text-primary border-primary/30 text-[10px] font-bold uppercase tracking-wider"
                           >
                             All Duplicates Skipped
                           </Badge>
                         ) : (
                           <Badge
                             variant="outline"
-                            className="bg-emerald-500/20 text-emerald-300 border-emerald-400/40 text-[10px] font-bold uppercase tracking-wider"
+                            className="rounded-full bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider"
                           >
                             Completed
                           </Badge>
                         )}
                       </div>
-                      <p className="text-xs text-slate-300 leading-relaxed">
+                      <p className="text-sm text-muted-foreground leading-relaxed">
                         {uploadResult.message || 'File processed successfully into reconciliation engine.'}
                       </p>
                     </div>
@@ -377,53 +377,53 @@ export function UploadSection({
                 {/* Metric Summary Grid */}
                 {uploadResult.stats && (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                    <div className="p-3 rounded-xl bg-slate-900/70 border border-white/10 text-center">
-                      <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Total Rows</p>
-                      <p className="font-black text-lg text-white mt-0.5">{uploadResult.stats.totalRows}</p>
+                    <div className="p-3 rounded-[1.25rem] bg-card border border-border text-center">
+                      <p className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wider">Total Rows</p>
+                      <p className="font-black text-lg text-foreground mt-0.5">{uploadResult.stats.totalRows}</p>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-900/70 border border-white/10 text-center">
-                      <p className="text-[11px] text-emerald-400/90 font-semibold uppercase tracking-wider">Imported</p>
-                      <p className="font-black text-lg text-emerald-400 mt-0.5">
+                    <div className="p-3 rounded-[1.25rem] bg-card border border-border text-center">
+                      <p className="text-[11px] text-emerald-600/90 font-semibold uppercase tracking-wider">Imported</p>
+                      <p className="font-black text-lg text-emerald-600 mt-0.5">
                         {uploadResult.stats.importedRows ?? uploadResult.stats.successfulRows ?? 0}
                       </p>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-900/70 border border-white/10 text-center">
-                      <p className="text-[11px] text-indigo-300 font-semibold uppercase tracking-wider">Duplicates Skipped</p>
-                      <p className="font-black text-lg text-indigo-300 mt-0.5">
+                    <div className="p-3 rounded-[1.25rem] bg-card border border-border text-center">
+                      <p className="text-[11px] text-primary font-semibold uppercase tracking-wider">Duplicates Skipped</p>
+                      <p className="font-black text-lg text-primary mt-0.5">
                         {uploadResult.stats.duplicateRows ?? (uploadResult.allDuplicates ? uploadResult.stats.totalRows : 0)}
                       </p>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-900/70 border border-white/10 text-center">
-                      <p className="text-[11px] text-rose-400 font-semibold uppercase tracking-wider">Failed</p>
-                      <p className="font-black text-lg text-rose-400 mt-0.5">{uploadResult.stats.failedRows ?? 0}</p>
+                    <div className="p-3 rounded-[1.25rem] bg-card border border-border text-center">
+                      <p className="text-[11px] text-rose-600 font-semibold uppercase tracking-wider">Failed</p>
+                      <p className="font-black text-lg text-rose-600 mt-0.5">{uploadResult.stats.failedRows ?? 0}</p>
                     </div>
                   </div>
                 )}
 
                 {/* SKU Cost Configuration Status (for order imports) */}
                 {uploadResult.skuCostStatus && (
-                  <div className="mt-2 p-3 rounded-xl bg-slate-900/90 border border-white/15 space-y-2">
+                  <div className="mt-2 p-3 rounded-[1.25rem] bg-card border border-border space-y-2">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                       <div className="space-y-0.5 text-left">
-                        <p className="text-xs font-bold text-white flex items-center gap-1.5">
-                          <Package className="h-3.5 w-3.5 text-indigo-400" />
+                        <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                          <Package className="h-3.5 w-3.5 text-primary" />
                           <span>SKU Cost Configuration Status</span>
                         </p>
-                        <p className="text-[11px] text-slate-300">
-                          <span className="text-emerald-400 font-bold">
+                        <p className="text-[11px] text-muted-foreground">
+                          <span className="text-emerald-600 font-bold">
                             {uploadResult.skuCostStatus.configuredCount} configured
                           </span>
                           {uploadResult.skuCostStatus.newCount > 0 && (
                             <span>
-                              {' '}• <span className="text-indigo-300 font-bold">{uploadResult.skuCostStatus.newCount} new SKUs</span>
+                              {' '}• <span className="text-primary font-bold">{uploadResult.skuCostStatus.newCount} new SKUs</span>
                             </span>
                           )}
                           {uploadResult.skuCostStatus.pendingCount > 0 ? (
                             <span>
-                              {' '}• <span className="text-amber-400 font-bold">{uploadResult.skuCostStatus.pendingCount} require cost setup</span>
+                              {' '}• <span className="text-amber-600 font-bold">{uploadResult.skuCostStatus.pendingCount} require cost setup</span>
                             </span>
                           ) : (
-                            <span> • <span className="text-emerald-300 font-semibold">All SKUs have cost configuration.</span></span>
+                            <span> • <span className="text-emerald-600 font-semibold">All SKUs have cost configuration.</span></span>
                           )}
                         </p>
                       </div>
@@ -436,7 +436,7 @@ export function UploadSection({
                             const el = document.getElementById('sku-cost-master-section');
                             el?.scrollIntoView({ behavior: 'smooth' });
                           }}
-                          className="glass-button bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/40 text-amber-200 text-xs h-7 px-3 rounded-lg flex-shrink-0"
+                          className="bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30 text-amber-600 text-xs h-7 px-3 rounded-full flex-shrink-0"
                         >
                           Review SKU Costs →
                         </Button>
@@ -446,25 +446,25 @@ export function UploadSection({
                 )}
               </div>
             ) : (
-              <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 flex items-start gap-3.5">
-                <AlertCircle className="h-5 w-5 text-rose-400 flex-shrink-0 mt-0.5" />
+              <div className="p-4 rounded-[1.5rem] border border-rose-500/30 bg-rose-500/10 flex items-start gap-3.5">
+                <AlertCircle className="h-5 w-5 text-rose-600 flex-shrink-0 mt-0.5" />
                 <div className="space-y-1.5 text-left flex-1">
-                  <h4 className="font-bold text-sm text-white">Import Failed</h4>
-                  <p className="text-xs text-rose-200/90 leading-relaxed font-semibold">
+                  <h4 className="font-bold text-sm text-foreground">Import Failed</h4>
+                  <p className="text-xs text-rose-600/90 leading-relaxed font-semibold">
                     {uploadResult.message || 'Validation or parsing failed for this file.'}
                   </p>
                   {uploadResult.errors && uploadResult.errors.length > 0 && (
-                    <div className="mt-2 text-[11px] text-rose-300/85 space-y-1 max-h-36 overflow-y-auto bg-slate-950/40 p-2.5 rounded-lg border border-rose-500/20">
+                    <div className="mt-2 text-[11px] text-rose-600/85 space-y-1 max-h-36 overflow-y-auto bg-card p-2.5 rounded-xl border border-rose-500/20">
                       {uploadResult.errors.slice(0, 5).map((err, i) => (
                         <div key={i} className="leading-tight">
-                          <span className="font-bold text-rose-400">
+                          <span className="font-bold text-rose-600">
                             {err.rowNumber ? `Row ${err.rowNumber}: ` : ''}
                           </span>
                           {err.message}
                         </div>
                       ))}
                       {uploadResult.errors.length > 5 && (
-                        <div className="text-[10px] text-rose-400/70 font-semibold pt-1">
+                        <div className="text-[10px] text-rose-600/70 font-semibold pt-1">
                           +{uploadResult.errors.length - 5} more issues in this file
                         </div>
                       )}
@@ -478,7 +478,7 @@ export function UploadSection({
               onClick={handleReset}
               variant="outline"
               size="sm"
-              className="glass-button bg-slate-900 border-white/15 text-white h-9 px-4 rounded-xl w-full"
+              className="bg-card border-border text-foreground h-9 px-4 rounded-full w-full hover:bg-muted"
             >
               <RotateCcw className="h-3.5 w-3.5 mr-2" />
               Upload Another Reconciliation File
@@ -488,41 +488,41 @@ export function UploadSection({
 
         {/* State 2: Live Progress Bar & Processing Stepper */}
         {isLoading && (
-          <div className="p-5 sm:p-6 rounded-2xl border border-indigo-500/30 bg-indigo-950/20 space-y-4">
+          <div className="p-5 sm:p-6 rounded-[1.5rem] border border-primary/30 bg-primary/10 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <Loader2 className="h-5 w-5 text-indigo-400 animate-spin" />
-                <span className="font-bold text-sm sm:text-base text-white">
+                <Loader2 className="h-5 w-5 text-primary animate-spin" />
+                <span className="font-bold text-sm sm:text-base text-foreground">
                   {progress?.stage || 'Processing CSV File...'}
                 </span>
               </div>
-              <span className="font-black text-sm text-indigo-300 tabular-nums">
+              <span className="font-black text-sm text-primary tabular-nums">
                 {progress?.percent ?? 10}%
               </span>
             </div>
 
             {/* Smooth animated progress bar */}
-            <div className="w-full bg-slate-800/80 rounded-full h-2.5 overflow-hidden border border-white/10 p-0.5">
+            <div className="w-full bg-muted rounded-full h-2.5 overflow-hidden border border-border p-0.5">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-blue-500 to-emerald-400 transition-all duration-300 ease-out"
+                className="h-full rounded-full bg-primary transition-all duration-300 ease-out"
                 style={{ width: `${Math.max(5, Math.min(100, progress?.percent ?? 10))}%` }}
               />
             </div>
 
             {/* Stage description & row count */}
-            <div className="flex items-center justify-between text-xs text-slate-300">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
               <p className="font-medium truncate pr-2">
                 {progress?.message || 'Processing records in batches...'}
               </p>
               {progress?.current !== undefined && progress?.total !== undefined && (
-                <span className="text-slate-400 flex-shrink-0 font-mono text-[11px]">
+                <span className="text-muted-foreground flex-shrink-0 font-mono text-[11px]">
                   {progress.current} / {progress.total} rows
                 </span>
               )}
             </div>
 
             {/* 6-Stage Stepper Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-white/10">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-border">
               {PIPELINE_STAGES.map((step, idx) => {
                 const currentIdx = progress ? getCurrentStageIndex(progress.stage) : 0;
                 const isComplete = currentIdx > idx || (progress?.percent ?? 0) >= 100;
@@ -532,20 +532,20 @@ export function UploadSection({
                   <div
                     key={step.key}
                     className={cn(
-                      'flex items-center gap-2 p-2 rounded-lg text-xs font-medium transition-all',
+                      'flex items-center gap-2 px-3 py-2 rounded-full text-xs font-medium transition-all',
                       isComplete
-                        ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-300'
+                        ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600'
                         : isActive
-                        ? 'bg-indigo-500/20 border border-indigo-400/30 text-white font-bold'
-                        : 'bg-slate-900/30 border border-white/5 text-slate-500'
+                        ? 'bg-foreground border border-foreground text-background font-bold'
+                        : 'bg-card border border-border text-muted-foreground'
                     )}
                   >
                     {isComplete ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-400 flex-shrink-0" />
+                      <Check className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0" />
                     ) : isActive ? (
-                      <Loader2 className="h-3.5 w-3.5 text-indigo-400 animate-spin flex-shrink-0" />
+                      <Loader2 className="h-3.5 w-3.5 text-background animate-spin flex-shrink-0" />
                     ) : (
-                      <Circle className="h-3 w-3 text-slate-600 flex-shrink-0" />
+                      <Circle className="h-3 w-3 text-muted-foreground flex-shrink-0" />
                     )}
                     <span className="truncate">{step.label}</span>
                   </div>
@@ -561,16 +561,16 @@ export function UploadSection({
             <div
               onClick={() => fileInputRef.current?.click()}
               className={cn(
-                'border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all duration-200',
-                'border-white/15 hover:border-indigo-400/50 hover:bg-indigo-500/5',
-                selectedFile ? 'border-indigo-500/60 bg-indigo-500/10' : 'bg-slate-900/30'
+                'border-2 border-dashed rounded-[1.5rem] p-6 sm:p-8 text-center cursor-pointer transition-all duration-200',
+                'border-border hover:border-primary/50 hover:bg-primary/5',
+                selectedFile ? 'border-primary/60 bg-primary/10' : 'bg-card'
               )}
             >
-              <FileUp className="h-9 w-9 mx-auto mb-2 text-indigo-400/80" />
-              <p className="font-bold text-sm text-white">
+              <FileUp className="h-9 w-9 mx-auto mb-2 text-primary" />
+              <p className="font-bold text-sm text-foreground">
                 {selectedFile ? selectedFile.name : 'Click to select or drag & drop Meesho CSV export'}
               </p>
-              <p className="text-xs text-slate-400 mt-1 font-medium">
+              <p className="text-xs text-muted-foreground mt-1 font-medium">
                 {selectedFile
                   ? `${formatFileSize(selectedFile.size)} • Click to choose a different file`
                   : 'Orders, Payments Settlement, or RM Ads CSV files are automatically identified'}
@@ -587,27 +587,27 @@ export function UploadSection({
 
             {/* Selected File Details & Auto-Type Recognition */}
             {selectedFile && (
-              <div className="p-4 rounded-xl bg-slate-900/60 border border-white/10 space-y-3">
+              <div className="p-4 rounded-[1.5rem] bg-card border border-border space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <FileCheck2 className="h-4 w-4 text-emerald-400" />
-                    <span className="text-xs font-bold text-white truncate max-w-xs">{selectedFile.name}</span>
-                    <span className="text-xs text-slate-400">({formatFileSize(selectedFile.size)})</span>
+                    <FileCheck2 className="h-4 w-4 text-emerald-600" />
+                    <span className="text-xs font-bold text-foreground truncate max-w-xs">{selectedFile.name}</span>
+                    <span className="text-xs text-muted-foreground">({formatFileSize(selectedFile.size)})</span>
                   </div>
                   {detectedType !== 'unknown' && (
                     <Badge
                       variant="outline"
-                      className="text-[11px] font-bold border-indigo-400/30 bg-indigo-500/10 text-indigo-300 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5 w-fit"
+                      className="text-[11px] font-bold border-primary/30 bg-primary/10 text-primary px-2.5 py-0.5 rounded-full flex items-center gap-1.5 w-fit"
                     >
-                      <Sparkles className="h-3 w-3 text-indigo-400" />
+                      <Sparkles className="h-3 w-3 text-primary" />
                       Auto-detected: {detectedType.toUpperCase()}
                     </Badge>
                   )}
                 </div>
 
                 {/* Source Type Selector */}
-                <div className="pt-2 border-t border-white/10">
-                  <label className="text-[11px] font-bold text-slate-300 block mb-2">
+                <div className="pt-2 border-t border-border">
+                  <label className="text-[11px] font-bold text-foreground block mb-2">
                     Target File Type (Auto-selected, modify if needed):
                   </label>
                   <div className="grid grid-cols-3 gap-2">
@@ -615,10 +615,10 @@ export function UploadSection({
                       type="button"
                       onClick={() => setSelectedSourceType('order')}
                       className={cn(
-                        'flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition-all',
+                        'flex items-center justify-center gap-2 p-2.5 rounded-full border text-xs font-bold transition-all',
                         selectedSourceType === 'order'
-                          ? 'border-indigo-400 bg-indigo-500/20 text-white shadow-sm'
-                          : 'border-white/10 bg-slate-900/40 text-slate-400 hover:text-white'
+                          ? 'border-foreground bg-foreground text-background shadow-sm'
+                          : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted'
                       )}
                     >
                       <ShoppingCart className="h-3.5 w-3.5" />
@@ -628,10 +628,10 @@ export function UploadSection({
                       type="button"
                       onClick={() => setSelectedSourceType('payment')}
                       className={cn(
-                        'flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition-all',
+                        'flex items-center justify-center gap-2 p-2.5 rounded-full border text-xs font-bold transition-all',
                         selectedSourceType === 'payment'
-                          ? 'border-indigo-400 bg-indigo-500/20 text-white shadow-sm'
-                          : 'border-white/10 bg-slate-900/40 text-slate-400 hover:text-white'
+                          ? 'border-foreground bg-foreground text-background shadow-sm'
+                          : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted'
                       )}
                     >
                       <Wallet className="h-3.5 w-3.5" />
@@ -641,10 +641,10 @@ export function UploadSection({
                       type="button"
                       onClick={() => setSelectedSourceType('ads')}
                       className={cn(
-                        'flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition-all',
+                        'flex items-center justify-center gap-2 p-2.5 rounded-full border text-xs font-bold transition-all',
                         selectedSourceType === 'ads'
-                          ? 'border-indigo-400 bg-indigo-500/20 text-white shadow-sm'
-                          : 'border-white/10 bg-slate-900/40 text-slate-400 hover:text-white'
+                          ? 'border-foreground bg-foreground text-background shadow-sm'
+                          : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted'
                       )}
                     >
                       <Zap className="h-3.5 w-3.5" />
@@ -657,7 +657,7 @@ export function UploadSection({
                 <Button
                   onClick={handleUpload}
                   disabled={isLoading}
-                  className="w-full h-10 rounded-xl font-bold text-xs uppercase tracking-wider bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition-all mt-2"
+                  className="w-full h-10 rounded-full font-bold text-xs uppercase tracking-wider transition-all mt-2"
                 >
                   <Upload className="h-4 w-4 mr-2" />
                   Import & Reconcile {selectedSourceType.toUpperCase()} CSV
@@ -674,37 +674,37 @@ export function UploadSection({
   }
 
   return (
-    <Card className="glass-panel bg-slate-950/60 border border-white/15 rounded-2xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.25)] transition-all">
+    <Card className="bg-card border border-border rounded-[1.5rem] overflow-hidden shadow-sm transition-all">
       <CardHeader
         className={cn(
           'pb-4 transition-colors cursor-pointer select-none',
-          isExpanded ? 'border-b border-white/15' : ''
+          isExpanded ? 'border-b border-border' : ''
         )}
         onClick={toggleExpanded}
       >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-400">
+            <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary">
               <FileSpreadsheet className="h-4 w-4" />
             </div>
             <div>
-              <CardTitle className="text-base sm:text-lg font-black text-white">
+              <CardTitle className="text-base font-semibold text-foreground">
                 Meesho Reconciliation Import Center
               </CardTitle>
-              <p className="text-xs text-slate-300 mt-0.5 font-medium">
+              <p className="text-sm text-muted-foreground mt-0.5">
                 Automatic file-type recognition, row-level deduplication, and fast bulk ingestion
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-400">Supported:</span>
-            <Badge variant="outline" className="text-[10px] font-bold border-white/15 text-slate-300">
+            <span className="text-xs font-semibold text-muted-foreground">Supported:</span>
+            <Badge variant="outline" className="rounded-full text-[10px] font-bold border-border bg-card text-muted-foreground">
               Orders
             </Badge>
-            <Badge variant="outline" className="text-[10px] font-bold border-white/15 text-slate-300">
+            <Badge variant="outline" className="rounded-full text-[10px] font-bold border-border bg-card text-muted-foreground">
               Payments
             </Badge>
-            <Badge variant="outline" className="text-[10px] font-bold border-white/15 text-slate-300">
+            <Badge variant="outline" className="rounded-full text-[10px] font-bold border-border bg-card text-muted-foreground">
               RM Ads
             </Badge>
 
@@ -716,15 +716,15 @@ export function UploadSection({
                 e.stopPropagation();
                 toggleExpanded();
               }}
-              className="glass-button bg-slate-900/80 border border-white/15 text-slate-300 hover:text-white hover:bg-white/10 h-8 px-2.5 rounded-xl flex items-center gap-1.5 transition-colors ml-1"
+              className="bg-card border border-border text-foreground hover:text-foreground hover:bg-muted h-8 px-3 rounded-full flex items-center gap-1.5 transition-colors ml-1"
               aria-label={isExpanded ? 'Collapse Import Center' : 'Expand Import Center'}
             >
-              <span className="text-[11px] text-slate-400 hidden sm:inline font-semibold">
+              <span className="text-[11px] text-muted-foreground hidden sm:inline font-semibold">
                 {isExpanded ? 'Collapse' : 'Expand'}
               </span>
               <ChevronDown
                 className={cn(
-                  'h-3.5 w-3.5 transition-transform duration-200 text-slate-300',
+                  'h-3.5 w-3.5 transition-transform duration-200 text-foreground',
                   isExpanded && 'rotate-180'
                 )}
               />

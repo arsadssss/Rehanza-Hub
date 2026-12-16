@@ -339,16 +339,17 @@ export default function ProductsPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* 1. Header & Primary Action Bar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-4">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border pb-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground via-foreground/90 to-foreground/70 bg-clip-text text-transparent">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               Products &amp; SKU Registry
             </h1>
             <Badge variant="outline" className="px-2.5 py-0.5 text-xs font-semibold border-primary/30 text-primary bg-primary/10">
               {activeAccountName}
             </Badge>
           </div>
+          <p className="text-sm text-muted-foreground mt-1">Main products, platform SKUs and grouping.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -357,7 +358,7 @@ export default function ProductsPage() {
             size="sm"
             onClick={handleReSync}
             disabled={syncing || loading}
-            className="gap-2 border-border/60 bg-card/60 hover:bg-muted"
+            className="gap-2 border-border bg-card hover:bg-muted"
           >
             <RefreshCw className={cn('w-3.5 h-3.5', syncing && 'animate-spin')} />
             {syncing ? 'Syncing...' : 'Re-Sync Reconciliation SKUs'}
@@ -368,12 +369,12 @@ export default function ProductsPage() {
             size="sm"
             onClick={handleGenerateAiSuggestions}
             disabled={generatingAi || loading}
-            className="gap-2 border-purple-500/30 text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20"
+            className="gap-2 border-primary/30 text-primary bg-primary/10 hover:bg-primary/20"
           >
             {generatingAi ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <Sparkles className="w-3.5 h-3.5 text-purple-500" />
+              <Sparkles className="w-3.5 h-3.5 text-primary" />
             )}
             {generatingAi ? 'Analyzing...' : 'Run AI Grouping'}
           </Button>
@@ -381,7 +382,7 @@ export default function ProductsPage() {
           <Button
             size="sm"
             onClick={() => setIsCreateMainModalOpen(true)}
-            className="gap-2 bg-gradient-to-r from-primary to-primary/90 text-primary-foreground font-medium shadow-md shadow-primary/20"
+            className="gap-2 font-medium"
           >
             <Plus className="w-4 h-4" />
             New Main Product
@@ -389,35 +390,33 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {/* 2. Summary KPI Cards (Liquid Glass) */}
+      {/* 2. Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Main Products */}
-        <Card className="backdrop-blur-xl bg-card/60 border-border/50 shadow-sm relative overflow-hidden group hover:border-primary/40 transition-all">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/10 transition-all pointer-events-none" />
+        <Card className="finexy-card-black shadow-sm relative overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-xs font-semibold finexy-sub uppercase tracking-wider">
               Main Products
             </CardTitle>
-            <div className="p-2 rounded-lg bg-primary/10 text-primary border border-primary/20">
+            <div className="p-2 rounded-lg bg-white/10 text-white">
               <Package className="w-4 h-4" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight">{summary.totalMainProducts}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <div className="text-2xl font-bold tracking-tight text-white">{summary.totalMainProducts}</div>
+            <p className="text-xs finexy-sub mt-1">
               Parent physical products catalog
             </p>
           </CardContent>
         </Card>
 
         {/* Total Platform SKUs */}
-        <Card className="backdrop-blur-xl bg-card/60 border-border/50 shadow-sm relative overflow-hidden group hover:border-border/80 transition-all">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-full blur-2xl group-hover:bg-blue-500/10 transition-all pointer-events-none" />
+        <Card className="shadow-sm relative overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Discovered Platform SKUs
             </CardTitle>
-            <div className="p-2 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+            <div className="p-2 rounded-lg bg-muted text-foreground border border-border">
               <Boxes className="w-4 h-4" />
             </div>
           </CardHeader>
@@ -433,13 +432,12 @@ export default function ProductsPage() {
         <Card
           onClick={() => setCurrentTab('unassigned')}
           className={cn(
-            'backdrop-blur-xl bg-card/60 border-border/50 shadow-sm relative overflow-hidden group transition-all cursor-pointer',
+            'shadow-sm relative overflow-hidden transition-all cursor-pointer',
             summary.unassignedSkus > 0
               ? 'border-amber-500/40 hover:border-amber-500/60 bg-amber-500/[0.02]'
-              : 'hover:border-border/80'
+              : 'hover:border-border'
           )}
         >
-          <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl group-hover:bg-amber-500/10 transition-all pointer-events-none" />
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Unassigned SKUs
@@ -449,7 +447,7 @@ export default function ProductsPage() {
                 'p-2 rounded-lg border',
                 summary.unassignedSkus > 0
                   ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
-                  : 'bg-muted text-muted-foreground border-border/40'
+                  : 'bg-muted text-muted-foreground border-border'
               )}
             >
               <Layers className="w-4 h-4" />
@@ -471,26 +469,25 @@ export default function ProductsPage() {
         </Card>
 
         {/* AI Suggestions Pending */}
-        <Card className="backdrop-blur-xl bg-card/60 border-border/50 shadow-sm relative overflow-hidden group hover:border-purple-500/40 transition-all">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 rounded-full blur-2xl group-hover:bg-purple-500/10 transition-all pointer-events-none" />
+        <Card className="finexy-card-orange shadow-sm relative overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-xs font-semibold finexy-sub uppercase tracking-wider">
               AI Grouping Proposals
             </CardTitle>
-            <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+            <div className="p-2 rounded-lg bg-white/10 text-white">
               <Sparkles className="w-4 h-4" />
             </div>
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight">{summary.aiSuggestionsPending}</span>
+              <span className="text-2xl font-bold tracking-tight text-white">{summary.aiSuggestionsPending}</span>
               {summary.aiSuggestionsPending > 0 && (
-                <Badge variant="outline" className="text-[10px] text-purple-600 dark:text-purple-400 border-purple-500/30 bg-purple-500/10 font-medium">
+                <Badge variant="outline" className="text-[10px] text-white border-transparent bg-white/10 font-medium">
                   Human Approval Required
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs finexy-sub mt-1">
               {summary.aiSuggestionsPending > 0 ? 'Pending your review below' : 'All proposals processed'}
             </p>
           </CardContent>
@@ -499,16 +496,16 @@ export default function ProductsPage() {
 
       {/* 3. AI Grouping Suggestions Banner / Section */}
       {pendingSuggestions.length > 0 && (
-        <Card className="backdrop-blur-xl bg-gradient-to-b from-purple-500/[0.05] to-card/70 border-purple-500/30 shadow-lg relative overflow-hidden">
+        <Card className="shadow-sm relative overflow-hidden">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30">
+                <div className="p-2 rounded-lg bg-primary/15 text-primary border border-primary/30">
                   <Sparkles className="w-5 h-5" />
                 </div>
-                <CardTitle className="text-lg font-bold tracking-tight flex items-center gap-2">
+                <CardTitle className="text-base font-semibold tracking-tight flex items-center gap-2">
                   Grouping Proposals
-                  <Badge variant="outline" className="text-purple-600 dark:text-purple-400 border-purple-500/30 bg-purple-500/10">
+                  <Badge variant="outline" className="text-primary border-primary/30 bg-primary/10">
                     {pendingSuggestions.length} Pending
                   </Badge>
                 </CardTitle>
@@ -529,13 +526,13 @@ export default function ProductsPage() {
                 return (
                   <div
                     key={suggestion.id}
-                    className="p-3.5 rounded-xl bg-card/80 border border-border/60 hover:border-purple-500/40 shadow-sm space-y-3 transition-all"
+                    className="p-4 rounded-[1.5rem] bg-card border border-border hover:border-primary/40 shadow-sm space-y-3 transition-all"
                   >
                     {/* Header: Discovered SKU -> Proposed Main Product */}
                     <div className="flex items-start justify-between gap-2">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="font-mono text-xs font-bold bg-background/80">
+                          <Badge variant="outline" className="font-mono text-xs font-bold bg-card">
                             {suggestion.platformSku}
                           </Badge>
                           <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
@@ -564,13 +561,13 @@ export default function ProductsPage() {
                     </div>
 
                     {/* Match Signals & Reasoning */}
-                    <div className="p-2.5 rounded-lg bg-muted/40 border border-border/40 space-y-1.5 text-[11px]">
+                    <div className="p-2.5 rounded-lg bg-muted/40 border border-border space-y-1.5 text-[11px]">
                       <p className="text-foreground/90 font-medium">
                         {suggestion.reasoning}
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
                         {suggestion.matchSignals?.sharedTokens && suggestion.matchSignals.sharedTokens.length > 0 && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-background/80 border border-border/50 text-[10px] font-mono text-muted-foreground">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-card border border-border text-[10px] font-mono text-muted-foreground">
                             Tokens: {suggestion.matchSignals.sharedTokens.slice(0, 4).join(', ')}
                           </span>
                         )}
@@ -580,7 +577,7 @@ export default function ProductsPage() {
                           </span>
                         )}
                         {suggestion.suggestedMainSku && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-background/80 border border-border/50 text-[10px] font-mono text-muted-foreground">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-card border border-border text-[10px] font-mono text-muted-foreground">
                             Main SKU: {suggestion.suggestedMainSku}
                           </span>
                         )}
@@ -626,14 +623,14 @@ export default function ProductsPage() {
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           {/* View Tabs */}
-          <div className="flex items-center p-1 bg-muted/60 border border-border/50 rounded-xl max-w-fit">
+          <div className="flex items-center gap-1 p-1 bg-muted rounded-full max-w-fit">
             <button
               type="button"
               onClick={() => setCurrentTab('main-products')}
               className={cn(
-                'flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all',
+                'flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition-all',
                 currentTab === 'main-products'
-                  ? 'bg-background text-foreground shadow-sm'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
@@ -648,9 +645,9 @@ export default function ProductsPage() {
               type="button"
               onClick={() => setCurrentTab('platform-skus')}
               className={cn(
-                'flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all',
+                'flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition-all',
                 currentTab === 'platform-skus'
-                  ? 'bg-background text-foreground shadow-sm'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
@@ -665,9 +662,9 @@ export default function ProductsPage() {
               type="button"
               onClick={() => setCurrentTab('unassigned')}
               className={cn(
-                'flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all',
+                'flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition-all',
                 currentTab === 'unassigned'
-                  ? 'bg-background text-foreground shadow-sm'
+                  ? 'bg-foreground text-background shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
@@ -692,35 +689,35 @@ export default function ProductsPage() {
                 placeholder="Search SKU or title..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 h-8 text-xs bg-background/50 border-input/60 focus-visible:ring-primary/30"
+                className="pl-9 h-10 text-xs rounded-full bg-card border-input focus-visible:ring-primary/30"
               />
             </div>
 
             {currentTab === 'platform-skus' && (
               <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                <SelectTrigger className="h-8 text-xs min-w-[130px] bg-background/50 border-input/60">
+                <SelectTrigger className="h-10 text-xs min-w-[130px] bg-card border-input rounded-full text-foreground border-border backdrop-blur-none">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="unassigned">Unassigned</SelectItem>
-                  <SelectItem value="assigned">Assigned</SelectItem>
-                  <SelectItem value="ai_pending">AI Pending</SelectItem>
-                  <SelectItem value="ai_approved">AI Approved</SelectItem>
-                  <SelectItem value="manually_assigned">Manual</SelectItem>
+                <SelectContent className="bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+                  <SelectItem value="all" className="text-foreground focus:bg-muted focus:text-foreground">All Statuses</SelectItem>
+                  <SelectItem value="unassigned" className="text-foreground focus:bg-muted focus:text-foreground">Unassigned</SelectItem>
+                  <SelectItem value="assigned" className="text-foreground focus:bg-muted focus:text-foreground">Assigned</SelectItem>
+                  <SelectItem value="ai_pending" className="text-foreground focus:bg-muted focus:text-foreground">AI Pending</SelectItem>
+                  <SelectItem value="ai_approved" className="text-foreground focus:bg-muted focus:text-foreground">AI Approved</SelectItem>
+                  <SelectItem value="manually_assigned" className="text-foreground focus:bg-muted focus:text-foreground">Manual</SelectItem>
                 </SelectContent>
               </Select>
             )}
 
             <Select value={selectedPlatform} onValueChange={setSelectedPlatform}>
-              <SelectTrigger className="h-8 text-xs min-w-[120px] bg-background/50 border-input/60">
+              <SelectTrigger className="h-10 text-xs min-w-[120px] bg-card border-input rounded-full text-foreground border-border backdrop-blur-none">
                 <SelectValue placeholder="Platform" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Platforms</SelectItem>
-                <SelectItem value="Meesho">Meesho</SelectItem>
-                <SelectItem value="Flipkart">Flipkart</SelectItem>
-                <SelectItem value="Amazon">Amazon</SelectItem>
+              <SelectContent className="bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+                <SelectItem value="all" className="text-foreground focus:bg-muted focus:text-foreground">All Platforms</SelectItem>
+                <SelectItem value="Meesho" className="text-foreground focus:bg-muted focus:text-foreground">Meesho</SelectItem>
+                <SelectItem value="Flipkart" className="text-foreground focus:bg-muted focus:text-foreground">Flipkart</SelectItem>
+                <SelectItem value="Amazon" className="text-foreground focus:bg-muted focus:text-foreground">Amazon</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -736,7 +733,7 @@ export default function ProductsPage() {
           /* TAB 1: MAIN PRODUCTS VIEW */
           <div className="space-y-3">
             {filteredMainProducts.length === 0 ? (
-              <Card className="backdrop-blur-xl bg-card/60 border-border/50 p-12 text-center space-y-3">
+              <Card className="p-12 text-center space-y-3">
                 <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto border border-primary/20">
                   <Package className="w-6 h-6" />
                 </div>
@@ -752,7 +749,7 @@ export default function ProductsPage() {
                   <Button
                     size="sm"
                     onClick={() => setIsCreateMainModalOpen(true)}
-                    className="gap-2 bg-gradient-to-r from-primary to-primary/90 text-primary-foreground font-medium"
+                    className="gap-2 text-primary-foreground font-medium"
                   >
                     <Plus className="w-4 h-4" />
                     Create Main Product
@@ -764,7 +761,7 @@ export default function ProductsPage() {
                     disabled={generatingAi}
                     className="gap-2"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-purple-500" />
+                    <Sparkles className="w-3.5 h-3.5 text-primary" />
                     Run AI Auto-Grouping
                   </Button>
                 </div>
@@ -776,12 +773,12 @@ export default function ProductsPage() {
                 return (
                   <Card
                     key={product.id}
-                    className="backdrop-blur-xl bg-card/70 border-border/60 hover:border-border transition-all overflow-hidden shadow-sm"
+                    className="transition-all overflow-hidden shadow-sm"
                   >
                     {/* Accordion Card Header */}
                     <div
                       onClick={() => toggleExpandMainProduct(product.id)}
-                      className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 cursor-pointer hover:bg-muted/30 transition-colors"
+                      className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 cursor-pointer hover:bg-muted/50 transition-colors"
                     >
                       <div className="flex items-start gap-3">
                         <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20 mt-0.5">
@@ -796,7 +793,7 @@ export default function ProductsPage() {
                             <h3 className="text-sm font-bold tracking-tight text-foreground">
                               {product.name}
                             </h3>
-                            <Badge variant="outline" className="font-mono text-[11px] font-bold bg-background/80">
+                            <Badge variant="outline" className="font-mono text-[11px] font-bold bg-card">
                               {product.mainSku}
                             </Badge>
                             {product.category && (
@@ -805,7 +802,7 @@ export default function ProductsPage() {
                               </Badge>
                             )}
                             {product.platforms.map((plat) => (
-                              <Badge key={plat} variant="outline" className="text-[10px] text-muted-foreground border-border/50">
+                              <Badge key={plat} variant="outline" className="text-[10px] text-muted-foreground border-border">
                                 {plat}
                               </Badge>
                             ))}
@@ -865,7 +862,7 @@ export default function ProductsPage() {
 
                     {/* Expanded Linked SKUs Table */}
                     {isExpanded && (
-                      <div className="border-t border-border/50 bg-muted/15 p-4 space-y-3">
+                      <div className="border-t border-border bg-muted/15 p-4 space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                             Linked Platform SKUs ({product.skus.length})
@@ -877,7 +874,7 @@ export default function ProductsPage() {
                             No platform SKUs linked to this product yet.
                           </div>
                         ) : (
-                          <div className="rounded-lg border border-border/60 overflow-hidden bg-card/80">
+                          <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
                             <Table>
                               <TableHeader className="bg-muted/40 text-[11px]">
                                 <TableRow>
@@ -894,7 +891,7 @@ export default function ProductsPage() {
                               </TableHeader>
                               <TableBody className="text-xs">
                                 {product.skus.map((sku) => (
-                                  <TableRow key={sku.id} className="hover:bg-muted/40">
+                                  <TableRow key={sku.id} className="hover:bg-muted/50">
                                     <TableCell className="font-mono font-bold text-[11px]">
                                       {sku.sku}
                                     </TableCell>
@@ -924,8 +921,8 @@ export default function ProductsPage() {
                                         className={cn(
                                           'text-[10px] font-medium border',
                                           sku.assignmentStatus === 'ai_approved'
-                                            ? 'text-purple-600 dark:text-purple-400 border-purple-500/30 bg-purple-500/10'
-                                            : 'text-blue-600 dark:text-blue-400 border-blue-500/30 bg-blue-500/10'
+                                            ? 'text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10'
+                                            : 'text-muted-foreground border-border bg-muted'
                                         )}
                                       >
                                         {sku.assignmentStatus === 'ai_approved' ? 'AI Grouped' : 'Manual'}
@@ -970,7 +967,7 @@ export default function ProductsPage() {
           </div>
         ) : (
           /* TAB 2 & 3: PLATFORM SKUS / UNASSIGNED SKUS VIEW */
-          <Card className="backdrop-blur-xl bg-card/70 border-border/60 overflow-hidden shadow-sm">
+          <Card className="overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader className="bg-muted/40 text-[11px]">
@@ -997,7 +994,7 @@ export default function ProductsPage() {
                   ) : (
                     filteredPlatformSkus.map((sku) => {
                       return (
-                        <TableRow key={sku.id} className="hover:bg-muted/30">
+                        <TableRow key={sku.id} className="hover:bg-muted/50">
                           <TableCell className="font-mono font-bold text-xs">
                             {sku.sku}
                           </TableCell>
@@ -1061,11 +1058,11 @@ export default function ProductsPage() {
                               className={cn(
                                 'text-[10px] font-semibold border',
                                 sku.assignmentStatus === 'manually_assigned' &&
-                                  'text-blue-600 dark:text-blue-400 border-blue-500/30 bg-blue-500/10',
+                                  'text-muted-foreground border-border bg-muted',
                                 sku.assignmentStatus === 'ai_approved' &&
-                                  'text-purple-600 dark:text-purple-400 border-purple-500/30 bg-purple-500/10',
+                                  'text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
                                 sku.assignmentStatus === 'ai_pending' &&
-                                  'text-indigo-600 dark:text-indigo-400 border-indigo-500/30 bg-indigo-500/10',
+                                  'text-primary border-primary/30 bg-primary/10',
                                 sku.assignmentStatus === 'unassigned' &&
                                   'text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/10'
                               )}
@@ -1089,7 +1086,7 @@ export default function ProductsPage() {
                                 'h-7 px-2.5 text-xs gap-1.5 font-medium',
                                 !sku.mainProductId
                                   ? 'border-primary/40 text-primary hover:bg-primary/10'
-                                  : 'border-border/60 hover:bg-muted'
+                                  : 'border-border hover:bg-muted'
                               )}
                             >
                               <Link2 className="w-3 h-3" />

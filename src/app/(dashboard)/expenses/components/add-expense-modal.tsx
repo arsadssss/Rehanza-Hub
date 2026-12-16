@@ -25,7 +25,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { format } from "date-fns"
-import type { BusinessExpense } from "../page"
+import type { BusinessExpense } from "@/components/finance/expenses-content"
 import { apiFetch } from "@/lib/apiFetch"
 
 const formSchema = z.object({
@@ -111,7 +111,7 @@ export function AddExpenseModal({ isOpen, onClose, onSuccess, expense }: AddExpe
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md bg-card border-border rounded-[1.5rem] text-foreground shadow-xl">
         <DialogHeader>
           <DialogTitle>{isEditMode ? 'Edit' : 'Add'} Business Expense</DialogTitle>
           <DialogDescription>
@@ -139,7 +139,7 @@ export function AddExpenseModal({ isOpen, onClose, onSuccess, expense }: AddExpe
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Description</FormLabel>
-                    <FormControl><Textarea placeholder="Detailed description of the expense" {...field} /></FormControl>
+                    <FormControl><Textarea placeholder="Detailed description of the expense" className="rounded-[1.25rem] bg-card border-border text-foreground placeholder:text-muted-foreground" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

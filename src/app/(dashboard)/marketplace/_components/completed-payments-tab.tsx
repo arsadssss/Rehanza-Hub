@@ -49,7 +49,7 @@ export function CompletedPaymentsTab({ completed }: CompletedPaymentsTabProps) {
   return (
     <div className="space-y-6">
       {/* Top Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border/70 bg-card">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-[1.5rem] border border-border bg-card shadow-sm">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0">
             <Wallet className="w-5 h-5" />
@@ -66,18 +66,18 @@ export function CompletedPaymentsTab({ completed }: CompletedPaymentsTabProps) {
 
         <div className="flex items-center gap-3 self-start sm:self-center">
           <Select value={selectedRange} onValueChange={setSelectedRange}>
-            <SelectTrigger className="w-[200px] h-9 text-xs">
+            <SelectTrigger className="w-[200px] h-9 text-xs rounded-full bg-card text-foreground border-border backdrop-blur-none">
               <Calendar className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
               <SelectValue placeholder="Select Range" />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="last30" className="text-xs">
+            <SelectContent className="bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+              <SelectItem value="last30" className="text-xs text-foreground focus:bg-muted focus:text-foreground">
                 Last 30 days ({total30Days})
               </SelectItem>
-              <SelectItem value="last60" className="text-xs">
+              <SelectItem value="last60" className="text-xs text-foreground focus:bg-muted focus:text-foreground">
                 Last 60 days
               </SelectItem>
-              <SelectItem value="last90" className="text-xs">
+              <SelectItem value="last90" className="text-xs text-foreground focus:bg-muted focus:text-foreground">
                 Last 90 days
               </SelectItem>
             </SelectContent>
@@ -87,9 +87,9 @@ export function CompletedPaymentsTab({ completed }: CompletedPaymentsTabProps) {
 
       {payouts.length === 0 ? (
         /* Authentic Meesho Empty State */
-        <Card className="border-border/60 py-16 px-6 text-center shadow-sm">
+        <Card className="border-border py-16 px-6 text-center shadow-sm">
           <CardContent className="flex flex-col items-center justify-center space-y-3 max-w-sm mx-auto">
-            <div className="w-16 h-16 rounded-2xl bg-muted/60 border border-border/80 flex items-center justify-center text-muted-foreground">
+            <div className="w-16 h-16 rounded-2xl bg-muted/60 border border-border flex items-center justify-center text-muted-foreground">
               <Wallet className="w-8 h-8 opacity-60" />
             </div>
             <div className="space-y-1">
@@ -104,7 +104,7 @@ export function CompletedPaymentsTab({ completed }: CompletedPaymentsTabProps) {
         </Card>
       ) : (
         /* Completed Payouts Table */
-        <div className="rounded-lg border border-border/70 overflow-hidden bg-card shadow-sm">
+        <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card shadow-sm">
           <Table>
             <TableHeader className="bg-muted/40">
               <TableRow className="text-xs">
@@ -118,7 +118,7 @@ export function CompletedPaymentsTab({ completed }: CompletedPaymentsTabProps) {
             </TableHeader>
             <TableBody>
               {payouts.map((p, idx) => (
-                <TableRow key={p.date || idx} className="text-xs hover:bg-muted/20">
+                <TableRow key={p.date || idx} className="text-xs hover:bg-muted/50">
                   <TableCell className="font-medium whitespace-nowrap">
                     {p.date}
                   </TableCell>

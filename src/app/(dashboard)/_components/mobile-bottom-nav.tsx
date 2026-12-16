@@ -14,7 +14,7 @@ const bottomNavItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Home' },
   { href: '/marketplace', icon: Store, label: 'Sales' },
   { href: '/products', icon: Package, label: 'Products' },
-  { href: '/payments', icon: Wallet, label: 'Finance' },
+  { href: '/finance', icon: Wallet, label: 'Finance' },
 ];
 
 export function MobileBottomNav() {
@@ -32,8 +32,8 @@ export function MobileBottomNav() {
         currentPath.startsWith('/website/')
       );
     }
-    if (href === '/payments') {
-      return ['/payments', '/expenses', '/reconciliation', '/wholesale-pricing'].some(
+    if (href === '/finance') {
+      return ['/finance', '/payments', '/expenses', '/reconciliation', '/wholesale-pricing'].some(
         (p) => currentPath === p || currentPath.startsWith(p + '/')
       );
     }
@@ -41,7 +41,7 @@ export function MobileBottomNav() {
   };
 
   return (
-    <nav className="glass-panel fixed bottom-0 left-0 right-0 z-50 h-16 border-t border-white/10 bg-slate-950/25 backdrop-blur-xl flex items-center justify-around px-2 md:hidden">
+    <nav className="fixed bottom-3 left-3 right-3 z-50 flex h-16 items-center justify-around rounded-full border border-border bg-card/95 px-2 shadow-[0_12px_32px_rgba(16,16,16,0.12)] backdrop-blur-xl md:hidden">
       {bottomNavItems.map((item) => {
         const isActive = isItemActive(item.href);
 
@@ -51,12 +51,12 @@ export function MobileBottomNav() {
             href={item.href}
             className={cn(
               "flex flex-col items-center justify-center gap-1 flex-1 h-full transition-all duration-200",
-              isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              isActive ? "text-background" : "text-muted-foreground hover:text-foreground"
             )}
           >
             <div className={cn(
-              "p-1.5 rounded-xl transition-colors",
-              isActive && "bg-primary/10"
+              "flex items-center justify-center rounded-full px-4 py-1.5 transition-colors",
+              isActive && "bg-foreground"
             )}>
               <item.icon className={cn(
                 "h-5 w-5",

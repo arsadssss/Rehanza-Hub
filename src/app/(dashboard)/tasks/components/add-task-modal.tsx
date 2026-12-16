@@ -171,10 +171,10 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto rounded-[2rem] border-0 shadow-2xl">
+      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
         <DialogHeader>
-          <DialogTitle className="font-headline text-2xl font-black tracking-tight">{isEditMode ? 'Edit' : 'Create'} Task</DialogTitle>
-          <DialogDescription className="text-xs font-bold uppercase tracking-widest text-muted-foreground/60">
+          <DialogTitle className="text-xl font-bold tracking-tight">{isEditMode ? 'Edit' : 'Create'} Task</DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground">
             {isEditMode ? 'Update the details of the existing execution item.' : 'Initialize a new operational workflow.'}
           </DialogDescription>
         </DialogHeader>
@@ -186,7 +186,7 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Task Definition</FormLabel>
-                  <FormControl><Textarea placeholder="Describe the execution objective..." className="bg-muted/30 border-0 rounded-2xl min-h-[100px] resize-none focus-visible:ring-primary/20" {...field} /></FormControl>
+                  <FormControl><Textarea placeholder="Describe the execution objective..." className="bg-card border border-input rounded-[1.5rem] min-h-[100px] resize-none focus-visible:ring-primary/20" {...field} /></FormControl>
                   <FormMessage className="text-[10px] font-bold" />
                 </FormItem>
               )}
@@ -200,9 +200,9 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
                         <FormItem>
                             <FormLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Category</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value}>
-                            <FormControl><SelectTrigger className="bg-muted/30 border-0 rounded-xl h-11"><SelectValue placeholder="Select Group" /></SelectTrigger></FormControl>
-                            <SelectContent className="rounded-xl">
-                                <SelectItem value="Fashion" className="text-xs font-bold uppercase">Rehanza</SelectItem>
+                            <FormControl><SelectTrigger className="h-11 rounded-full bg-card text-foreground border-border backdrop-blur-none"><SelectValue placeholder="Select Group" /></SelectTrigger></FormControl>
+                            <SelectContent className="rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+                                <SelectItem value="Fashion" className="text-xs font-bold uppercase text-foreground focus:bg-muted focus:text-foreground">Rehanza</SelectItem>
                             </SelectContent>
                             </Select>
                             <FormMessage className="text-[10px] font-bold" />
@@ -215,7 +215,7 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Execution Date</FormLabel>
-                        <FormControl><Input type="date" className="bg-muted/30 border-0 rounded-xl h-11" {...field} /></FormControl>
+                        <FormControl><Input type="date" className="bg-card border-input rounded-full h-11" {...field} /></FormControl>
                         <FormMessage className="text-[10px] font-bold" />
                       </FormItem>
                     )}
@@ -230,13 +230,13 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
                   <FormLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Owner Assignment</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
-                      <SelectTrigger className="bg-muted/30 border-0 rounded-xl h-11">
+                      <SelectTrigger className="h-11 rounded-full bg-card text-foreground border-border backdrop-blur-none">
                         <SelectValue placeholder="Select team member" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent className="rounded-xl">
+                    <SelectContent className="rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
                       {users.map(u => (
-                        <SelectItem key={u.id} value={u.id} className="text-xs font-bold uppercase">
+                        <SelectItem key={u.id} value={u.id} className="text-xs font-bold uppercase text-foreground focus:bg-muted focus:text-foreground">
                           {u.name}
                         </SelectItem>
                       ))}
@@ -247,7 +247,7 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
               )}
             />
 
-            <div className="space-y-4 rounded-[1.5rem] border border-border/50 p-5 bg-muted/10 shadow-inner">
+            <div className="space-y-4 rounded-[1.5rem] border border-border p-5 bg-muted/50">
               <FormField
                 control={form.control}
                 name="is_today"
@@ -304,7 +304,7 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
                         control={form.control}
                         name={`listing_steps.${step.key}` as any}
                         render={({ field }) => (
-                          <FormItem className="flex items-center space-x-3 space-y-0 bg-white/50 dark:bg-white/5 p-3 rounded-xl border border-transparent hover:border-primary/20 transition-all">
+                          <FormItem className="flex items-center space-x-3 space-y-0 bg-card p-3 rounded-[1.5rem] border border-border hover:border-primary/30 transition-all">
                             <FormControl>
                               <Checkbox
                                 checked={field.value}
@@ -332,11 +332,11 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
                   <FormItem className={cn(isListingTask && "opacity-50 pointer-events-none")}>
                       <FormLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Manual Status Override</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value} disabled={isListingTask}>
-                      <FormControl><SelectTrigger className="bg-muted/30 border-0 rounded-xl h-11"><SelectValue placeholder="Execution Stage" /></SelectTrigger></FormControl>
-                      <SelectContent className="rounded-xl">
-                          <SelectItem value="Pending" className="text-xs font-bold uppercase">Pending</SelectItem>
-                          <SelectItem value="In Progress" className="text-xs font-bold uppercase text-amber-600">In Progress</SelectItem>
-                          <SelectItem value="Completed" className="text-xs font-bold uppercase text-emerald-600">Completed</SelectItem>
+                      <FormControl><SelectTrigger className="h-11 rounded-full bg-card text-foreground border-border backdrop-blur-none"><SelectValue placeholder="Execution Stage" /></SelectTrigger></FormControl>
+                      <SelectContent className="rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+                          <SelectItem value="Pending" className="text-xs font-bold uppercase text-foreground focus:bg-muted focus:text-foreground">Pending</SelectItem>
+                          <SelectItem value="In Progress" className="text-xs font-bold uppercase text-amber-600 focus:bg-muted focus:text-foreground">In Progress</SelectItem>
+                          <SelectItem value="Completed" className="text-xs font-bold uppercase text-emerald-600 focus:bg-muted focus:text-foreground">Completed</SelectItem>
                       </SelectContent>
                       </Select>
                       {isListingTask && <FormDescription className="text-[9px] font-bold text-primary/60 uppercase">Calculated via Workflow</FormDescription>}
@@ -351,15 +351,15 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Additional Briefing (Optional)</FormLabel>
-                  <FormControl><Textarea placeholder="Context, links, or specific constraints..." className="bg-muted/30 border-0 rounded-2xl min-h-[80px] resize-none focus-visible:ring-primary/20" {...field} value={field.value ?? ""} /></FormControl>
+                  <FormControl><Textarea placeholder="Context, links, or specific constraints..." className="bg-card border border-input rounded-[1.5rem] min-h-[80px] resize-none focus-visible:ring-primary/20" {...field} value={field.value ?? ""} /></FormControl>
                   <FormMessage className="text-[10px] font-bold" />
                 </FormItem>
               )}
             />
 
             <DialogFooter className="pt-2">
-              <Button type="button" variant="ghost" onClick={onClose} className="rounded-xl font-bold px-6">Cancel</Button>
-              <Button type="submit" disabled={isSubmitting} className="font-black h-12 px-10 rounded-xl shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all">
+              <Button type="button" variant="ghost" onClick={onClose} className="rounded-full font-semibold px-6">Cancel</Button>
+              <Button type="submit" disabled={isSubmitting} className="font-semibold h-11 px-8 rounded-full">
                 {isSubmitting ? 'COMMITTING...' : (isEditMode ? 'UPDATE TASK' : 'AUTHORIZE TASK')}
               </Button>
             </DialogFooter>

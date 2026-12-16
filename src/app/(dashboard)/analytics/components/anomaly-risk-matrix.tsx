@@ -16,11 +16,11 @@ interface AnomalyRiskMatrixProps {
 export function AnomalyRiskMatrix({ anomalies, loading }: AnomalyRiskMatrixProps) {
   if (loading || !anomalies) {
     return (
-      <Card className="glass-panel border-white/10 bg-slate-900/40 p-6 rounded-3xl">
-        <Skeleton className="h-6 w-48 bg-white/10 mb-4" />
+      <Card className="p-5 sm:p-6">
+        <Skeleton className="h-6 w-48 bg-muted mb-4" />
         <div className="space-y-3">
           {[1, 2].map((i) => (
-            <Skeleton key={i} className="h-16 w-full bg-white/5 rounded-2xl" />
+            <Skeleton key={i} className="h-16 w-full bg-muted rounded-2xl" />
           ))}
         </div>
       </Card>
@@ -28,33 +28,33 @@ export function AnomalyRiskMatrix({ anomalies, loading }: AnomalyRiskMatrixProps
   }
 
   return (
-    <Card className="glass-panel border-white/10 bg-slate-900/40 rounded-3xl p-6 shadow-xl backdrop-blur-xl space-y-4">
+    <Card className="p-5 sm:p-6 space-y-4">
       <CardHeader className="p-0">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Badge
                 variant="outline"
-                className="glass-pill h-6 px-2 rounded-md border border-rose-500/30 bg-rose-500/10 font-bold text-[10px] uppercase tracking-wider text-rose-300"
+                className="h-6 px-2.5 rounded-full border border-rose-500/30 bg-rose-500/10 font-bold text-[10px] uppercase tracking-wider text-rose-600"
               >
                 Anomaly Matrix
               </Badge>
-              <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white font-headline">
+              <CardTitle className="text-base font-semibold tracking-tight text-foreground">
                 Risk Alerts
               </CardTitle>
             </div>
           </div>
-          <ShieldAlert className="h-5 w-5 text-rose-400" />
+          <ShieldAlert className="h-5 w-5 text-rose-600" />
         </div>
       </CardHeader>
 
       <div className="space-y-3">
         {anomalies.length === 0 ? (
           <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-3">
-            <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
             <div>
-              <h5 className="text-xs font-bold text-emerald-300">Zero Systemic Anomalies</h5>
-              <p className="text-[11px] text-emerald-200/80">
+              <h5 className="text-xs font-bold text-emerald-600">Zero Systemic Anomalies</h5>
+              <p className="text-[11px] text-emerald-600">
                 All order fulfillment, delivery rates, and unit margins are within standard operating thresholds.
               </p>
             </div>
@@ -66,20 +66,20 @@ export function AnomalyRiskMatrix({ anomalies, loading }: AnomalyRiskMatrixProps
               className={cn(
                 'p-4 rounded-2xl border transition-all flex items-start gap-3.5',
                 item.type === 'CRITICAL'
-                  ? 'bg-rose-500/10 border-rose-500/30 text-rose-200'
-                  : item.type === 'WARNING'
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-                  : 'bg-indigo-500/10 border-indigo-500/30 text-indigo-200'
+                ? 'bg-rose-500/10 border-rose-500/30 text-rose-600'
+                : item.type === 'WARNING'
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-600'
+                : 'bg-primary/10 border-primary/30 text-primary'
               )}
             >
               <div
                 className={cn(
-                  'h-8 w-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5',
+                  'flex h-8 w-8 rounded-full items-center justify-center shrink-0 mt-0.5',
                   item.type === 'CRITICAL'
-                    ? 'bg-rose-500/20 text-rose-400'
-                    : item.type === 'WARNING'
-                    ? 'bg-amber-500/20 text-amber-400'
-                    : 'bg-indigo-500/20 text-indigo-400'
+                  ? 'bg-rose-500/20 text-rose-600'
+                  : item.type === 'WARNING'
+                  ? 'bg-amber-500/20 text-amber-600'
+                  : 'bg-primary/10 text-primary'
                 )}
               >
                 {item.type === 'CRITICAL' ? (
@@ -93,19 +93,19 @@ export function AnomalyRiskMatrix({ anomalies, loading }: AnomalyRiskMatrixProps
 
               <div className="flex-1 space-y-1">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                  <h5 className="text-xs sm:text-sm font-bold text-white tracking-tight">
+                  <h5 className="text-xs sm:text-sm font-bold text-foreground tracking-tight">
                     {item.title}
                   </h5>
                   {item.metric && (
                     <Badge
                       variant="outline"
-                      className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md border border-white/10 bg-slate-950/40 text-slate-300 self-start sm:self-auto"
+                      className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border border-border bg-muted/50 text-foreground self-start sm:self-auto"
                     >
                       {item.metric}
                     </Badge>
                   )}
                 </div>
-                <p className="text-xs text-slate-300 leading-relaxed">{item.description}</p>
+                <p className="text-xs text-foreground leading-relaxed">{item.description}</p>
               </div>
             </div>
           ))

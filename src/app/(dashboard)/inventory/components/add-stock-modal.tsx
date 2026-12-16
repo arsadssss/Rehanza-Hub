@@ -133,17 +133,17 @@ export function AddStockModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg bg-slate-900/95 border-white/10 text-white shadow-2xl backdrop-blur-xl">
+      <DialogContent className="max-w-lg bg-card border-border rounded-[1.5rem] text-foreground shadow-xl">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
               <PackagePlus className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-xl font-bold font-headline text-white">
+              <DialogTitle className="text-xl font-bold font-headline text-foreground">
                 Add Stock
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-400">
+              <DialogDescription className="text-xs text-muted-foreground">
                 Record new stock arrival into the inventory master
               </DialogDescription>
             </div>
@@ -151,24 +151,24 @@ export function AddStockModal({
         </DialogHeader>
 
         {/* Product Context Banner */}
-        <div className="p-4 rounded-xl bg-slate-800/60 border border-white/10 space-y-2">
+        <div className="p-4 rounded-[1.25rem] bg-muted/50 border border-border space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-md">
+            <span className="text-xs font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-2.5 py-0.5 rounded-full">
               {item.mainSku}
             </span>
-            <Badge variant="outline" className="text-xs bg-slate-800 text-slate-300 border-white/10">
+            <Badge variant="outline" className="rounded-full text-xs bg-card text-muted-foreground border-border">
               {item.category || 'General'}
             </Badge>
           </div>
-          <p className="text-sm font-semibold text-slate-200 line-clamp-1">{item.productName}</p>
-          <div className="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-white/5">
-            <span>Current Available: <strong className="text-white">{currentAvailable} units</strong></span>
+          <p className="text-sm font-semibold text-foreground line-clamp-1">{item.productName}</p>
+          <div className="flex items-center justify-between text-xs text-muted-foreground pt-1 border-t border-border">
+            <span>Current Available: <strong className="text-foreground">{currentAvailable} units</strong></span>
             {qtyNumber > 0 && (
-              <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
+              <span className="flex items-center gap-1.5 text-emerald-600 font-bold">
                 <span>New Available:</span>
                 <span>{currentAvailable}</span>
                 <ArrowRight className="h-3 w-3" />
-                <span className="text-sm text-emerald-300">{newAvailable}</span>
+                <span className="text-sm text-emerald-600">{newAvailable}</span>
               </span>
             )}
           </div>
@@ -178,8 +178,8 @@ export function AddStockModal({
           <div className="grid grid-cols-2 gap-4">
             {/* Quantity */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-300">
-                Quantity to Add <span className="text-rose-400">*</span>
+              <Label className="text-xs font-bold text-foreground">
+                Quantity to Add <span className="text-rose-600">*</span>
               </Label>
               <Input
                 type="number"
@@ -189,13 +189,13 @@ export function AddStockModal({
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 required
-                className="bg-slate-950/60 border-white/10 text-white focus-visible:ring-emerald-500/50"
+                className="rounded-full bg-card border-border text-foreground"
               />
             </div>
 
             {/* Cost Price */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-300">
+              <Label className="text-xs font-bold text-foreground">
                 Cost Price (₹ per unit)
               </Label>
               <Input
@@ -205,21 +205,21 @@ export function AddStockModal({
                 placeholder="e.g. 120"
                 value={costPrice}
                 onChange={(e) => setCostPrice(e.target.value)}
-                className="bg-slate-950/60 border-white/10 text-white focus-visible:ring-emerald-500/50"
+                className="rounded-full bg-card border-border text-foreground"
               />
             </div>
           </div>
 
           {/* Supplier / Vendor */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <Building2 className="h-3.5 w-3.5 text-slate-400" /> Supplier / Vendor
+            <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <Building2 className="h-3.5 w-3.5 text-muted-foreground" /> Supplier / Vendor
             </Label>
             <Select value={supplier} onValueChange={setSupplier}>
-              <SelectTrigger className="bg-slate-950/60 border-white/10 text-white">
+              <SelectTrigger className="h-11 rounded-full bg-card border-border text-foreground">
                 <SelectValue placeholder="Select supplier (optional)" />
               </SelectTrigger>
-              <SelectContent className="bg-slate-900 border-white/10 text-white">
+              <SelectContent className="bg-card border-border text-foreground rounded-[1.25rem] shadow-xl">
                 <SelectItem value="none">-- None / Unspecified --</SelectItem>
                 {vendors.map((v) => (
                   <SelectItem key={v.id} value={v.name}>
@@ -235,7 +235,7 @@ export function AddStockModal({
                 placeholder="Enter supplier name..."
                 value={customSupplier}
                 onChange={(e) => setCustomSupplier(e.target.value)}
-                className="mt-2 bg-slate-950/60 border-white/10 text-white"
+                className="mt-2 rounded-full bg-card border-border text-foreground"
               />
             )}
           </div>
@@ -243,50 +243,50 @@ export function AddStockModal({
           <div className="grid grid-cols-2 gap-4">
             {/* Batch / Lot */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <Hash className="h-3.5 w-3.5 text-slate-400" /> Batch / Lot #
+              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                <Hash className="h-3.5 w-3.5 text-muted-foreground" /> Batch / Lot #
               </Label>
               <Input
                 placeholder="e.g. LOT-2026-03"
                 value={batchLot}
                 onChange={(e) => setBatchLot(e.target.value)}
-                className="bg-slate-950/60 border-white/10 text-white"
+                className="rounded-full bg-card border-border text-foreground"
               />
             </div>
 
             {/* Storage Location */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-slate-400" /> Location
+              <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-muted-foreground" /> Location
               </Label>
               <Input
                 placeholder="e.g. Main Warehouse"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="bg-slate-950/60 border-white/10 text-white"
+                className="rounded-full bg-card border-border text-foreground"
               />
             </div>
           </div>
 
           {/* Notes */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <StickyNote className="h-3.5 w-3.5 text-slate-400" /> Notes / Reference
+            <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <StickyNote className="h-3.5 w-3.5 text-muted-foreground" /> Notes / Reference
             </Label>
             <Textarea
               placeholder="e.g. Invoice #9823, PO reference, condition notes..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
-              className="bg-slate-950/60 border-white/10 text-white resize-none text-xs"
+              className="rounded-[1.25rem] bg-card border-border text-foreground resize-none text-xs"
             />
           </div>
 
           {/* Value Calculation Badge */}
           {qtyNumber > 0 && costNumber > 0 && (
             <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex justify-between items-center text-xs">
-              <span className="text-emerald-300">Added Batch Value:</span>
-              <span className="font-bold font-mono text-sm text-emerald-400">
+              <span className="text-emerald-600">Added Batch Value:</span>
+              <span className="font-bold font-mono text-sm text-emerald-600">
                 {formatINR(batchValue)}
               </span>
             </div>
@@ -298,14 +298,14 @@ export function AddStockModal({
               variant="ghost"
               onClick={onClose}
               disabled={submitting}
-              className="text-slate-400 hover:text-white hover:bg-white/5"
+              className="rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={submitting || qtyNumber <= 0}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
+              className="rounded-full font-bold"
             >
               {submitting ? (
                 <>

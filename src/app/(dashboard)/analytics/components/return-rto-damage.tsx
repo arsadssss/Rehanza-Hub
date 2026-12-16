@@ -18,14 +18,14 @@ interface ReturnRtoDamageProps {
 export function ReturnRtoDamage({ report, loading }: ReturnRtoDamageProps) {
   if (loading || !report) {
     return (
-      <Card className="glass-panel border-white/10 bg-slate-900/40 p-6 rounded-3xl">
-        <Skeleton className="h-6 w-48 bg-white/10 mb-4" />
+      <Card className="p-5 sm:p-6">
+        <Skeleton className="h-6 w-48 bg-muted mb-4" />
         <div className="grid grid-cols-3 gap-3 mb-4">
           {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-20 w-full bg-white/5 rounded-2xl" />
+            <Skeleton key={i} className="h-20 w-full bg-muted rounded-2xl" />
           ))}
         </div>
-        <Skeleton className="h-32 w-full bg-white/5 rounded-2xl" />
+        <Skeleton className="h-32 w-full bg-muted rounded-2xl" />
       </Card>
     );
   }
@@ -46,27 +46,27 @@ export function ReturnRtoDamage({ report, loading }: ReturnRtoDamageProps) {
   } = report;
 
   return (
-    <Card className="glass-panel border-white/10 bg-slate-900/40 rounded-3xl p-6 shadow-xl backdrop-blur-xl space-y-6 max-w-full overflow-hidden">
+    <Card className="p-5 sm:p-6 space-y-6 max-w-full overflow-hidden">
       <CardHeader className="p-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Badge
                 variant="outline"
-                className="glass-pill h-6 px-2 rounded-md border border-rose-500/30 bg-rose-500/10 font-bold text-[10px] uppercase tracking-wider text-rose-300"
+                className="h-6 px-2.5 rounded-full border border-rose-500/30 bg-rose-500/10 font-bold text-[10px] uppercase tracking-wider text-rose-600"
               >
                 Logistics Damage
               </Badge>
-              <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white font-headline">
+              <CardTitle className="text-base font-semibold tracking-tight text-foreground">
                 Returns & RTO
               </CardTitle>
             </div>
           </div>
           <div className="text-left sm:text-right">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               Total Logistics Waste
             </span>
-            <p className="text-lg font-black font-headline text-rose-400">{formatINR(totalFailedDeliveryLoss)}</p>
+            <p className="text-lg font-black font-headline text-rose-600">{formatINR(totalFailedDeliveryLoss)}</p>
           </div>
         </div>
       </CardHeader>
@@ -74,49 +74,49 @@ export function ReturnRtoDamage({ report, loading }: ReturnRtoDamageProps) {
       {/* Hero Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Delivery Failure Rate */}
-        <div className="p-4 rounded-2xl bg-slate-950/60 border border-white/10 space-y-1">
+        <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               Overall Failure Rate
             </span>
-            <PackageX className="h-4 w-4 text-rose-400" />
+            <PackageX className="h-4 w-4 text-rose-600" />
           </div>
-          <div className="text-2xl font-black font-headline text-rose-400">
+          <div className="text-2xl font-black font-headline text-rose-600">
             {deliveryFailureRate}%
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-muted-foreground">
             {returnOrders + rtoOrders} failed orders of {totalOrders} dispatched
           </p>
         </div>
 
         {/* Customer Return Damage */}
-        <div className="p-4 rounded-2xl bg-slate-950/60 border border-white/10 space-y-1">
+        <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               Customer Return Waste
             </span>
-            <RotateCcw className="h-4 w-4 text-amber-400" />
+            <RotateCcw className="h-4 w-4 text-amber-600" />
           </div>
-          <div className="text-2xl font-black font-headline text-amber-400">
+          <div className="text-2xl font-black font-headline text-amber-600">
             {formatINR(estimatedReturnLoss)}
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-muted-foreground">
             {returnOrders} customer returns ({returnRate}%) with 2-way freight
           </p>
         </div>
 
         {/* RTO Courier Damage */}
-        <div className="p-4 rounded-2xl bg-slate-950/60 border border-white/10 space-y-1">
+        <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               RTO Courier Burn
             </span>
-            <Truck className="h-4 w-4 text-purple-400" />
+            <Truck className="h-4 w-4 text-primary" />
           </div>
-          <div className="text-2xl font-black font-headline text-purple-400">
+          <div className="text-2xl font-black font-headline text-primary">
             {formatINR(estimatedRtoLoss)}
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-muted-foreground">
             {rtoOrders} undelivered packages ({rtoRate}%) wasted forward courier
           </p>
         </div>
@@ -125,22 +125,22 @@ export function ReturnRtoDamage({ report, loading }: ReturnRtoDamageProps) {
       {/* Top Return Bleeders Table */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-black uppercase tracking-wider text-slate-300">
+          <h4 className="text-xs font-black uppercase tracking-wider text-foreground">
             Disproportionate Return & RTO Contributors (Top 5 Bleeders)
           </h4>
-          <span className="text-[10px] text-slate-400">Prioritized by estimated logistics loss</span>
+          <span className="text-[10px] text-muted-foreground">Prioritized by estimated logistics loss</span>
         </div>
 
-        <div className="overflow-x-auto w-full max-w-full rounded-2xl border border-white/10">
+        <div className="overflow-x-auto w-full max-w-full rounded-[1.25rem] border border-border">
           <Table>
-            <TableHeader className="bg-slate-950/80">
-              <TableRow className="border-b border-white/10 hover:bg-transparent">
-                <TableHead className="text-[10px] font-black uppercase text-slate-400">SKU</TableHead>
-                <TableHead className="text-[10px] font-black uppercase text-slate-400 text-right">Orders</TableHead>
-                <TableHead className="text-[10px] font-black uppercase text-slate-400 text-right">Customer Returns</TableHead>
-                <TableHead className="text-[10px] font-black uppercase text-slate-400 text-right">RTO Non-Delivery</TableHead>
-                <TableHead className="text-[10px] font-black uppercase text-slate-400 text-right">Combined Failure %</TableHead>
-                <TableHead className="text-[10px] font-black uppercase text-slate-400 text-right">Est. Logistics Burn</TableHead>
+            <TableHeader className="bg-muted/50">
+              <TableRow className="border-b border-border hover:bg-transparent">
+                <TableHead className="text-[10px] font-black uppercase text-muted-foreground">SKU</TableHead>
+                <TableHead className="text-[10px] font-black uppercase text-muted-foreground text-right">Orders</TableHead>
+                <TableHead className="text-[10px] font-black uppercase text-muted-foreground text-right">Customer Returns</TableHead>
+                <TableHead className="text-[10px] font-black uppercase text-muted-foreground text-right">RTO Non-Delivery</TableHead>
+                <TableHead className="text-[10px] font-black uppercase text-muted-foreground text-right">Combined Failure %</TableHead>
+                <TableHead className="text-[10px] font-black uppercase text-muted-foreground text-right">Est. Logistics Burn</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -150,33 +150,33 @@ export function ReturnRtoDamage({ report, loading }: ReturnRtoDamageProps) {
                   : 0;
 
                 return (
-                  <TableRow key={idx} className="border-b border-white/5 hover:bg-white/5">
+                  <TableRow key={idx} className="border-b border-border hover:bg-muted/50">
                     <TableCell className="py-2.5">
-                      <span className="font-mono text-xs font-black text-white block">{bleeder.sku}</span>
-                      <span className="text-[10px] text-slate-400 line-clamp-1">{bleeder.productName}</span>
+                      <span className="font-mono text-xs font-black text-foreground block">{bleeder.sku}</span>
+                      <span className="text-[10px] text-muted-foreground line-clamp-1">{bleeder.productName}</span>
                     </TableCell>
-                    <TableCell className="text-right py-2.5 text-xs font-semibold text-slate-300">
+                    <TableCell className="text-right py-2.5 text-xs font-semibold text-foreground">
                       {bleeder.totalOrders}
                     </TableCell>
-                    <TableCell className="text-right py-2.5 text-xs text-amber-300 font-semibold">
+                    <TableCell className="text-right py-2.5 text-xs text-amber-600 font-semibold">
                       {bleeder.returnOrders} ({bleeder.returnRate}%)
                     </TableCell>
-                    <TableCell className="text-right py-2.5 text-xs text-purple-300 font-semibold">
+                    <TableCell className="text-right py-2.5 text-xs text-primary font-semibold">
                       {bleeder.rtoOrders} ({bleeder.rtoRate}%)
                     </TableCell>
                     <TableCell className="text-right py-2.5">
                       <span
                         className={cn(
-                          'inline-flex items-center text-xs font-bold px-2 py-0.5 rounded-md border',
+                          'inline-flex items-center text-xs font-bold px-2.5 py-0.5 rounded-full border',
                           combinedFailureRate > 35
-                            ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
-                            : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                          ? 'bg-rose-500/15 border-rose-500/30 text-rose-600'
+                          : 'bg-amber-500/15 border-amber-500/30 text-amber-600'
                         )}
                       >
                         {combinedFailureRate}%
                       </span>
                     </TableCell>
-                    <TableCell className="text-right py-2.5 text-xs font-headline font-black text-rose-400">
+                    <TableCell className="text-right py-2.5 text-xs font-headline font-black text-rose-600">
                       {formatINR(bleeder.estimatedLoss)}
                     </TableCell>
                   </TableRow>

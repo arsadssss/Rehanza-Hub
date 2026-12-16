@@ -35,12 +35,12 @@ interface OrderPerformanceProps {
 
 // Chart Colors matching the project's theme tokens
 const STATUS_COLORS: Record<string, string> = {
-  Delivered: '#10B981', // emerald-500
-  Shipped: '#3B82F6',   // blue-500
-  Exchange: '#8B5CF6',  // purple-500
+  Delivered: '#10B981', // green
+  Shipped: '#111111',   // black
+  Exchange: '#6b7280',  // gray
   Return: '#F59E0B',    // amber-500
   RTO: '#EF4444',       // red-500
-  Cancel: '#94A3B8',    // slate-400
+  Cancel: '#94A3B8',    // gray
 };
 
 export function OrderPerformance({
@@ -51,14 +51,14 @@ export function OrderPerformance({
   if (loading || !orders) {
     return (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="glass-panel bg-slate-950/60 border border-white/15 p-6 rounded-2xl lg:col-span-1 space-y-4">
-          <Skeleton className="h-6 w-36 bg-white/10" />
-          <Skeleton className="h-56 w-full rounded-full bg-white/5" />
+        <div className="bg-card border border-border p-6 rounded-[1.5rem] lg:col-span-1 space-y-4">
+          <Skeleton className="h-6 w-36 bg-muted/50" />
+          <Skeleton className="h-56 w-full rounded-full bg-muted/50" />
         </div>
-        <div className="glass-panel bg-slate-950/60 border border-white/15 p-6 rounded-2xl lg:col-span-2 space-y-3">
-          <Skeleton className="h-6 w-48 bg-white/10" />
+        <div className="bg-card border border-border p-6 rounded-[1.5rem] lg:col-span-2 space-y-3">
+          <Skeleton className="h-6 w-48 bg-muted/50" />
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="h-10 w-full bg-white/5" />
+            <Skeleton key={i} className="h-10 w-full bg-muted/50" />
           ))}
         </div>
       </div>
@@ -68,23 +68,23 @@ export function OrderPerformance({
   // Check if orders exist
   if (orders.totalOrders === 0) {
     return (
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+      <Card className="bg-card border-border rounded-[1.5rem] p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-400 flex-shrink-0">
+            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
               <Package className="h-5 w-5" />
             </div>
             <div>
-              <h4 className="text-sm font-black text-white">
+              <h4 className="text-sm font-black text-foreground">
                 Order Status Distribution & Performance
               </h4>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-sm text-muted-foreground mt-0.5">
                 No order performance data recorded for this period
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
-            <UploadCloud className="h-4 w-4 text-purple-400" />
+          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+            <UploadCloud className="h-4 w-4 text-primary" />
             <span>Upload Orders, Payments and RM Ads to begin.</span>
           </div>
         </div>
@@ -109,8 +109,8 @@ export function OrderPerformance({
       qty: orders.deliveredOrders,
       rate: orders.deliveredRate,
       icon: CheckCircle2,
-      color: 'text-emerald-400',
-      bg: 'bg-emerald-500/15 border-emerald-500/30',
+      color: 'text-emerald-600',
+      bg: 'bg-emerald-500/10 border-emerald-500/30',
       desc: 'Successfully delivered to customer',
     },
     {
@@ -118,8 +118,8 @@ export function OrderPerformance({
       qty: orders.shippedOrders,
       rate: orders.shippedRate,
       icon: Truck,
-      color: 'text-blue-400',
-      bg: 'bg-blue-500/15 border-blue-500/30',
+      color: 'text-primary',
+      bg: 'bg-primary/10 border-primary/30',
       desc: 'Dispatched & in transit',
     },
     {
@@ -127,8 +127,8 @@ export function OrderPerformance({
       qty: orders.exchangeOrders,
       rate: orders.exchangeRate,
       icon: RotateCcw,
-      color: 'text-purple-400',
-      bg: 'bg-purple-500/15 border-purple-500/30',
+      color: 'text-primary',
+      bg: 'bg-primary/10 border-primary/30',
       desc: 'Replacement or size exchange order',
     },
     {
@@ -136,8 +136,8 @@ export function OrderPerformance({
       qty: orders.returnOrders,
       rate: orders.returnRate,
       icon: CornerUpLeft,
-      color: 'text-amber-400',
-      bg: 'bg-amber-500/15 border-amber-500/30',
+      color: 'text-amber-600',
+      bg: 'bg-amber-500/10 border-amber-500/30',
       desc: 'Customer return shipments',
     },
     {
@@ -154,8 +154,8 @@ export function OrderPerformance({
       qty: orders.cancelOrders,
       rate: orders.cancelRate,
       icon: HelpCircle,
-      color: 'text-slate-300',
-      bg: 'bg-slate-500/15 border-slate-500/30',
+      color: 'text-foreground',
+      bg: 'bg-muted border-border',
       desc: 'Cancelled pre-delivery',
     },
   ];
@@ -164,11 +164,11 @@ export function OrderPerformance({
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left: Donut Chart Visualization */}
-        <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
-          <CardHeader className="pb-3 border-b border-white/15">
-            <CardTitle className="text-base font-black text-white flex items-center justify-between">
+        <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden flex flex-col justify-between shadow-sm">
+          <CardHeader className="pb-3 border-b border-border">
+            <CardTitle className="text-base font-semibold text-foreground flex items-center justify-between">
               <span>Order Distribution</span>
-              <span className="text-xs text-indigo-300 font-bold bg-indigo-500/10 px-2 py-0.5 rounded-lg border border-indigo-400/20">
+              <span className="text-xs text-primary font-bold bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
                 {orders.totalOrders.toLocaleString('en-IN')} Total
               </span>
             </CardTitle>
@@ -182,10 +182,10 @@ export function OrderPerformance({
                       if (active && payload && payload.length) {
                         const data = payload[0].payload;
                         return (
-                          <div className="glass-panel bg-slate-950/95 p-3 rounded-xl border border-white/25 text-xs shadow-2xl space-y-1">
-                            <p className="font-black text-white">{data.name}</p>
-                            <p className="text-slate-300">
-                              Qty: <span className="font-bold text-white">{data.value.toLocaleString('en-IN')}</span> ({data.rate}%)
+                          <div className="bg-card text-foreground p-3 rounded-xl border border-border text-xs shadow-xl space-y-1">
+                            <p className="font-black text-foreground">{data.name}</p>
+                            <p className="text-foreground">
+                              Qty: <span className="font-bold text-foreground">{data.value.toLocaleString('en-IN')}</span> ({data.rate}%)
                             </p>
                           </div>
                         );
@@ -193,7 +193,7 @@ export function OrderPerformance({
                       return null;
                     }}
                   />
-                  <Pie
+                  <Pie isAnimationActive animationDuration={1100} animationEasing="ease-out"
                     data={chartData}
                     dataKey="value"
                     nameKey="name"
@@ -202,7 +202,7 @@ export function OrderPerformance({
                     innerRadius={55}
                     outerRadius={85}
                     paddingAngle={3}
-                    stroke="rgba(15,23,42,0.8)"
+                    stroke="#ffffff"
                     strokeWidth={2}
                   >
                     {chartData.map((entry, index) => (
@@ -213,24 +213,24 @@ export function OrderPerformance({
               </ResponsiveContainer>
               {/* Center text in donut */}
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
                   Net Orders
                 </span>
-                <span className="text-2xl font-black font-headline text-white">
+                <span className="text-2xl font-black font-headline text-foreground">
                   {orders.netOrders.toLocaleString('en-IN')}
                 </span>
               </div>
             </div>
 
             {/* Quick Chart Legend */}
-            <div className="grid grid-cols-3 gap-2 w-full pt-3 border-t border-white/15 text-xs font-semibold">
+            <div className="grid grid-cols-3 gap-2 w-full pt-3 border-t border-border text-xs font-semibold">
               {chartData.slice(0, 6).map((item) => (
                 <div key={item.name} className="flex items-center gap-1.5 truncate">
                   <span
                     className="h-2.5 w-2.5 rounded-full flex-shrink-0"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-slate-300 truncate">{item.name}</span>
+                  <span className="text-foreground truncate">{item.name}</span>
                 </div>
               ))}
             </div>
@@ -238,22 +238,22 @@ export function OrderPerformance({
         </Card>
 
         {/* Right: Order Status Breakdown Table & AOV */}
-        <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl lg:col-span-2 flex flex-col justify-between overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
-          <CardHeader className="pb-3 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <Card className="bg-card border-border rounded-[1.5rem] lg:col-span-2 flex flex-col justify-between overflow-hidden shadow-sm">
+          <CardHeader className="pb-3 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <CardTitle className="text-base md:text-lg font-black text-white">
+              <CardTitle className="text-base font-semibold text-foreground">
                 Order Performance Breakdown
               </CardTitle>
-              <p className="text-xs text-slate-300 mt-0.5 font-medium">
+              <p className="text-sm text-muted-foreground mt-0.5">
                 Exact quantity and percentage breakdown from server reconciliation
               </p>
             </div>
             {/* Server-provided AOV Badge */}
-            <div className="glass-pill px-3.5 py-1.5 rounded-xl border border-indigo-400/40 bg-indigo-500/15 flex items-center gap-2.5 self-start sm:self-auto">
-              <Coins className="h-4 w-4 text-indigo-300" />
+            <div className="px-3.5 py-1.5 rounded-full border border-primary/30 bg-primary/10 flex items-center gap-2.5 self-start sm:self-auto">
+              <Coins className="h-4 w-4 text-primary" />
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-300">Avg. Order Value</p>
-                <p className="text-sm font-black text-white">{formatINRWithDecimals(averageOrderValue)}</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Avg. Order Value</p>
+                <p className="text-sm font-black text-foreground">{formatINRWithDecimals(averageOrderValue)}</p>
               </div>
             </div>
           </CardHeader>
@@ -262,28 +262,28 @@ export function OrderPerformance({
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-white/15 text-slate-300 font-bold uppercase text-[11px] tracking-wider">
+                  <tr className="border-b border-border text-foreground font-bold uppercase text-[11px] tracking-wider">
                     <th className="text-left pb-3 font-bold">Status</th>
                     <th className="text-left pb-3 font-bold hidden sm:table-cell">Context</th>
                     <th className="text-right pb-3 font-bold">Quantity</th>
                     <th className="text-right pb-3 font-bold">Share of Total</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5 font-medium">
+                <tbody className="divide-y divide-border font-medium">
                   {statusRows.map((row) => {
                     const Icon = row.icon;
                     return (
-                      <tr key={row.label} className="hover:bg-white/[0.04] transition-colors">
+                      <tr key={row.label} className="hover:bg-muted/50 transition-colors">
                         <td className="py-3 flex items-center gap-2.5">
-                          <div className={cn('h-6 w-6 rounded-lg flex items-center justify-center border', row.bg)}>
+                          <div className={cn('h-6 w-6 rounded-full flex items-center justify-center', row.bg)}>
                             <Icon className={cn('h-3.5 w-3.5', row.color)} />
                           </div>
-                          <span className="font-bold text-slate-100 text-xs sm:text-sm">{row.label}</span>
+                          <span className="font-bold text-foreground text-xs sm:text-sm">{row.label}</span>
                         </td>
-                        <td className="py-3 text-slate-300 hidden sm:table-cell text-xs font-medium">
+                        <td className="py-3 text-foreground hidden sm:table-cell text-xs font-medium">
                           {row.desc}
                         </td>
-                        <td className="py-3 text-right font-black text-white text-xs sm:text-sm">
+                        <td className="py-3 text-right font-black text-foreground text-xs sm:text-sm">
                           {row.qty.toLocaleString('en-IN')}
                         </td>
                         <td className="py-3 text-right">
@@ -295,19 +295,19 @@ export function OrderPerformance({
                     );
                   })}
                   {/* Summary row for Net Orders */}
-                  <tr className="bg-indigo-950/25 font-bold border-t border-white/15">
-                    <td className="py-3.5 text-indigo-300 flex items-center gap-2.5">
-                      <CheckCircle2 className="h-4 w-4 text-indigo-400" />
+                  <tr className="bg-primary/10 font-bold border-t border-border">
+                    <td className="py-3.5 text-primary flex items-center gap-2.5">
+                      <CheckCircle2 className="h-4 w-4 text-primary" />
                       <span className="text-xs sm:text-sm font-black">Net Orders (Fulfilled Scope)</span>
                     </td>
-                    <td className="py-3.5 text-xs text-slate-300 hidden sm:table-cell font-medium">
+                    <td className="py-3.5 text-xs text-foreground hidden sm:table-cell font-medium">
                       Delivered + Exchange + Returns (Workbook D20)
                     </td>
-                    <td className="py-3.5 text-right text-sm sm:text-base font-black text-indigo-300">
+                    <td className="py-3.5 text-right text-sm sm:text-base font-black text-primary">
                       {orders.netOrders.toLocaleString('en-IN')}
                     </td>
                     <td className="py-3.5 text-right">
-                      <Badge variant="outline" className="text-xs font-bold border-indigo-400/40 text-indigo-200 bg-indigo-500/20 px-2 py-0.5">
+                      <Badge variant="outline" className="rounded-full text-xs font-bold border-primary/30 text-primary bg-primary/10 px-2.5 py-0.5">
                         {orders.totalOrders > 0 ? ((orders.netOrders / orders.totalOrders) * 100).toFixed(2) : 0}%
                       </Badge>
                     </td>
@@ -318,10 +318,10 @@ export function OrderPerformance({
 
             {/* Awaiting Payment notice if applicable */}
             {orders.awaitingPayment > 0 && (
-              <div className="mt-4 p-3 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center gap-2.5 text-xs text-amber-200 font-medium">
-                <Clock className="h-4 w-4 text-amber-400 flex-shrink-0" />
+              <div className="mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-center gap-2.5 text-xs text-amber-600 font-medium">
+                <Clock className="h-4 w-4 text-amber-600 flex-shrink-0" />
                 <span>
-                  <strong className="text-white">{orders.awaitingPayment} Delivered orders</strong> have not received settlement yet from Meesho.
+                  <strong className="text-foreground">{orders.awaitingPayment} Delivered orders</strong> have not received settlement yet from Meesho.
                 </span>
               </div>
             )}

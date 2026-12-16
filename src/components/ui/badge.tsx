@@ -9,12 +9,12 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "border border-primary/20 bg-primary/15 text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]",
+          "border-transparent bg-primary text-primary-foreground",
         secondary:
-          "border border-white/10 bg-slate-900/25 text-slate-100",
+          "border-transparent bg-secondary text-secondary-foreground",
         destructive:
-          "border border-rose-400/20 bg-rose-500/15 text-rose-100",
-        outline: "border border-white/10 bg-slate-900/15 text-slate-100",
+          "border-transparent bg-destructive/10 text-destructive",
+        outline: "border border-border bg-card text-foreground",
       },
     },
     defaultVariants: {

@@ -275,20 +275,20 @@ export default function InventoryPage() {
     switch (status) {
       case 'Healthy':
         return (
-          <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[11px] font-bold flex items-center gap-1">
+          <Badge className="rounded-full bg-emerald-500/10 text-emerald-600 border-emerald-500/20 text-[11px] font-bold flex items-center gap-1">
             <CheckCircle2 className="h-3 w-3" /> Healthy
           </Badge>
         );
       case 'Low Stock':
         return (
-          <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20 text-[11px] font-bold flex items-center gap-1">
+          <Badge className="rounded-full bg-amber-500/10 text-amber-600 border-amber-500/20 text-[11px] font-bold flex items-center gap-1">
             <AlertTriangle className="h-3 w-3" /> Low Stock
           </Badge>
         );
       case 'Out of Stock':
       default:
         return (
-          <Badge className="bg-rose-500/10 text-rose-400 border-rose-500/20 text-[11px] font-bold flex items-center gap-1">
+          <Badge className="rounded-full bg-rose-500/10 text-rose-600 border-rose-500/20 text-[11px] font-bold flex items-center gap-1">
             <XCircle className="h-3 w-3" /> Out of Stock
           </Badge>
         );
@@ -298,20 +298,20 @@ export default function InventoryPage() {
   const getStockCountBadge = (item: InventoryItem) => {
     if (item.availableQuantity === 0) {
       return (
-        <span className="font-mono font-bold text-rose-400 px-2 py-0.5 rounded-md bg-rose-500/10 border border-rose-500/20">
+        <span className="font-mono font-bold text-rose-600 px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/20">
           0
         </span>
       );
     }
     if (item.availableQuantity <= item.reorderLevel) {
       return (
-        <span className="font-mono font-bold text-amber-400 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20">
+        <span className="font-mono font-bold text-amber-600 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
           {item.availableQuantity}
         </span>
       );
     }
     return (
-      <span className="font-mono font-bold text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20">
+      <span className="font-mono font-bold text-emerald-600 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
         {item.availableQuantity}
       </span>
     );
@@ -320,30 +320,33 @@ export default function InventoryPage() {
   if (!isMounted) return null;
 
   return (
-    <div className="p-6 md:p-8 space-y-8 bg-slate-950 text-slate-100 min-h-screen">
+    <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6 max-w-[1600px] mx-auto">
       {/* 1. Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white font-headline">
-            Inventory Management
-          </h1>
-          <Badge variant="outline" className="bg-indigo-500/10 text-indigo-400 border-indigo-500/20 text-xs font-bold">
-            {activeAccountName}
-          </Badge>
+        <div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              Inventory Management
+            </h1>
+            <Badge variant="outline" className="rounded-full bg-card text-muted-foreground border-border text-xs font-semibold">
+              {activeAccountName}
+            </Badge>
+          </div>
+          <p className="text-sm text-muted-foreground mt-1">Stock levels, reserved units and inventory value by SKU.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           {/* Main Tabs Switcher */}
-          <div className="inline-flex rounded-xl p-1 bg-slate-900/80 border border-white/10 backdrop-blur-md shadow-inner">
+          <div className="inline-flex rounded-full p-1 bg-muted">
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => setActiveTab('inventory')}
-              className={`h-9 px-3 text-xs font-bold rounded-lg transition-all ${
+              className={`h-9 px-3.5 text-xs font-bold rounded-full transition-all ${
                 activeTab === 'inventory'
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  ? 'bg-foreground text-background shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
               }`}
             >
               <Boxes className="h-3.5 w-3.5 mr-1.5" />
@@ -354,10 +357,10 @@ export default function InventoryPage() {
               variant="ghost"
               size="sm"
               onClick={() => setActiveTab('movements')}
-              className={`h-9 px-3 text-xs font-bold rounded-lg transition-all ${
+              className={`h-9 px-3.5 text-xs font-bold rounded-full transition-all ${
                 activeTab === 'movements'
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  ? 'bg-foreground text-background shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
               }`}
             >
               <History className="h-3.5 w-3.5 mr-1.5" />
@@ -370,7 +373,7 @@ export default function InventoryPage() {
             size="sm"
             onClick={fetchInventory}
             disabled={loading}
-            className="h-10 border-white/10 bg-slate-900/60 text-slate-200 hover:text-white hover:bg-white/10"
+            className="h-10 rounded-full border-border bg-card text-foreground hover:text-foreground hover:bg-muted"
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -381,130 +384,130 @@ export default function InventoryPage() {
       {/* 2. Premium 5 KPI Section */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* KPI 1: Total Inventory Value */}
-        <Card className="border-0 bg-gradient-to-br from-emerald-950/40 via-slate-900/80 to-slate-950 border-t border-emerald-500/30 rounded-2xl shadow-lg backdrop-blur-md overflow-hidden relative group">
+        <Card className="finexy-card-black overflow-hidden relative group">
           <CardContent className="p-5">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400/80">
+                <span className="text-[11px] font-black uppercase tracking-[0.14em] finexy-sub">
                   Total Inventory Value
                 </span>
                 <div className="text-2xl font-black tracking-tight text-white font-headline">
                   {loading ? (
-                    <Skeleton className="h-8 w-28 bg-slate-800" />
+                    <Skeleton className="h-8 w-28 bg-white/20" />
                   ) : (
                     formatINR(summary.totalInventoryValue)
                   )}
                 </div>
               </div>
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
                 <TrendingUp className="h-5 w-5" />
               </div>
             </div>
-            <p className="text-[10px] text-slate-400 mt-2 flex items-center gap-1">
+            <p className="text-[11px] finexy-sub mt-2 flex items-center gap-1">
               Available Units × Cost Price
             </p>
           </CardContent>
         </Card>
 
         {/* KPI 2: Total Units */}
-        <Card className="border-0 bg-gradient-to-br from-blue-950/40 via-slate-900/80 to-slate-950 border-t border-blue-500/30 rounded-2xl shadow-lg backdrop-blur-md overflow-hidden relative group">
+        <Card className="finexy-card-orange overflow-hidden relative group">
           <CardContent className="p-5">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400/80">
+                <span className="text-[11px] font-black uppercase tracking-[0.14em] finexy-sub">
                   Total Units
                 </span>
                 <div className="text-2xl font-black tracking-tight text-white font-headline">
                   {loading ? (
-                    <Skeleton className="h-8 w-20 bg-slate-800" />
+                    <Skeleton className="h-8 w-20 bg-white/20" />
                   ) : (
                     summary.totalUnits.toLocaleString()
                   )}
                 </div>
               </div>
-              <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
                 <Boxes className="h-5 w-5" />
               </div>
             </div>
-            <p className="text-[10px] text-slate-400 mt-2 flex items-center gap-1">
+            <p className="text-[11px] finexy-sub mt-2 flex items-center gap-1">
               Sum of all available stock
             </p>
           </CardContent>
         </Card>
 
         {/* KPI 3: Low Stock */}
-        <Card className="border-0 bg-gradient-to-br from-amber-950/40 via-slate-900/80 to-slate-950 border-t border-amber-500/30 rounded-2xl shadow-lg backdrop-blur-md overflow-hidden relative group">
+        <Card className="overflow-hidden relative group">
           <CardContent className="p-5">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400/80">
+                <span className="text-[11px] font-black uppercase tracking-[0.14em] text-amber-600">
                   Low Stock
                 </span>
-                <div className="text-2xl font-black tracking-tight text-amber-300 font-headline">
+                <div className="text-2xl font-black tracking-tight text-amber-600 font-headline">
                   {loading ? (
-                    <Skeleton className="h-8 w-16 bg-slate-800" />
+                    <Skeleton className="h-8 w-16 bg-muted" />
                   ) : (
                     summary.lowStockCount
                   )}
                 </div>
               </div>
-              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600">
                 <AlertTriangle className="h-5 w-5" />
               </div>
             </div>
-            <p className="text-[10px] text-slate-400 mt-2 flex items-center gap-1">
+            <p className="text-[11px] text-muted-foreground mt-2 flex items-center gap-1">
               Stock ≤ Reorder Level (&gt; 0)
             </p>
           </CardContent>
         </Card>
 
         {/* KPI 4: Out of Stock */}
-        <Card className="border-0 bg-gradient-to-br from-rose-950/40 via-slate-900/80 to-slate-950 border-t border-rose-500/30 rounded-2xl shadow-lg backdrop-blur-md overflow-hidden relative group">
+        <Card className="overflow-hidden relative group">
           <CardContent className="p-5">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-rose-400/80">
+                <span className="text-[11px] font-black uppercase tracking-[0.14em] text-rose-600">
                   Out of Stock
                 </span>
-                <div className="text-2xl font-black tracking-tight text-rose-400 font-headline">
+                <div className="text-2xl font-black tracking-tight text-rose-600 font-headline">
                   {loading ? (
-                    <Skeleton className="h-8 w-16 bg-slate-800" />
+                    <Skeleton className="h-8 w-16 bg-muted" />
                   ) : (
                     summary.outOfStockCount
                   )}
                 </div>
               </div>
-              <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-500/10 text-rose-600">
                 <XCircle className="h-5 w-5" />
               </div>
             </div>
-            <p className="text-[10px] text-slate-400 mt-2 flex items-center gap-1">
+            <p className="text-[11px] text-muted-foreground mt-2 flex items-center gap-1">
               Available Quantity = 0
             </p>
           </CardContent>
         </Card>
 
         {/* KPI 5: Reserved Stock */}
-        <Card className="border-0 bg-gradient-to-br from-purple-950/40 via-slate-900/80 to-slate-950 border-t border-purple-500/30 rounded-2xl shadow-lg backdrop-blur-md overflow-hidden relative group">
+        <Card className="overflow-hidden relative group">
           <CardContent className="p-5">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-purple-400/80">
+                <span className="text-[11px] font-black uppercase tracking-[0.14em] text-primary">
                   Reserved Stock
                 </span>
-                <div className="text-2xl font-black tracking-tight text-purple-300 font-headline">
+                <div className="text-2xl font-black tracking-tight text-primary font-headline">
                   {loading ? (
-                    <Skeleton className="h-8 w-16 bg-slate-800" />
+                    <Skeleton className="h-8 w-16 bg-muted" />
                   ) : (
                     summary.reservedStockCount.toLocaleString()
                   )}
                 </div>
               </div>
-              <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Layers className="h-5 w-5" />
               </div>
             </div>
-            <p className="text-[10px] text-slate-400 mt-2 flex items-center gap-1">
+            <p className="text-[11px] text-muted-foreground mt-2 flex items-center gap-1">
               Committed to active orders
             </p>
           </CardContent>
@@ -515,25 +518,25 @@ export default function InventoryPage() {
       {activeTab === 'inventory' ? (
         <div className="space-y-4">
           {/* Filter / Search Bar */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900/60 border border-white/10 backdrop-blur-md">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-[1.5rem] bg-card border border-border shadow-sm">
             <div className="flex flex-1 flex-wrap items-center gap-3">
               {/* Search */}
               <div className="relative flex-1 min-w-[220px] max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search by Main SKU, Product..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 h-9 bg-slate-950/60 border-white/10 text-white text-xs"
+                  className="pl-9 h-10 rounded-full bg-card border-border text-foreground text-xs"
                 />
               </div>
 
               {/* Category Filter */}
               <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                <SelectTrigger className="w-40 h-9 bg-slate-950/60 border-white/10 text-white text-xs">
+                <SelectTrigger className="w-40 h-10 rounded-full bg-card border-border text-foreground text-xs">
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-white/10 text-white text-xs">
+                <SelectContent className="bg-card border-border text-foreground text-xs rounded-[1.25rem] shadow-xl">
                   <SelectItem value="all">All Categories</SelectItem>
                   {categories.map((c) => (
                     <SelectItem key={c} value={c}>
@@ -544,14 +547,14 @@ export default function InventoryPage() {
               </Select>
 
               {/* Status Filter Buttons */}
-              <div className="inline-flex rounded-lg p-0.5 bg-slate-950/60 border border-white/10">
+              <div className="inline-flex flex-wrap rounded-full p-1 bg-muted">
                 <button
                   type="button"
                   onClick={() => setStatusFilter('all')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
                     statusFilter === 'all'
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-foreground text-background shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >
                   All ({items.length})
@@ -559,10 +562,10 @@ export default function InventoryPage() {
                 <button
                   type="button"
                   onClick={() => setStatusFilter('Healthy')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
                     statusFilter === 'Healthy'
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-foreground text-background shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >
                   Healthy
@@ -570,10 +573,10 @@ export default function InventoryPage() {
                 <button
                   type="button"
                   onClick={() => setStatusFilter('Low Stock')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
                     statusFilter === 'Low Stock'
-                      ? 'bg-amber-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-foreground text-background shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >
                   Low Stock ({summary.lowStockCount})
@@ -581,10 +584,10 @@ export default function InventoryPage() {
                 <button
                   type="button"
                   onClick={() => setStatusFilter('Out of Stock')}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
                     statusFilter === 'Out of Stock'
-                      ? 'bg-rose-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-foreground text-background shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >
                   Out of Stock ({summary.outOfStockCount})
@@ -594,12 +597,12 @@ export default function InventoryPage() {
 
             {/* Sorting Dropdown */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 hidden lg:inline">Sort:</span>
+              <span className="text-xs text-muted-foreground hidden lg:inline">Sort:</span>
               <Select value={sortBy} onValueChange={(val: any) => setSortBy(val)}>
-                <SelectTrigger className="w-36 h-9 bg-slate-950/60 border-white/10 text-white text-xs">
+                <SelectTrigger className="w-36 h-10 rounded-full bg-card border-border text-foreground text-xs">
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-white/10 text-white text-xs">
+                <SelectContent className="bg-card border-border text-foreground text-xs rounded-[1.25rem] shadow-xl">
                   <SelectItem value="value">Stock Value</SelectItem>
                   <SelectItem value="available">Available Units</SelectItem>
                   <SelectItem value="sku">Main SKU</SelectItem>
@@ -610,7 +613,7 @@ export default function InventoryPage() {
                 variant="ghost"
                 size="sm"
                 onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
-                className="h-9 px-2 text-slate-400 hover:text-white border border-white/10 bg-slate-950/40"
+                className="h-10 w-10 p-0 rounded-full text-muted-foreground hover:text-foreground border border-border bg-card hover:bg-muted"
               >
                 <ArrowUpDown className="h-3.5 w-3.5" />
               </Button>
@@ -618,43 +621,43 @@ export default function InventoryPage() {
           </div>
 
           {/* Main Inventory Table */}
-          <Card className="border-0 bg-slate-900/70 backdrop-blur-xl shadow-2xl rounded-2xl overflow-hidden border-t border-white/10">
+          <Card className="overflow-hidden">
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader className="bg-slate-950/60">
-                    <TableRow className="border-b border-white/5 hover:bg-transparent">
-                      <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider pl-6">
+                  <TableHeader className="bg-muted/50">
+                    <TableRow className="border-b border-border hover:bg-transparent">
+                      <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider pl-6">
                         Main SKU
                       </TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                      <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                         Product
                       </TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                      <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                         Category
                       </TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-right">
+                      <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-right">
                         Cost Price
                       </TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">
+                      <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-center">
                         Available
                       </TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">
+                      <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-center">
                         Reserved
                       </TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">
+                      <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-center">
                         Total Stock
                       </TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-right">
+                      <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-right">
                         Inventory Value
                       </TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">
+                      <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-center">
                         Reorder
                       </TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">
+                      <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-center">
                         Status
                       </TableHead>
-                      <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider pr-6 text-right">
+                      <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider pr-6 text-right">
                         Actions
                       </TableHead>
                     </TableRow>
@@ -662,9 +665,9 @@ export default function InventoryPage() {
                   <TableBody>
                     {loading ? (
                       Array.from({ length: 6 }).map((_, i) => (
-                        <TableRow key={i} className="border-b border-white/5">
+                        <TableRow key={i} className="border-b border-border">
                           <TableCell colSpan={11} className="py-4">
-                            <Skeleton className="h-8 w-full bg-slate-800/40 rounded-lg" />
+                            <Skeleton className="h-8 w-full bg-muted rounded-lg" />
                           </TableCell>
                         </TableRow>
                       ))
@@ -672,11 +675,11 @@ export default function InventoryPage() {
                       filteredItems.map((item) => (
                         <TableRow
                           key={item.id}
-                          className="border-b border-white/5 hover:bg-white/[0.02] transition-colors group"
+                          className="border-b border-border hover:bg-muted/50 transition-colors group"
                         >
                           {/* Main SKU */}
                           <TableCell className="pl-6 py-4 font-mono font-bold text-xs whitespace-nowrap">
-                            <span className="text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-md inline-block">
+                            <span className="text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-full inline-block">
                               {item.mainSku}
                             </span>
                           </TableCell>
@@ -684,10 +687,10 @@ export default function InventoryPage() {
                           {/* Product Name */}
                           <TableCell className="py-4">
                             <div className="space-y-0.5 max-w-xs">
-                              <p className="text-xs font-semibold text-slate-200 line-clamp-1">
+                              <p className="text-xs font-semibold text-foreground line-clamp-1">
                                 {item.productName}
                               </p>
-                              <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                              <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                                 <MapPin className="h-3 w-3" /> {item.location}
                               </p>
                             </div>
@@ -695,7 +698,7 @@ export default function InventoryPage() {
 
                           {/* Category */}
                           <TableCell className="py-4 whitespace-nowrap">
-                            <Badge variant="outline" className="text-[11px] bg-slate-950/60 text-slate-400 border-white/10">
+                            <Badge variant="outline" className="rounded-full text-[11px] bg-card text-muted-foreground border-border">
                               {item.category || 'General'}
                             </Badge>
                           </TableCell>
@@ -703,11 +706,11 @@ export default function InventoryPage() {
                           {/* Cost Price */}
                           <TableCell className="py-4 text-right font-mono text-xs whitespace-nowrap">
                             {item.costPrice > 0 ? (
-                              <span className="text-slate-300 font-semibold">
+                              <span className="text-foreground font-semibold">
                                 {formatINR(item.costPrice)}
                               </span>
                             ) : (
-                              <span className="text-slate-500 italic text-[11px]">(Not set)</span>
+                              <span className="text-muted-foreground italic text-[11px]">(Not set)</span>
                             )}
                           </TableCell>
 
@@ -717,32 +720,32 @@ export default function InventoryPage() {
                           </TableCell>
 
                           {/* Reserved Quantity */}
-                          <TableCell className="py-4 text-center font-mono text-xs text-slate-400 whitespace-nowrap">
+                          <TableCell className="py-4 text-center font-mono text-xs text-muted-foreground whitespace-nowrap">
                             {item.reservedQuantity > 0 ? (
-                              <span className="text-purple-400 font-bold">{item.reservedQuantity}</span>
+                              <span className="text-primary font-bold">{item.reservedQuantity}</span>
                             ) : (
                               '0'
                             )}
                           </TableCell>
 
                           {/* Total Quantity */}
-                          <TableCell className="py-4 text-center font-mono text-xs font-bold text-slate-200 whitespace-nowrap">
+                          <TableCell className="py-4 text-center font-mono text-xs font-bold text-foreground whitespace-nowrap">
                             {item.totalQuantity}
                           </TableCell>
 
                           {/* Inventory Value */}
                           <TableCell className="py-4 text-right font-mono font-bold text-xs whitespace-nowrap">
                             {item.inventoryValue > 0 ? (
-                              <span className="text-emerald-400">
+                              <span className="text-emerald-600">
                                 {formatINR(item.inventoryValue)}
                               </span>
                             ) : (
-                              <span className="text-slate-500">₹0.00</span>
+                              <span className="text-muted-foreground">₹0.00</span>
                             )}
                           </TableCell>
 
                           {/* Reorder Level */}
-                          <TableCell className="py-4 text-center font-mono text-xs text-slate-400 whitespace-nowrap">
+                          <TableCell className="py-4 text-center font-mono text-xs text-muted-foreground whitespace-nowrap">
                             {item.reorderLevel}
                           </TableCell>
 
@@ -758,7 +761,7 @@ export default function InventoryPage() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => handleOpenAddStock(item)}
-                                className="h-8 px-2.5 text-xs font-bold border-emerald-500/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300"
+                                className="h-8 px-3 rounded-full text-xs font-bold border-emerald-500/30 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-600"
                               >
                                 <Plus className="h-3 w-3 mr-1" /> Add
                               </Button>
@@ -768,40 +771,40 @@ export default function InventoryPage() {
                                   <Button
                                     variant="outline"
                                     size="sm"
-                                    className="h-8 w-8 p-0 border-white/10 bg-slate-950/60 text-slate-300 hover:text-white hover:bg-white/10"
+                                    className="h-8 w-8 p-0 rounded-full border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted"
                                   >
                                     <MoreVertical className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent
                                   align="end"
-                                  className="bg-slate-900 border-white/10 text-white shadow-2xl backdrop-blur-xl w-48"
+                                  className="bg-card border-border text-foreground shadow-xl rounded-[1.25rem] w-48"
                                 >
                                   <DropdownMenuItem
                                     onClick={() => handleOpenAddStock(item)}
-                                    className="cursor-pointer hover:bg-white/5 focus:bg-white/5 text-xs font-medium"
+                                    className="cursor-pointer hover:bg-muted focus:bg-muted/50 text-xs font-medium"
                                   >
-                                    <PackagePlus className="h-3.5 w-3.5 mr-2 text-emerald-400" />
+                                    <PackagePlus className="h-3.5 w-3.5 mr-2 text-emerald-600" />
                                     Add Stock
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
                                     onClick={() => handleOpenEditStock(item)}
-                                    className="cursor-pointer hover:bg-white/5 focus:bg-white/5 text-xs font-medium"
+                                    className="cursor-pointer hover:bg-muted focus:bg-muted/50 text-xs font-medium"
                                   >
-                                    <Edit className="h-3.5 w-3.5 mr-2 text-blue-400" />
+                                    <Edit className="h-3.5 w-3.5 mr-2 text-primary" />
                                     Edit / Update Stock
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
                                     onClick={() => handleOpenAdjustStock(item)}
-                                    className="cursor-pointer hover:bg-white/5 focus:bg-white/5 text-xs font-medium"
+                                    className="cursor-pointer hover:bg-muted focus:bg-muted/50 text-xs font-medium"
                                   >
-                                    <SlidersHorizontal className="h-3.5 w-3.5 mr-2 text-amber-400" />
+                                    <SlidersHorizontal className="h-3.5 w-3.5 mr-2 text-amber-600" />
                                     Adjust Stock
                                   </DropdownMenuItem>
-                                  <DropdownMenuSeparator className="bg-white/10" />
+                                  <DropdownMenuSeparator className="bg-muted/50" />
                                   <DropdownMenuItem
                                     onClick={() => handlePromptDelete(item)}
-                                    className="cursor-pointer text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 focus:bg-rose-500/10 focus:text-rose-300 text-xs font-medium"
+                                    className="cursor-pointer text-rose-600 hover:text-rose-600 hover:bg-rose-500/10 focus:bg-rose-500/10 focus:text-rose-600 text-xs font-medium"
                                   >
                                     <Trash2 className="h-3.5 w-3.5 mr-2" />
                                     Delete Record
@@ -814,12 +817,12 @@ export default function InventoryPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={11} className="py-20 text-center text-slate-500">
-                          <Package className="h-12 w-12 mx-auto mb-3 text-slate-600" />
-                          <p className="text-base font-bold text-slate-300">
+                        <TableCell colSpan={11} className="py-20 text-center text-muted-foreground">
+                          <Package className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
+                          <p className="text-base font-bold text-foreground">
                             {searchTerm ? 'No matching products found' : 'No inventory records found'}
                           </p>
-                          <p className="text-xs text-slate-500 mt-1">
+                          <p className="text-xs text-muted-foreground mt-1">
                             {searchTerm
                               ? 'Try adjusting your search query or status filter.'
                               : 'Products added to the Products master will appear here automatically.'}
@@ -863,20 +866,20 @@ export default function InventoryPage() {
 
       {/* Delete Confirmation Alert Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="bg-slate-900 border-white/10 text-white shadow-2xl backdrop-blur-xl max-w-md">
+        <AlertDialogContent className="bg-card border-border rounded-[1.5rem] text-foreground shadow-xl max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-bold text-white flex items-center gap-2">
-              <Trash2 className="h-5 w-5 text-rose-400" />
+            <AlertDialogTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-rose-600" />
               Delete Inventory Record?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-slate-400 space-y-3 pt-2">
+            <AlertDialogDescription className="text-xs text-muted-foreground space-y-3 pt-2">
               <p>
                 Are you sure you want to delete the inventory stock record for{' '}
-                <strong className="text-white font-mono">{itemToDelete?.mainSku}</strong>?
+                <strong className="text-foreground font-mono">{itemToDelete?.mainSku}</strong>?
               </p>
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs space-y-1.5">
-                <p className="font-semibold text-amber-200">Scope of Deletion:</p>
-                <ul className="list-disc list-inside space-y-0.5 text-[11px] text-amber-300/90">
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 text-xs space-y-1.5">
+                <p className="font-semibold text-amber-600">Scope of Deletion:</p>
+                <ul className="list-disc list-inside space-y-0.5 text-[11px] text-amber-600/90">
                   <li>Only this SKU&apos;s stock count and inventory record will be removed.</li>
                   <li>The product catalog entry in Products will <strong>NOT</strong> be deleted.</li>
                   <li>Orders, payments, and marketplace data will <strong>NOT</strong> be affected.</li>
@@ -888,7 +891,7 @@ export default function InventoryPage() {
           <AlertDialogFooter className="pt-2">
             <AlertDialogCancel
               disabled={isDeleting}
-              className="bg-slate-800 text-slate-300 border-white/10 hover:bg-slate-700 hover:text-white"
+              className="rounded-full bg-card text-foreground border-border hover:bg-muted hover:text-foreground"
             >
               Cancel
             </AlertDialogCancel>
@@ -898,7 +901,7 @@ export default function InventoryPage() {
                 handleConfirmDelete();
               }}
               disabled={isDeleting}
-              className="bg-rose-600 text-white hover:bg-rose-500 font-bold"
+              className="rounded-full bg-rose-600 text-white hover:bg-rose-500 font-bold"
             >
               {isDeleting ? (
                 <>

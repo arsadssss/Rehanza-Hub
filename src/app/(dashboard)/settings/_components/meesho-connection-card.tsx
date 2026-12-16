@@ -349,37 +349,37 @@ export function MeeshoConnectionCard() {
     switch (status) {
       case 'connected':
         return (
-          <Badge className="bg-emerald-500/15 border-emerald-400/25 text-emerald-400 hover:bg-emerald-500/20 px-3 py-1 text-xs font-semibold gap-1.5 shadow-[0_0_12px_rgba(16,185,129,0.15)]">
+          <Badge className="bg-emerald-500/15 border-emerald-500/25 text-emerald-600 hover:bg-emerald-500/20 px-3 py-1 text-xs font-semibold gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
             Connected
           </Badge>
         );
       case 'pending':
         return (
-          <Badge className="bg-sky-500/15 border-sky-400/25 text-sky-400 hover:bg-sky-500/20 px-3 py-1 text-xs font-semibold gap-1.5 shadow-[0_0_12px_rgba(14,165,233,0.15)]">
-            <Radio className="h-3 w-3 text-sky-400 animate-pulse" />
+          <Badge className="bg-primary/10 border-primary/30 text-primary hover:bg-primary/10 px-3 py-1 text-xs font-semibold gap-1.5">
+            <Radio className="h-3 w-3 text-primary animate-pulse" />
             Waiting for Login
           </Badge>
         );
       case 'expired':
         return (
-          <Badge className="bg-amber-500/15 border-amber-400/25 text-amber-400 hover:bg-amber-500/20 px-3 py-1 text-xs font-semibold gap-1.5 shadow-[0_0_12px_rgba(245,158,11,0.15)]">
-            <Clock className="h-3 w-3 text-amber-400" />
+          <Badge className="bg-amber-500/15 border-amber-500/25 text-amber-600 hover:bg-amber-500/20 px-3 py-1 text-xs font-semibold gap-1.5">
+            <Clock className="h-3 w-3 text-amber-600" />
             Session Expired
           </Badge>
         );
       case 'error':
         return (
-          <Badge className="bg-rose-500/15 border-rose-400/25 text-rose-400 hover:bg-rose-500/20 px-3 py-1 text-xs font-semibold gap-1.5 shadow-[0_0_12px_rgba(244,63,94,0.15)]">
-            <XCircle className="h-3 w-3 text-rose-400" />
+          <Badge className="bg-rose-500/15 border-rose-500/25 text-rose-600 hover:bg-rose-500/20 px-3 py-1 text-xs font-semibold gap-1.5">
+            <XCircle className="h-3 w-3 text-rose-600" />
             Error
           </Badge>
         );
       case 'disconnected':
       default:
         return (
-          <Badge className="bg-slate-800/60 border-white/10 text-slate-400 hover:bg-slate-800/80 px-3 py-1 text-xs font-semibold gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-slate-500" />
+          <Badge className="bg-muted text-muted-foreground hover:bg-muted px-3 py-1 text-xs font-semibold gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-zinc-400" />
             Not Connected
           </Badge>
         );
@@ -404,12 +404,12 @@ export function MeeshoConnectionCard() {
 
   if (loading) {
     return (
-      <Card className="border border-white/10 shadow-[0_18px_55px_rgba(2,6,23,0.22)] rounded-[2rem] overflow-hidden glass-panel">
-        <CardHeader className="p-8 pb-4">
+      <Card className="overflow-hidden">
+        <CardHeader className="p-5 pb-2 sm:p-6 sm:pb-2">
           <Skeleton className="h-7 w-48 mb-2" />
           <Skeleton className="h-4 w-96" />
         </CardHeader>
-        <CardContent className="p-8 pt-4 space-y-4">
+        <CardContent className="space-y-4 p-5 pt-4 sm:p-6 sm:pt-4">
           <Skeleton className="h-24 w-full rounded-2xl" />
         </CardContent>
       </Card>
@@ -423,20 +423,20 @@ export function MeeshoConnectionCard() {
 
   return (
     <>
-      <Card className="border border-white/10 shadow-[0_18px_55px_rgba(2,6,23,0.22)] rounded-[2rem] overflow-hidden glass-panel">
-        <CardHeader className="p-8 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5">
+      <Card className="overflow-hidden">
+        <CardHeader className="flex flex-col gap-4 border-b border-border p-5 pb-4 sm:p-6 sm:pb-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-pink-500/20 via-purple-500/10 to-indigo-500/20 border border-pink-500/30 flex items-center justify-center text-pink-400 shadow-inner">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Store className="h-6 w-6" />
             </div>
             <div>
               <div className="flex items-center gap-3">
-                <CardTitle className="font-headline text-2xl font-bold tracking-tight text-white">
+                <CardTitle className="text-base font-semibold tracking-tight text-foreground">
                   Meesho Marketplace
                 </CardTitle>
                 {renderStatusBadge()}
               </div>
-              <CardDescription className="font-medium text-slate-400 mt-1">
+              <CardDescription className="mt-1 text-sm text-muted-foreground">
                 Direct seller session connection for catalog, reconciliation, and settlement sync.
               </CardDescription>
             </div>
@@ -448,7 +448,7 @@ export function MeeshoConnectionCard() {
               size="sm"
               onClick={() => fetchStatus()}
               disabled={loading || actionLoading}
-              className="rounded-xl border-white/10 bg-slate-900/40 hover:bg-slate-800/60 text-xs font-semibold text-slate-300"
+              className="text-xs font-semibold"
             >
               <RefreshCw className={cn('h-3.5 w-3.5 mr-1.5', loading && 'animate-spin')} />
               Refresh
@@ -456,25 +456,25 @@ export function MeeshoConnectionCard() {
           </div>
         </CardHeader>
 
-        <CardContent className="p-8 space-y-6">
+        <CardContent className="space-y-5 p-5 sm:p-6">
           {/* Active Account Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900/40 border border-white/5 text-sm">
-            <div className="flex items-center gap-2.5 text-slate-300">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-muted/50 border border-border text-sm">
+            <div className="flex items-center gap-2.5 text-foreground">
               <Layers className="h-4 w-4 text-primary" />
-              <span className="font-medium text-xs uppercase tracking-wider text-slate-400">Account Scope:</span>
-              <span className="font-bold text-white">{currentAccountName}</span>
+              <span className="font-medium text-xs uppercase tracking-wider text-muted-foreground">Account Scope:</span>
+              <span className="font-bold text-foreground">{currentAccountName}</span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-slate-400">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <ShieldCheck className="h-4 w-4 text-emerald-600" />
               <span>Direct Official Login • Rehanza Never Asks for Password</span>
             </div>
           </div>
 
           {/* Connection Details Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-2xl bg-slate-900/25 border border-white/5 space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Connection Status</div>
-              <div className="text-sm font-semibold capitalize text-slate-200">
+            <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Connection Status</div>
+              <div className="text-sm font-semibold capitalize text-foreground">
                 {connection?.status === 'connected'
                   ? 'Active Session'
                   : connection?.status === 'pending'
@@ -485,35 +485,35 @@ export function MeeshoConnectionCard() {
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-900/25 border border-white/5 space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Calendar className="h-3 w-3 text-slate-400" />
+            <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Calendar className="h-3 w-3 text-muted-foreground" />
                 Connected Since
               </div>
-              <div className="text-sm font-semibold text-slate-200">
+              <div className="text-sm font-semibold text-foreground">
                 {formatDate(connection?.connectedAt)}
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-900/25 border border-white/5 space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <Clock className="h-3 w-3 text-slate-400" />
+            <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Clock className="h-3 w-3 text-muted-foreground" />
                 Session Expiry
               </div>
               <div className={cn(
                 'text-sm font-semibold',
-                isExpired ? 'text-amber-400' : 'text-slate-200'
+                isExpired ? 'text-amber-600' : 'text-foreground'
               )}>
                 {formatDate(connection?.sessionExpiresAt)}
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-900/25 border border-white/5 space-y-1.5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <RefreshCw className="h-3 w-3 text-slate-400" />
+            <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <RefreshCw className="h-3 w-3 text-muted-foreground" />
                 Last Sync
               </div>
-              <div className="text-sm font-semibold text-slate-200">
+              <div className="text-sm font-semibold text-foreground">
                 {connection?.lastSuccessfulSync
                   ? formatDate(connection.lastSuccessfulSync)
                   : 'Phase 1 Foundation'}
@@ -527,19 +527,19 @@ export function MeeshoConnectionCard() {
               {metadata.supplierId && (
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-primary/70 block">Supplier ID</span>
-                  <span className="text-sm font-bold text-white">{metadata.supplierId}</span>
+                  <span className="text-sm font-bold text-foreground">{metadata.supplierId}</span>
                 </div>
               )}
               {metadata.supplierName && (
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-primary/70 block">Supplier Name</span>
-                  <span className="text-sm font-bold text-white">{metadata.supplierName}</span>
+                  <span className="text-sm font-bold text-foreground">{metadata.supplierName}</span>
                 </div>
               )}
               {metadata.sessionSource && (
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-primary/70 block">Session Source</span>
-                  <span className="text-sm font-bold text-white capitalize">{metadata.sessionSource.replace('_', ' ')}</span>
+                  <span className="text-sm font-bold text-foreground capitalize">{metadata.sessionSource.replace('_', ' ')}</span>
                 </div>
               )}
             </div>
@@ -547,48 +547,48 @@ export function MeeshoConnectionCard() {
 
           {/* Synced Orders Overview (If Connected) */}
           {isConnected && (
-            <div className="p-5 rounded-2xl bg-slate-900/30 border border-white/5 space-y-3">
+            <div className="p-5 rounded-2xl bg-muted/50 border border-border space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Package className="h-4 w-4 text-emerald-400" />
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                  <Package className="h-4 w-4 text-emerald-600" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-foreground">
                     Live Meesho Orders Synced
                   </span>
                 </div>
-                <Badge className="bg-emerald-500/10 border-emerald-500/20 text-emerald-300 font-mono text-xs">
+                <Badge className="bg-emerald-500/10 border-emerald-500/20 text-emerald-600 font-mono text-xs">
                   {orderSyncStatus?.totalOrders ?? (metadata.totalOrdersSynced ?? 0)} Total Records
                 </Badge>
               </div>
 
               {orderSyncStatus && orderSyncStatus.totalOrders > 0 ? (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                  <div className="p-2.5 rounded-xl bg-slate-900/50 border border-white/5">
-                    <div className="text-[10px] uppercase font-bold text-amber-400/80">Pending</div>
-                    <div className="text-base font-bold text-white mt-0.5">
+                  <div className="rounded-2xl border border-border bg-card p-3">
+                    <div className="text-[10px] uppercase font-bold text-amber-600">Pending</div>
+                    <div className="text-base font-bold text-foreground mt-0.5">
                       {orderSyncStatus.statusBreakdown.pending}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-900/50 border border-white/5">
-                    <div className="text-[10px] uppercase font-bold text-sky-400/80">Ready to Ship</div>
-                    <div className="text-base font-bold text-white mt-0.5">
+                  <div className="rounded-2xl border border-border bg-card p-3">
+                    <div className="text-[10px] uppercase font-bold text-primary/80">Ready to Ship</div>
+                    <div className="text-base font-bold text-foreground mt-0.5">
                       {orderSyncStatus.statusBreakdown.ready_to_ship}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-900/50 border border-white/5">
-                    <div className="text-[10px] uppercase font-bold text-emerald-400/80">Shipped</div>
-                    <div className="text-base font-bold text-white mt-0.5">
+                  <div className="rounded-2xl border border-border bg-card p-3">
+                    <div className="text-[10px] uppercase font-bold text-emerald-600">Shipped</div>
+                    <div className="text-base font-bold text-foreground mt-0.5">
                       {orderSyncStatus.statusBreakdown.shipped}
                     </div>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-900/50 border border-white/5">
-                    <div className="text-[10px] uppercase font-bold text-rose-400/80">Cancelled</div>
-                    <div className="text-base font-bold text-white mt-0.5">
+                  <div className="rounded-2xl border border-border bg-card p-3">
+                    <div className="text-[10px] uppercase font-bold text-rose-600">Cancelled</div>
+                    <div className="text-base font-bold text-foreground mt-0.5">
                       {orderSyncStatus.statusBreakdown.cancelled}
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="text-xs text-slate-400 py-1">
+                <div className="text-xs text-muted-foreground py-1">
                   Ready to sync live orders from Meesho Supplier Panel. Click &ldquo;Sync Orders&rdquo; below.
                 </div>
               )}
@@ -597,53 +597,53 @@ export function MeeshoConnectionCard() {
 
           {/* Continuous Auto-Sync & Schedule (If Connected) */}
           {isConnected && (
-            <div className="p-5 rounded-2xl bg-slate-900/35 border border-white/5 space-y-4">
+            <div className="p-5 rounded-2xl bg-muted/50 border border-border space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
                     <Zap className="h-4 w-4" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-white">Continuous Auto-Sync</span>
+                      <span className="text-sm font-bold text-foreground">Continuous Auto-Sync</span>
                       {autoSyncStatus?.enabled ? (
-                        <Badge className="bg-emerald-500/15 border-emerald-400/25 text-emerald-400 px-2.5 py-0.5 text-[11px] font-semibold gap-1">
+                        <Badge className="bg-emerald-500/15 border-emerald-500/25 text-emerald-600 px-2.5 py-0.5 text-[11px] font-semibold gap-1">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                           Every {autoSyncStatus?.intervalMinutes || 15}m
                         </Badge>
                       ) : (
-                        <Badge className="bg-slate-800 border-white/10 text-slate-400 px-2.5 py-0.5 text-[11px] font-semibold">
+                        <Badge className="bg-muted/50 border-border text-muted-foreground px-2.5 py-0.5 text-[11px] font-semibold">
                           Paused
                         </Badge>
                       )}
                     </div>
-                    <div className="text-xs text-slate-400 mt-0.5">
+                    <div className="text-xs text-muted-foreground mt-0.5">
                       Persistent browser worker automatically checks for new orders with concurrency protection.
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-semibold text-slate-300">
+                  <span className="text-xs font-semibold text-foreground">
                     {autoSyncStatus?.enabled ? 'Auto-Sync ON' : 'Auto-Sync OFF'}
                   </span>
                   <Switch
                     checked={autoSyncStatus?.enabled ?? true}
                     onCheckedChange={(checked) => handleToggleAutoSync(checked)}
                     disabled={toggleLoading || actionLoading}
-                    className="data-[state=checked]:bg-emerald-500"
+                    className="data-[state=checked]:bg-primary"
                   />
                 </div>
               </div>
 
               {/* Schedule Info Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                <div className="p-3 rounded-xl bg-slate-900/50 border border-white/5 space-y-1">
-                  <div className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1.5">
-                    <Clock className="h-3 w-3 text-slate-400" />
+                <div className="space-y-1 rounded-2xl border border-border bg-card p-3">
+                  <div className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1.5">
+                    <Clock className="h-3 w-3 text-muted-foreground" />
                     Next Scheduled Sync
                   </div>
-                  <div className="text-xs font-bold text-white">
+                  <div className="text-xs font-bold text-foreground">
                     {autoSyncStatus?.enabled && autoSyncStatus?.nextSyncAt
                       ? formatDate(autoSyncStatus.nextSyncAt)
                       : autoSyncStatus?.enabled
@@ -652,32 +652,32 @@ export function MeeshoConnectionCard() {
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-900/50 border border-white/5 space-y-1">
-                  <div className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                <div className="space-y-1 rounded-2xl border border-border bg-card p-3">
+                  <div className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3 w-3 text-emerald-600" />
                     Last Sync Outcome
                   </div>
-                  <div className="text-xs font-bold text-slate-200 capitalize">
+                  <div className="text-xs font-bold text-foreground capitalize">
                     {autoSyncStatus?.lastSyncStatus === 'success' ? (
-                      <span className="text-emerald-400 font-semibold">
+                      <span className="text-emerald-600 font-semibold">
                         Success (+{autoSyncStatus.lastSyncInserted} new, {autoSyncStatus.lastSyncUpdated} updated)
                       </span>
                     ) : autoSyncStatus?.lastSyncStatus === 'failed' ? (
-                      <span className="text-rose-400 font-semibold">Failed</span>
+                      <span className="text-rose-600 font-semibold">Failed</span>
                     ) : autoSyncStatus?.lastSyncStatus === 'running' ? (
-                      <span className="text-sky-400 font-semibold animate-pulse">Running Now...</span>
+                      <span className="text-primary font-semibold animate-pulse">Running Now...</span>
                     ) : (
                       'Idle / Ready'
                     )}
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-900/50 border border-white/5 space-y-1">
-                  <div className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1.5">
-                    <History className="h-3 w-3 text-slate-400" />
+                <div className="space-y-1 rounded-2xl border border-border bg-card p-3">
+                  <div className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1.5">
+                    <History className="h-3 w-3 text-muted-foreground" />
                     Sync Mode & Worker
                   </div>
-                  <div className="text-xs font-semibold text-slate-300">
+                  <div className="text-xs font-semibold text-foreground">
                     Persistent Playwright Daemon
                   </div>
                 </div>
@@ -690,7 +690,7 @@ export function MeeshoConnectionCard() {
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsHistoryOpen((prev) => !prev)}
-                    className="h-8 px-2 text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/40 w-full justify-between"
+                    className="h-9 w-full justify-between px-3 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     <span className="flex items-center gap-2">
                       <History className="h-3.5 w-3.5 text-primary" />
@@ -705,9 +705,9 @@ export function MeeshoConnectionCard() {
 
                   {/* Sync History Table */}
                   {isHistoryOpen && (
-                    <div className="mt-2.5 overflow-x-auto rounded-xl border border-white/5 bg-slate-950/40">
-                      <table className="w-full text-left text-xs text-slate-300">
-                        <thead className="bg-slate-900/60 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                    <div className="mt-2.5 overflow-x-auto rounded-[1.25rem] border border-border bg-card">
+                      <table className="w-full text-left text-xs text-foreground">
+                        <thead className="bg-muted/50 text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">
                           <tr>
                             <th className="px-3 py-2">Started At</th>
                             <th className="px-3 py-2">Type</th>
@@ -718,41 +718,41 @@ export function MeeshoConnectionCard() {
                             <th className="px-3 py-2 text-right">Duration</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
+                        <tbody className="divide-y divide-border">
                           {autoSyncStatus.history.map((item) => (
-                            <tr key={item.id} className="hover:bg-slate-900/30">
+                            <tr key={item.id} className="transition-colors hover:bg-muted/50">
                               <td className="px-3 py-2 font-mono text-[11px]">
                                 {formatDate(item.startedAt)}
                               </td>
                               <td className="px-3 py-2 capitalize">
                                 <span className={cn(
                                   'px-2 py-0.5 rounded text-[10px] font-semibold font-mono',
-                                  item.syncType === 'auto' ? 'bg-sky-500/15 text-sky-300' : 'bg-purple-500/15 text-purple-300'
+                                  item.syncType === 'auto' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
                                 )}>
                                   {item.syncType}
                                 </span>
                               </td>
                               <td className="px-3 py-2">
                                 {item.status === 'success' ? (
-                                  <span className="text-emerald-400 font-semibold">Success</span>
+                                  <span className="text-emerald-600 font-semibold">Success</span>
                                 ) : item.status === 'running' ? (
-                                  <span className="text-sky-400 font-semibold animate-pulse">Running</span>
+                                  <span className="text-primary font-semibold animate-pulse">Running</span>
                                 ) : (
-                                  <span className="text-rose-400 font-semibold" title={item.errorMessage || ''}>
+                                  <span className="text-rose-600 font-semibold" title={item.errorMessage || ''}>
                                     Failed
                                   </span>
                                 )}
                               </td>
-                              <td className="px-3 py-2 text-right font-mono text-slate-200">
+                              <td className="px-3 py-2 text-right font-mono text-foreground">
                                 {item.recordsFound}
                               </td>
-                              <td className="px-3 py-2 text-right font-mono text-emerald-400 font-semibold">
+                              <td className="px-3 py-2 text-right font-mono text-emerald-600 font-semibold">
                                 +{item.recordsInserted}
                               </td>
-                              <td className="px-3 py-2 text-right font-mono text-slate-300">
+                              <td className="px-3 py-2 text-right font-mono text-foreground">
                                 {item.recordsUpdated}
                               </td>
-                              <td className="px-3 py-2 text-right font-mono text-slate-400">
+                              <td className="px-3 py-2 text-right font-mono text-muted-foreground">
                                 {item.durationMs ? `${(item.durationMs / 1000).toFixed(1)}s` : '—'}
                               </td>
                             </tr>
@@ -768,19 +768,19 @@ export function MeeshoConnectionCard() {
 
           {/* Error Banner */}
           {connection?.lastError && (
-            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-sm flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 rounded-2xl border border-rose-500/20 bg-rose-500/5 p-4 text-sm text-rose-600">
+              <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
               <div>
                 <span className="font-semibold block">Connection Notice:</span>
-                <span className="text-xs text-rose-400/90">{connection.lastError}</span>
+                <span className="text-xs text-rose-600">{connection.lastError}</span>
               </div>
             </div>
           )}
         </CardContent>
 
-        <CardFooter className="border-t border-white/5 bg-slate-900/40 px-8 py-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="text-xs text-slate-400 flex items-center gap-2">
-            <Lock className="h-3.5 w-3.5 text-slate-400" />
+        <CardFooter className="flex flex-wrap items-center justify-between gap-4 border-t border-border bg-muted/30 px-5 py-4 sm:px-6">
+          <div className="text-xs text-muted-foreground flex items-center gap-2">
+            <Lock className="h-3.5 w-3.5 text-muted-foreground" />
             <span>Login happens directly on Meesho Supplier Panel. Rehanza never asks for passwords.</span>
           </div>
 
@@ -789,7 +789,7 @@ export function MeeshoConnectionCard() {
               <Button
                 onClick={handleStartLogin}
                 disabled={actionLoading}
-                className="rounded-xl font-bold px-5 h-10 bg-primary hover:bg-primary/90 text-white shadow-md shadow-primary/20"
+                className="px-5 font-semibold"
               >
                 <Store className="h-4 w-4 mr-2" />
                 {isPending ? 'Resume Login Session' : 'Connect Meesho'}
@@ -800,7 +800,7 @@ export function MeeshoConnectionCard() {
                   size="sm"
                   onClick={handleSyncOrders}
                   disabled={actionLoading || syncLoading}
-                  className="rounded-xl font-bold h-10 px-5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-md shadow-emerald-500/20"
+                  className="px-5 font-semibold"
                 >
                   <DownloadCloud className={cn('h-4 w-4 mr-2', syncLoading && 'animate-bounce')} />
                   {syncLoading ? 'Syncing Orders...' : 'Sync Orders'}
@@ -811,7 +811,7 @@ export function MeeshoConnectionCard() {
                   size="sm"
                   onClick={handleStartLogin}
                   disabled={actionLoading || syncLoading}
-                  className="rounded-xl border-white/10 bg-slate-900/60 hover:bg-slate-800 text-slate-200 font-semibold h-10 px-4"
+                  className="px-4 font-semibold"
                 >
                   <RefreshCw className={cn('h-3.5 w-3.5 mr-2', actionLoading && 'animate-spin')} />
                   Reconnect
@@ -822,7 +822,7 @@ export function MeeshoConnectionCard() {
                   size="sm"
                   onClick={handleDisconnect}
                   disabled={actionLoading || syncLoading}
-                  className="rounded-xl font-semibold h-10 px-4 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30"
+                  className="border border-rose-500/30 bg-rose-500/10 px-4 font-semibold text-rose-600 hover:bg-rose-500/15"
                 >
                   <Unplug className="h-3.5 w-3.5 mr-2" />
                   Disconnect
@@ -836,42 +836,42 @@ export function MeeshoConnectionCard() {
 
       {/* Interactive Browser Session Modal */}
       <Dialog open={isLoginModalOpen} onOpenChange={setIsLoginModalOpen}>
-        <DialogContent className="max-w-md border-white/10 bg-slate-950/95 backdrop-blur-2xl">
+        <DialogContent className="max-w-md rounded-[1.5rem] border-border bg-card">
           <DialogHeader className="space-y-2">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-pink-500/10 text-pink-400">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Store className="h-5 w-5" />
               </div>
-              <DialogTitle className="font-headline text-xl font-bold text-white">
+              <DialogTitle className="text-base font-semibold text-foreground">
                 Meesho Supplier Panel Login
               </DialogTitle>
             </div>
-            <DialogDescription className="text-xs text-slate-400 leading-relaxed">
+            <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
               Authenticate your supplier account directly on Meesho. Rehanza-Hub never asks for, handles, or stores your password.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-3">
             {/* Live Listening Indicator */}
-            <div className="flex items-center gap-3 p-4 rounded-2xl bg-sky-500/10 border border-sky-500/25 text-sky-200">
+            <div className="flex items-center gap-3 p-4 rounded-2xl bg-primary/10 border border-primary/30 text-primary">
               <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-sky-500"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
               </span>
               <div className="text-xs">
-                <span className="font-semibold block text-sky-100">Listening for authenticated session...</span>
-                <span className="text-slate-400 text-[11px]">
+                <span className="font-semibold block text-primary">Listening for authenticated session...</span>
+                <span className="text-muted-foreground text-[11px]">
                   Log in on the opened Chromium browser window. Once logged in, your connection will activate automatically.
                 </span>
               </div>
             </div>
 
             {/* Step-by-Step Instructions */}
-            <div className="p-4 rounded-2xl bg-slate-900/40 border border-white/5 space-y-2.5 text-xs text-slate-300">
-              <div className="font-bold text-[11px] uppercase tracking-wider text-slate-400">Login Steps:</div>
-              <ol className="space-y-2 list-decimal list-inside text-slate-400">
-                <li>Switch to the opened <strong className="text-slate-200">Chromium browser window</strong>.</li>
-                <li>Enter your registered <strong className="text-slate-200">Email and Password</strong> on the official Meesho login page.</li>
+            <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-2.5 text-xs text-foreground">
+              <div className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground">Login Steps:</div>
+              <ol className="space-y-2 list-decimal list-inside text-muted-foreground">
+                <li>Switch to the opened <strong className="text-foreground">Chromium browser window</strong>.</li>
+                <li>Enter your registered <strong className="text-foreground">Email and Password</strong> on the official Meesho login page.</li>
                 <li>Complete any OTP / Two-Factor verification directly on Meesho.</li>
                 <li>Reach your Supplier Panel Dashboard. Rehanza-Hub will automatically secure the session.</li>
               </ol>
@@ -883,7 +883,7 @@ export function MeeshoConnectionCard() {
                 type="button"
                 variant="outline"
                 onClick={() => window.open(activeLoginUrl, '_blank', 'noopener,noreferrer')}
-                className="w-full rounded-xl border-white/10 bg-slate-900/60 hover:bg-slate-800 text-xs font-semibold text-slate-200 h-10"
+                className="w-full text-xs font-semibold"
               >
                 <ExternalLink className="h-3.5 w-3.5 mr-2 text-primary" />
                 Re-open Meesho Login Page
@@ -891,13 +891,13 @@ export function MeeshoConnectionCard() {
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-white/5">
+          <DialogFooter className="gap-2 border-t border-border pt-4 sm:gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={handleCancelLogin}
               disabled={actionLoading}
-              className="rounded-xl border-white/10 text-xs font-semibold text-slate-300"
+              className="text-xs font-semibold"
             >
               Cancel Login
             </Button>
@@ -919,7 +919,7 @@ export function MeeshoConnectionCard() {
                 }
               }}
               disabled={actionLoading}
-              className="rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-xs px-5 shadow-lg shadow-primary/20"
+              className="px-5 text-xs font-semibold"
             >
               <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
               Check Status

@@ -97,8 +97,8 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
       {/* 4 Top Summary KPI Cards (Exact match to Meesho Supplier Panel) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Total Net Order Amount */}
-        <Card className="border-border/60 shadow-sm bg-card/80">
-          <CardContent className="p-4 space-y-1.5">
+        <Card className="border-border shadow-sm bg-card">
+          <CardContent className="p-5 space-y-1.5">
             <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Total Net Order Amount</span>
               <CreditCard className="w-3.5 h-3.5 text-primary" />
@@ -113,8 +113,8 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
         </Card>
 
         {/* Card 2: Total Net Platform Recovery */}
-        <Card className="border-border/60 shadow-sm bg-card/80">
-          <CardContent className="p-4 space-y-1.5">
+        <Card className="border-border shadow-sm bg-card">
+          <CardContent className="p-5 space-y-1.5">
             <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Total Net Platform Recovery</span>
               <TrendingDown className="w-3.5 h-3.5 text-rose-500" />
@@ -129,8 +129,8 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
         </Card>
 
         {/* Card 3: Total Net Platform Compensation */}
-        <Card className="border-border/60 shadow-sm bg-card/80">
-          <CardContent className="p-4 space-y-1.5">
+        <Card className="border-border shadow-sm bg-card">
+          <CardContent className="p-5 space-y-1.5">
             <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Total Net Platform Compensation</span>
               <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
@@ -145,16 +145,16 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
         </Card>
 
         {/* Card 4: Total Amount */}
-        <Card className="border-border/60 shadow-sm bg-gradient-to-br from-pink-500/10 via-card to-card border-pink-500/20">
-          <CardContent className="p-4 space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-semibold text-pink-700 dark:text-pink-300">
+        <Card className="finexy-card-orange shadow-sm">
+          <CardContent className="p-5 space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold text-white">
               <span>Total Amount</span>
               <ShieldCheck className="w-3.5 h-3.5" />
             </div>
-            <div className="text-xl font-bold font-mono text-pink-600 dark:text-pink-400">
+            <div className="text-xl font-bold font-mono text-white">
               {formatINRWithDecimals((agg.totalNetOrderAmt || agg.totalOrderAmt || 0) - (agg.adsCost || 0) + (agg.referralAmt || 0))}
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[11px] finexy-sub">
               Estimated unbilled supplier payout
             </p>
           </CardContent>
@@ -163,15 +163,15 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
 
       {/* 3 Sub-tabs Navigation */}
       <div className="space-y-4">
-        <div className="flex items-center gap-2 border-b border-border/70 pb-2">
+        <div className="flex items-center gap-2 border-b border-border pb-2">
           <button
             type="button"
             onClick={() => setActiveSubTab("orders")}
             className={cn(
-              "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer",
+              "px-4 py-2 text-xs font-semibold rounded-full border transition-colors cursor-pointer",
               activeSubTab === "orders"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                ? "bg-foreground text-background border-foreground shadow-sm"
+                : "bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted"
             )}
           >
             Order Details ({orderCount})
@@ -180,10 +180,10 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
             type="button"
             onClick={() => setActiveSubTab("recovery")}
             className={cn(
-              "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer",
+              "px-4 py-2 text-xs font-semibold rounded-full border transition-colors cursor-pointer",
               activeSubTab === "recovery"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                ? "bg-foreground text-background border-foreground shadow-sm"
+                : "bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted"
             )}
           >
             Platform Recovery (0)
@@ -192,10 +192,10 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
             type="button"
             onClick={() => setActiveSubTab("compensation")}
             className={cn(
-              "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer",
+              "px-4 py-2 text-xs font-semibold rounded-full border transition-colors cursor-pointer",
               activeSubTab === "compensation"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                ? "bg-foreground text-background border-foreground shadow-sm"
+                : "bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted"
             )}
           >
             Platform Compensation (0)
@@ -213,7 +213,7 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
                   placeholder="Search Sub Order No, Order No, SKU..."
                   value={searchQuery}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  className="pl-9 text-xs h-9"
+                  className="pl-9 text-xs h-10 rounded-full"
                 />
               </div>
               <div className="text-xs text-muted-foreground">
@@ -223,7 +223,7 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
             </div>
 
             {/* Table */}
-            <div className="rounded-lg border border-border/70 overflow-hidden bg-card shadow-sm">
+            <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card shadow-sm">
               <Table>
                 <TableHeader className="bg-muted/40">
                   <TableRow className="text-xs">
@@ -247,7 +247,7 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
                     </TableRow>
                   ) : (
                     paginatedOrders.map((row, idx) => (
-                      <TableRow key={row.subOrderNum || idx} className="text-xs hover:bg-muted/20">
+                      <TableRow key={row.subOrderNum || idx} className="text-xs hover:bg-muted/50">
                         <TableCell className="font-mono text-muted-foreground">
                           {row.orderNum}
                         </TableCell>
@@ -327,7 +327,7 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
 
         {/* Sub-tab 2: Platform Recovery */}
         {activeSubTab === "recovery" && (
-          <Card className="border-border/60 p-8 text-center">
+          <Card className="border-border p-8 text-center">
             <div className="flex flex-col items-center justify-center space-y-2 max-w-sm mx-auto">
               <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
                 <TrendingDown className="w-6 h-6" />
@@ -342,7 +342,7 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
 
         {/* Sub-tab 3: Platform Compensation */}
         {activeSubTab === "compensation" && (
-          <Card className="border-border/60 p-8 text-center">
+          <Card className="border-border p-8 text-center">
             <div className="flex flex-col items-center justify-center space-y-2 max-w-sm mx-auto">
               <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
                 <TrendingUp className="w-6 h-6" />
@@ -359,10 +359,10 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
       {/* Order Itemized Detail Dialog */}
       {selectedOrder && (
         <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
-          <DialogContent className="sm:max-w-[480px]">
+          <DialogContent className="sm:max-w-[480px] bg-card text-foreground border-border rounded-[1.5rem] shadow-sm backdrop-blur-none">
             <DialogHeader>
               <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-pink-500/10 text-pink-600">
+                <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
                   <Package className="w-4 h-4" />
                 </div>
                 <DialogTitle className="text-base">Sub Order Payout Breakdown</DialogTitle>
@@ -396,18 +396,18 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
                 </div>
               </div>
 
-              <div className="space-y-2 border-t border-border/70 pt-3">
-                <div className="flex justify-between py-1 border-b border-border/50">
+              <div className="space-y-2 border-t border-border pt-3">
+                <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Order Amount (Gross):</span>
                   <span className="font-mono font-medium">{formatINRWithDecimals(selectedOrder.amount || 0)}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-border/50">
+                <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Claims & Compensations:</span>
                   <span className="font-mono text-emerald-600 dark:text-emerald-400">
                     +{formatINRWithDecimals(selectedOrder.compensation || selectedOrder.claim || 0)}
                   </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-border/50">
+                <div className="flex justify-between py-1 border-b border-border">
                   <span className="text-muted-foreground">Recoveries & Penalties:</span>
                   <span className="font-mono text-rose-600 dark:text-rose-400">
                     -{formatINRWithDecimals(selectedOrder.penaltiesAndRecovery || selectedOrder.recovery || 0)}

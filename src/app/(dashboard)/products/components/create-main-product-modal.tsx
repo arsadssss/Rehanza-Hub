@@ -89,7 +89,7 @@ export function CreateMainProductModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[480px] bg-card/95 backdrop-blur-xl border-border/60 shadow-2xl">
+      <DialogContent className="sm:max-w-[480px] bg-card border-border text-foreground rounded-[1.5rem] shadow-sm backdrop-blur-none">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20">
@@ -126,7 +126,7 @@ export function CreateMainProductModal({
                 }
               }}
               required
-              className="bg-background/50 border-input/60 focus-visible:ring-primary/30"
+              className="bg-card border-input focus-visible:ring-primary/30"
             />
           </div>
 
@@ -141,7 +141,7 @@ export function CreateMainProductModal({
                 value={mainSku}
                 onChange={(e) => setMainSku(e.target.value.toUpperCase())}
                 required
-                className="font-mono text-xs uppercase bg-background/50 border-input/60 focus-visible:ring-primary/30"
+                className="font-mono text-xs uppercase bg-card border-input focus-visible:ring-primary/30"
               />
             </div>
 
@@ -154,7 +154,7 @@ export function CreateMainProductModal({
                 placeholder="e.g., Appliances, Bottles"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="bg-background/50 border-input/60 focus-visible:ring-primary/30"
+                className="bg-card border-input focus-visible:ring-primary/30"
               />
             </div>
           </div>
@@ -169,7 +169,7 @@ export function CreateMainProductModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="resize-none bg-background/50 border-input/60 focus-visible:ring-primary/30 text-xs"
+              className="resize-none bg-card border-input rounded-[1.5rem] focus-visible:ring-primary/30 text-xs"
             />
           </div>
 
@@ -179,14 +179,14 @@ export function CreateMainProductModal({
               variant="outline"
               onClick={onClose}
               disabled={loading}
-              className="border-border/60"
+              className="border-border"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={loading}
-              className="gap-2 bg-gradient-to-r from-primary to-primary/90 text-primary-foreground font-medium shadow-md shadow-primary/20"
+              className="gap-2 font-medium"
             >
               {loading ? (
                 <>

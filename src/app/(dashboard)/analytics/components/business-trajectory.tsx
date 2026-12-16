@@ -33,9 +33,9 @@ export function BusinessTrajectory({
 }: BusinessTrajectoryProps) {
   if (loading || dates.length === 0) {
     return (
-      <Card className="glass-panel border-white/10 bg-slate-900/40 p-6 rounded-3xl">
-        <Skeleton className="h-6 w-44 bg-white/10 mb-4" />
-        <Skeleton className="h-64 w-full bg-white/5 rounded-2xl" />
+      <Card className="p-5 sm:p-6">
+        <Skeleton className="h-6 w-44 bg-muted mb-4" />
+        <Skeleton className="h-64 w-full bg-muted rounded-2xl" />
       </Card>
     );
   }
@@ -56,23 +56,23 @@ export function BusinessTrajectory({
   });
 
   return (
-    <Card className="glass-panel border-white/10 bg-slate-900/40 rounded-3xl p-6 shadow-xl backdrop-blur-xl space-y-4">
+    <Card className="p-5 sm:p-6 space-y-4">
       <CardHeader className="p-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Badge
                 variant="outline"
-                className="glass-pill h-6 px-2 rounded-md border border-cyan-500/30 bg-cyan-500/10 font-bold text-[10px] uppercase tracking-wider text-cyan-300"
+                className="h-6 px-2.5 rounded-full border border-primary/30 bg-primary/10 font-bold text-[10px] uppercase tracking-wider text-primary"
               >
                 Trajectory
               </Badge>
-              <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white font-headline">
+              <CardTitle className="text-base font-semibold tracking-tight text-foreground">
                 Business Trend
               </CardTitle>
             </div>
           </div>
-          <Activity className="h-5 w-5 text-cyan-400" />
+          <Activity className="h-5 w-5 text-primary" />
         </div>
       </CardHeader>
 
@@ -85,16 +85,16 @@ export function BusinessTrajectory({
                 <stop offset="95%" stopColor="#10B981" stopOpacity={0.0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(120,120,130,0.18)" vertical={false} />
             <XAxis
               dataKey="date"
-              stroke="#64748B"
+              tick={{ fontSize: 10, fill: '#8a8a93', fontWeight: 700 }}
               fontSize={10}
               tickLine={false}
               axisLine={false}
             />
             <YAxis
-              stroke="#64748B"
+              tick={{ fontSize: 10, fill: '#8a8a93', fontWeight: 700 }}
               fontSize={10}
               tickLine={false}
               axisLine={false}
@@ -104,12 +104,12 @@ export function BusinessTrajectory({
               content={({ active, payload, label }) => {
                 if (active && payload && payload.length) {
                   return (
-                    <div className="p-3 bg-slate-900/95 border border-white/10 rounded-xl shadow-2xl backdrop-blur-md">
-                      <p className="text-[10px] font-black uppercase text-slate-400 mb-1">{label}</p>
-                      <p className="text-xs font-bold text-emerald-400">
+                    <div className="rounded-2xl border border-border bg-card p-3 shadow-lg">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">{label}</p>
+                      <p className="text-xs font-semibold text-emerald-600">
                         Net Margin: {payload[0]?.value}%
                       </p>
-                      <p className="text-xs font-bold text-rose-400 mt-0.5">
+                      <p className="text-xs font-semibold text-primary mt-0.5">
                         Cost Drag: {payload[1]?.value}%
                       </p>
                     </div>
@@ -118,7 +118,7 @@ export function BusinessTrajectory({
                 return null;
               }}
             />
-            <Area
+            <Area isAnimationActive animationDuration={1100} animationEasing="ease-out"
               type="monotone"
               dataKey="netMargin"
               name="Net Margin %"
@@ -126,11 +126,11 @@ export function BusinessTrajectory({
               strokeWidth={2.5}
               fill="url(#marginGradient)"
             />
-            <Line
+            <Line isAnimationActive animationDuration={1100} animationEasing="ease-out"
               type="monotone"
               dataKey="costRatio"
               name="Cost Ratio %"
-              stroke="#F43F5E"
+              stroke="#ff5a1f"
               strokeWidth={1.5}
               strokeDasharray="4 4"
               dot={false}
@@ -139,13 +139,13 @@ export function BusinessTrajectory({
         </ResponsiveContainer>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-white/5">
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-emerald-400" />
           <span>Net Realized Margin %</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-rose-400" />
+          <span className="h-2 w-2 rounded-full bg-primary" />
           <span>Total Cost-to-Sales Drag % (COGS + Freight + Fees)</span>
         </div>
       </div>

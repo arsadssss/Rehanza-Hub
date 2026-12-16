@@ -293,12 +293,12 @@ export function AccountCard({
   };
 
   return (
-    <Card className="border-border/60 shadow-sm bg-card/80 backdrop-blur-sm overflow-hidden">
+    <Card className="border-border shadow-sm bg-card overflow-hidden">
       <CardContent className="p-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           {/* Account & Marketplace Info */}
           <div className="flex items-start sm:items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-pink-500/20 to-purple-600/20 border border-pink-500/30 flex items-center justify-center text-pink-600 dark:text-pink-400 font-bold shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/30 flex items-center justify-center text-primary font-bold shrink-0">
               <Store className="w-6 h-6" />
             </div>
 
@@ -307,7 +307,7 @@ export function AccountCard({
                 <h3 className="text-base font-semibold text-foreground truncate">
                   {account.displayName || account.accountName}
                 </h3>
-                <Badge variant="secondary" className="text-[11px] font-medium bg-pink-500/10 text-pink-700 dark:text-pink-300 border-pink-500/20">
+                <Badge variant="secondary" className="text-[11px] font-medium bg-primary/10 text-primary border-primary/20">
                   Meesho
                 </Badge>
 
@@ -330,7 +330,7 @@ export function AccountCard({
                       "gap-1 text-[11px] font-medium",
                       isConnecting
                         ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
-                        : "bg-zinc-500/15 text-zinc-600 dark:text-zinc-400 border-zinc-500/30"
+                        : "bg-muted text-muted-foreground border-border"
                     )}
                   >
                     {isConnecting ? (
@@ -405,7 +405,7 @@ export function AccountCard({
                 >
                   {isConnecting ? (
                     <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin text-pink-500" />
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin text-primary" />
                       Connecting...
                     </>
                   ) : (
@@ -442,7 +442,7 @@ export function AccountCard({
                   size="sm"
                   onClick={handleReconnect}
                   disabled={actionLoading || isDeleting || isConnecting}
-                  className="gap-1.5 text-xs h-9 bg-pink-600 hover:bg-pink-700 text-white"
+                  className="gap-1.5 text-xs h-9 bg-primary hover:bg-primary/90 text-white"
                 >
                   {isConnecting ? (
                     <>
@@ -493,7 +493,7 @@ export function AccountCard({
 
       {/* Delete Confirmation Alert Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="bg-card text-foreground border-border rounded-[1.5rem] shadow-sm backdrop-blur-none">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
               <Trash2 className="w-5 h-5" />

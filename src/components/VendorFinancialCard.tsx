@@ -15,24 +15,20 @@ interface VendorFinancialCardProps {
 
 const colorThemes = [
   {
-    border: "border-b-rose-500",
-    badge: "bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400",
-    highlight: "bg-rose-50 dark:bg-rose-950/20"
+    badge: "bg-rose-500/10 text-rose-600",
+    highlight: "bg-muted/50"
   },
   {
-    border: "border-b-emerald-500",
-    badge: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400",
-    highlight: "bg-emerald-50 dark:bg-emerald-950/20"
+    badge: "bg-emerald-500/10 text-emerald-600",
+    highlight: "bg-muted/50"
   },
   {
-    border: "border-b-indigo-500",
-    badge: "bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400",
-    highlight: "bg-indigo-50 dark:bg-indigo-950/20"
+    badge: "bg-primary/10 text-primary",
+    highlight: "bg-muted/50"
   },
   {
-    border: "border-b-amber-500",
-    badge: "bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400",
-    highlight: "bg-amber-50 dark:bg-amber-950/20"
+    badge: "bg-amber-500/10 text-amber-600",
+    highlight: "bg-muted/50"
   }
 ];
 
@@ -51,17 +47,15 @@ export function VendorFinancialCard({
     <div 
       onClick={onClick}
       className={cn(
-        "group relative glass-panel rounded-[1.5rem] p-5 shadow-[0_18px_45px_rgba(2,6,23,0.18)] hover:shadow-[0_20px_55px_rgba(2,6,23,0.22)] transition-all duration-300 border-b-4 cursor-pointer",
-        theme.border,
-        "hover:-translate-y-1"
+        "group relative cursor-pointer rounded-[1.5rem] border border-border bg-card p-5 text-card-foreground shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(16,16,16,0.10)]",
       )}
     >
       {/* Header */}
       <div className="flex justify-between items-start">
-         <h3 className="text-lg font-bold text-foreground truncate mr-2" title={name}>{name}</h3>
+         <h3 className="mr-2 truncate text-base font-semibold text-foreground" title={name}>{name}</h3>
          <span className={cn(
            "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
-           isSettled ? "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400" : theme.badge
+           isSettled ? "bg-emerald-500/10 text-emerald-600" : theme.badge
          )}>
             {isSettled ? "Settled" : "Due"}
          </span>
@@ -86,14 +80,14 @@ export function VendorFinancialCard({
 
       {/* Footer Highlight */}
       <div className={cn(
-        "mt-6 p-4 rounded-xl flex justify-between items-center transition-colors duration-300",
+        "mt-6 flex items-center justify-between rounded-2xl p-4 transition-colors duration-300",
         theme.highlight,
-        "group-hover:bg-opacity-80"
+        "group-hover:bg-muted"
       )}>
          <span className="text-xs font-bold uppercase text-muted-foreground">Balance Due</span>
          <span className={cn(
            "text-xl font-black",
-           isSettled ? "text-green-600" : "text-foreground"
+           isSettled ? "text-emerald-600" : "text-foreground"
          )}>
             {formatINR(balanceDue)}
          </span>

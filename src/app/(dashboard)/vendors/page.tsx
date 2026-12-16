@@ -232,7 +232,7 @@ export default function VendorsPage() {
   };
 
   return (
-    <div className="p-6 space-y-6 bg-gray-50/50 dark:bg-black/50 min-h-full">
+    <div className="space-y-6 p-4 sm:p-6">
       <AddVendorModal isOpen={isAddVendorOpen} onClose={() => setIsAddVendorOpen(false)} onVendorAdded={handleSuccess} />
       <AddPurchaseModal isOpen={isAddPurchaseOpen || !!purchaseToEdit} onClose={() => { setIsAddPurchaseOpen(false); setPurchaseToEdit(null);}} onSuccess={handleSuccess} purchase={purchaseToEdit} vendors={summary} />
       <AddPaymentModal isOpen={isAddPaymentOpen || !!paymentToEdit} onClose={() => { setIsAddPaymentOpen(false); setPaymentToEdit(null);}} onSuccess={handleSuccess} payment={paymentToEdit} vendors={summary} />
@@ -253,16 +253,28 @@ export default function VendorsPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="text-white bg-gradient-to-r from-red-500 to-orange-600 shadow-xl rounded-2xl border-0">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Vendors</h1>
+          <p className="text-sm text-muted-foreground">Vendor balances, purchases, payments and ledgers.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={() => setIsAddVendorOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Vendor</Button>
+          <Button variant="outline" onClick={() => setIsAddPurchaseOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Purchase</Button>
+          <Button onClick={() => setIsAddPaymentOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Payment</Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="finexy-card-orange border-0">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Due Across All Vendors</CardTitle>
+                <CardTitle className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/80">Total Due Across All Vendors</CardTitle>
                 <Wallet className="h-5 w-5 text-white/80" />
             </CardHeader>
             <CardContent>
                 {loading ? <Skeleton className="h-10 w-48 bg-white/20" /> : (
                     <>
-                        <div className="text-3xl font-bold font-headline">{formatINR(totalDueAllVendors)}</div>
+                        <div className="text-3xl font-black tracking-tight text-white">{formatINR(totalDueAllVendors)}</div>
                         <p className="text-xs text-white/80">
                            {totalDueAllVendors > 0 ? "Outstanding Payable" : "All Vendors Settled"}
                         </p>
@@ -270,15 +282,15 @@ export default function VendorsPage() {
                 )}
             </CardContent>
         </Card>
-        <Card className="text-white bg-gradient-to-r from-emerald-500 to-green-600 shadow-xl rounded-2xl border-0">
+        <Card className="finexy-card-black border-0">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Inventory Purchase Value</CardTitle>
+                <CardTitle className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/80">Total Inventory Purchase Value</CardTitle>
                 <Archive className="h-5 w-5 text-white/80" />
             </CardHeader>
             <CardContent>
                 {loading ? <Skeleton className="h-10 w-48 bg-white/20" /> : (
                     <>
-                        <div className="text-3xl font-bold font-headline">{formatINR(totalInventoryValue)}</div>
+                        <div className="text-3xl font-black tracking-tight text-white">{formatINR(totalInventoryValue)}</div>
                         <p className="text-xs text-white/80">
                             {totalInventoryValue > 0 ? "Total Capital Invested in Stock" : "No purchases made yet"}
                         </p>
@@ -289,25 +301,13 @@ export default function VendorsPage() {
       </div>
 
 
-      <Card className="bg-background/80 backdrop-blur-sm">
-        <CardHeader>
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <CardTitle className="font-headline text-2xl">Vendors</CardTitle>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={() => setIsAddVendorOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Vendor</Button>
-              <Button variant="outline" onClick={() => setIsAddPurchaseOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Purchase</Button>
-              <Button onClick={() => setIsAddPaymentOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Payment</Button>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-      
+
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {Array.from({ length: 4 }).map((_, i) => (<Skeleton key={i} className="h-48 w-full" />))}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (<Skeleton key={i} className="h-48 w-full rounded-[1.5rem]" />))}
         </div>
       ) : summary.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {summary.map((item, index) => (
             <VendorFinancialCard 
               key={item.id} 
@@ -325,7 +325,7 @@ export default function VendorsPage() {
             <CardContent className="pt-6">
                 <div className="text-center py-12">
                     <FileText className="mx-auto h-12 w-12 text-muted-foreground" />
-                    <h3 className="mt-4 text-lg font-medium">No vendors found</h3>
+                    <h3 className="mt-4 text-base font-semibold text-foreground">No vendors found</h3>
                     <p className="mt-1 text-sm text-muted-foreground">Get started by adding your first vendor.</p>
                     <Button className="mt-6" onClick={() => setIsAddVendorOpen(true)}>
                         <PlusCircle className="mr-2 h-4 w-4" />

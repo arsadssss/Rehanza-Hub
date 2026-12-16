@@ -92,7 +92,7 @@ export function EditVariantModal({ isOpen, onClose, onVariantUpdated, variant }:
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px] bg-card text-foreground border-border rounded-[1.5rem] shadow-sm backdrop-blur-none">
         <DialogHeader>
           <DialogTitle>Edit Variant Stock</DialogTitle>
           <DialogDescription>

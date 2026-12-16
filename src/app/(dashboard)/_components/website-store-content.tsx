@@ -50,13 +50,13 @@ import type {
 // ---------------------------------------------------------------------------
 
 const STATUS_STYLES: Record<string, string> = {
-  processing: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
-  completed: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-  cancelled: 'border-red-500/30 bg-red-500/10 text-red-300',
-  refunded: 'border-orange-500/30 bg-orange-500/10 text-orange-300',
-  pending: 'border-slate-500/30 bg-slate-500/10 text-slate-300',
-  'on-hold': 'border-yellow-500/30 bg-yellow-500/10 text-yellow-300',
-  failed: 'border-red-500/30 bg-red-500/10 text-red-300',
+  processing: 'border-amber-500/30 bg-amber-500/10 text-amber-700',
+  completed: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700',
+  cancelled: 'border-red-500/30 bg-red-500/10 text-red-700',
+  refunded: 'border-orange-500/30 bg-orange-500/10 text-orange-700',
+  pending: 'border-border bg-muted text-muted-foreground',
+  'on-hold': 'border-amber-500/30 bg-amber-500/10 text-yellow-700',
+  failed: 'border-red-500/30 bg-red-500/10 text-red-700',
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -64,7 +64,7 @@ function StatusBadge({ status }: { status: string }) {
     <Badge
       variant="outline"
       className={cn(
-        'h-6 px-2 rounded-md font-bold text-[10px] uppercase tracking-wider',
+        'h-6 px-2.5 rounded-full font-bold text-[10px] uppercase tracking-wider',
         STATUS_STYLES[status] || STATUS_STYLES.pending
       )}
     >
@@ -102,12 +102,12 @@ function shippingAddress(order: RehanzaOrder): string {
 
 function ErrorPanel({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="glass-panel p-4 rounded-2xl border border-red-500/30 bg-red-500/10 text-red-200 flex items-center justify-between gap-3">
+    <div className="p-4 rounded-[1.5rem] border border-red-500/30 bg-red-500/10 text-red-700 flex items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <AlertCircle className="h-5 w-5 text-red-400 shrink-0" />
+        <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
         <p className="text-sm font-bold">{message}</p>
       </div>
-      <Button size="sm" variant="outline" onClick={onRetry} className="glass-button text-xs shrink-0">
+      <Button size="sm" variant="outline" onClick={onRetry} className="text-xs shrink-0">
         <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
         Retry
       </Button>
@@ -125,7 +125,7 @@ function PaginationControls({
   if (!pagination || pagination.total_pages <= 1) return null;
   return (
     <div className="flex items-center justify-between pt-3">
-      <p className="text-xs text-slate-300/70 font-bold">
+      <p className="text-xs text-muted-foreground font-bold">
         Page {pagination.page} of {pagination.total_pages} ({pagination.total} total)
       </p>
       <div className="flex gap-2">
@@ -134,7 +134,7 @@ function PaginationControls({
           variant="outline"
           disabled={pagination.page <= 1}
           onClick={() => onPage(pagination.page - 1)}
-          className="glass-button text-xs"
+          className="text-xs"
         >
           Previous
         </Button>
@@ -143,7 +143,7 @@ function PaginationControls({
           variant="outline"
           disabled={pagination.page >= pagination.total_pages}
           onClick={() => onPage(pagination.page + 1)}
-          className="glass-button text-xs"
+          className="text-xs"
         >
           Next
         </Button>
@@ -330,21 +330,21 @@ export function WebsiteStoreContent() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Globe className="h-5 w-5 text-indigo-400" />
-            <h1 className="text-2xl font-black tracking-tight text-white font-headline">Rehanza Store</h1>
+            <Globe className="h-5 w-5 text-primary" />
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Rehanza Store</h1>
             <Badge
               variant="outline"
-              className="glass-pill h-6 px-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 font-bold text-[10px] uppercase tracking-wider text-emerald-300"
+              className="h-6 px-2.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 font-bold text-[10px] uppercase tracking-wider text-emerald-700"
             >
               Live API
             </Badge>
           </div>
-          <p className="text-sm text-slate-300/80 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Live WordPress / WooCommerce data from rehanza.in — read-only.
           </p>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={refreshAll} className="glass-button text-xs">
+          <Button size="sm" variant="outline" onClick={refreshAll} className="text-xs">
             <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
             Refresh
           </Button>
@@ -352,7 +352,7 @@ export function WebsiteStoreContent() {
             href="https://rehanza.in"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center h-8 px-3 rounded-xl border border-white/10 bg-slate-900/35 text-xs font-bold text-slate-200 hover:text-white hover:bg-white/5 transition-all"
+            className="inline-flex items-center h-9 px-4 rounded-full border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-all"
           >
             Open rehanza.in
             <ArrowUpRight className="h-3.5 w-3.5 ml-1" />
@@ -365,41 +365,41 @@ export function WebsiteStoreContent() {
         <ErrorPanel message={summaryError} onRetry={fetchSummary} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="seller-card">
-            <CardContent className="p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-300/70">Orders today</p>
+          <Card className="finexy-card-black shadow-sm">
+            <CardContent className="p-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] finexy-sub">Orders today</p>
               {summaryLoading ? (
-                <Skeleton className="h-8 w-20 mt-2 bg-white/10" />
+                <Skeleton className="h-8 w-20 mt-2 bg-white/20" />
               ) : (
-                <p className="text-2xl font-black text-white mt-1">{summary?.orders_today ?? 0}</p>
+                <p className="text-2xl font-bold tracking-tight text-white mt-1">{summary?.orders_today ?? 0}</p>
               )}
-              <p className="text-xs text-slate-300/60 mt-1">{summary?.date || '—'}</p>
+              <p className="text-xs finexy-sub mt-1">{summary?.date || '—'}</p>
             </CardContent>
           </Card>
-          <Card className="seller-card">
-            <CardContent className="p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-300/70">Sales today</p>
+          <Card className="finexy-card-orange shadow-sm">
+            <CardContent className="p-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] finexy-sub">Sales today</p>
               {summaryLoading ? (
-                <Skeleton className="h-8 w-24 mt-2 bg-white/10" />
+                <Skeleton className="h-8 w-24 mt-2 bg-white/20" />
               ) : (
-                <p className="text-2xl font-black text-white mt-1">{formatINR(summary?.sales_today ?? 0)}</p>
+                <p className="text-2xl font-bold tracking-tight text-white mt-1">{formatINR(summary?.sales_today ?? 0)}</p>
               )}
-              <p className="text-xs text-slate-300/60 mt-1">{summary?.currency || 'INR'}</p>
+              <p className="text-xs finexy-sub mt-1">{summary?.currency || 'INR'}</p>
             </CardContent>
           </Card>
-          <Card className="seller-card sm:col-span-2">
-            <CardContent className="p-4">
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-300/70">Orders by status (today)</p>
+          <Card className="sm:col-span-2">
+            <CardContent className="p-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Orders by status (today)</p>
               {summaryLoading ? (
-                <Skeleton className="h-8 w-40 mt-2 bg-white/10" />
+                <Skeleton className="h-8 w-40 mt-2 bg-muted/50" />
               ) : Object.keys(statusCounts).length === 0 ? (
-                <p className="text-sm text-slate-300/70 mt-2">No orders today yet.</p>
+                <p className="text-sm text-muted-foreground mt-2">No orders today yet.</p>
               ) : (
                 <div className="flex flex-wrap gap-2 mt-2">
                   {Object.entries(statusCounts).map(([status, count]) => (
                     <span key={status} className="inline-flex items-center gap-1.5">
                       <StatusBadge status={status} />
-                      <span className="text-sm font-black text-white">{count}</span>
+                      <span className="text-sm font-bold text-foreground">{count}</span>
                     </span>
                   ))}
                 </div>
@@ -409,23 +409,23 @@ export function WebsiteStoreContent() {
         </div>
       )}
 
-      <p className="text-xs text-slate-300/60 -mt-2">
+      <p className="text-xs text-muted-foreground -mt-2">
         Search Console impressions/clicks and profit, returns &amp; RTO are not provided by the
         REHANZA API yet — those fields are unavailable, not estimated.
       </p>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)} className="space-y-4">
-        <TabsList className="seller-card !rounded-full p-1 h-auto flex-wrap">
-          <TabsTrigger value="orders" className="rounded-full px-3 py-2 font-bold text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-[0_8px_20px_rgba(99,102,241,0.45)]">
+        <TabsList className="h-auto flex-wrap">
+          <TabsTrigger value="orders" className="px-4 py-2 font-semibold text-xs">
             <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
             Orders
           </TabsTrigger>
-          <TabsTrigger value="products" className="rounded-full px-3 py-2 font-bold text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-[0_8px_20px_rgba(99,102,241,0.45)]">
+          <TabsTrigger value="products" className="px-4 py-2 font-semibold text-xs">
             <Package className="h-3.5 w-3.5 mr-1.5" />
             Products
           </TabsTrigger>
-          <TabsTrigger value="customers" className="rounded-full px-3 py-2 font-bold text-xs data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-[0_8px_20px_rgba(99,102,241,0.45)]">
+          <TabsTrigger value="customers" className="px-4 py-2 font-semibold text-xs">
             <Users className="h-3.5 w-3.5 mr-1.5" />
             Customers
           </TabsTrigger>
@@ -434,7 +434,7 @@ export function WebsiteStoreContent() {
         {/* Orders */}
         <TabsContent value="orders" className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <label htmlFor="website-order-status" className="text-xs font-bold text-slate-300/80">
+            <label htmlFor="website-order-status" className="text-xs font-bold text-muted-foreground">
               Status
             </label>
             <select
@@ -444,7 +444,7 @@ export function WebsiteStoreContent() {
                 setOrdersStatus(e.target.value);
                 setOrdersPage(1);
               }}
-              className="seller-input h-9 rounded-xl px-3 text-xs font-bold"
+              className="border border-input bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 h-10 rounded-full px-4 text-xs font-semibold"
             >
               <option value="">All statuses</option>
               <option value="processing">Processing</option>
@@ -461,22 +461,22 @@ export function WebsiteStoreContent() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by Order ID, customer, or product..."
-                className="seller-input w-full h-9 rounded-full pl-9 pr-8 text-xs font-medium"
+                className="border border-input bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 w-full h-10 rounded-full pl-9 pr-8 text-xs font-medium"
               />
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-sm leading-none"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary text-sm leading-none"
                 >
                   ×
                 </button>
               )}
             </div>
             {searchQuery.trim() && !ordersLoading && !ordersError && (
-              <span className="text-xs font-bold text-slate-400">
+              <span className="text-xs font-bold text-muted-foreground">
                 Showing {filteredOrders.length} of {orders.length} orders
               </span>
             )}
@@ -487,45 +487,45 @@ export function WebsiteStoreContent() {
           ) : ordersLoading ? (
             <div className="space-y-2">
               {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-12 w-full rounded-xl bg-white/10" />
+                <Skeleton key={i} className="h-12 w-full rounded-[1.5rem] bg-muted/50" />
               ))}
             </div>
           ) : filteredOrders.length === 0 ? (
-            <Card className="seller-card">
-              <CardContent className="p-6 text-center text-sm font-bold text-slate-300/80">
+            <Card>
+              <CardContent className="p-6 text-center text-sm font-medium text-muted-foreground">
                 {searchQuery.trim() ? 'No orders match your search.' : 'No orders found.'}
               </CardContent>
             </Card>
           ) : (
-            <Card className="seller-card overflow-hidden">
+            <Card className="overflow-hidden">
               <div className="overflow-x-auto">
               <Table className="min-w-[720px]">
                 <TableHeader>
-                  <TableRow className="border-white/10 hover:bg-transparent">
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">Order</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">Date</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">Customer</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">Status</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider text-right">Total</TableHead>
+                  <TableRow className="border-border hover:bg-transparent">
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">Order</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">Date</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">Customer</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">Status</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider text-right">Total</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredOrders.map((order) => (
                     <TableRow
                       key={order.id}
-                      className="border-white/10 hover:bg-white/5 cursor-pointer"
+                      className="border-border hover:bg-muted/50 cursor-pointer"
                       onClick={() => fetchOrderDetail(order.id)}
                     >
-                      <TableCell className="font-black text-white">#{order.number}</TableCell>
-                      <TableCell className="text-slate-200">{formatShortDate(order.date_created)}</TableCell>
-                      <TableCell className="text-slate-200">
+                      <TableCell className="font-black text-foreground">#{order.number}</TableCell>
+                      <TableCell className="text-foreground">{formatShortDate(order.date_created)}</TableCell>
+                      <TableCell className="text-foreground">
                         {fullName(order.customer.first_name, order.customer.last_name)}
-                        <span className="block text-xs text-slate-300/60">{order.customer.email || '—'}</span>
+                        <span className="block text-xs text-muted-foreground">{order.customer.email || '—'}</span>
                       </TableCell>
                       <TableCell>
                         <StatusBadge status={order.status} />
                       </TableCell>
-                      <TableCell className="text-right font-black text-white">{formatINR(order.total)}</TableCell>
+                      <TableCell className="text-right font-black text-foreground">{formatINR(order.total)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -545,32 +545,32 @@ export function WebsiteStoreContent() {
           ) : productsLoading ? (
             <div className="space-y-2">
               {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-12 w-full rounded-xl bg-white/10" />
+                <Skeleton key={i} className="h-12 w-full rounded-[1.5rem] bg-muted/50" />
               ))}
             </div>
           ) : products.length === 0 ? (
-            <Card className="seller-card">
-              <CardContent className="p-6 text-center text-sm font-bold text-slate-300/80">
+            <Card>
+              <CardContent className="p-6 text-center text-sm font-medium text-muted-foreground">
                 No products found.
               </CardContent>
             </Card>
           ) : (
-            <Card className="seller-card overflow-hidden">
+            <Card className="overflow-hidden">
               <div className="overflow-x-auto">
               <Table className="min-w-[720px]">
                 <TableHeader>
-                  <TableRow className="border-white/10 hover:bg-transparent">
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">Product</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">SKU</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">Type</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider text-right">Price</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider text-right">Stock</TableHead>
+                  <TableRow className="border-border hover:bg-transparent">
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">Product</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">SKU</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">Type</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider text-right">Price</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider text-right">Stock</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {products.map((product) => (
-                    <TableRow key={product.id} className="border-white/10 hover:bg-white/5">
-                      <TableCell className="text-slate-200">
+                    <TableRow key={product.id} className="border-border hover:bg-muted/50">
+                      <TableCell className="text-foreground">
                         <span className="flex items-center gap-3">
                           {product.image ? (
                             <Image
@@ -581,37 +581,37 @@ export function WebsiteStoreContent() {
                               className="h-10 w-10 rounded-lg object-cover shrink-0"
                             />
                           ) : (
-                            <span className="h-10 w-10 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                              <Package className="h-4 w-4 text-slate-300" />
+                            <span className="h-10 w-10 rounded-lg bg-muted/50 flex items-center justify-center shrink-0">
+                              <Package className="h-4 w-4 text-muted-foreground" />
                             </span>
                           )}
                           <span>
-                            <span className="block font-bold text-white">{product.name}</span>
+                            <span className="block font-bold text-foreground">{product.name}</span>
                             <Link
                               href={product.permalink}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-xs text-indigo-300 hover:text-white"
+                              className="text-xs text-primary hover:underline"
                             >
                               View on rehanza.in
                             </Link>
                           </span>
                         </span>
                       </TableCell>
-                      <TableCell className="text-slate-200">{product.sku || '—'}</TableCell>
-                      <TableCell className="text-slate-200">{product.type}</TableCell>
-                      <TableCell className="text-right font-black text-white">
+                      <TableCell className="text-foreground">{product.sku || '—'}</TableCell>
+                      <TableCell className="text-foreground">{product.type}</TableCell>
+                      <TableCell className="text-right font-black text-foreground">
                         {formatINR(product.price)}
                         {product.sale_price > 0 && product.regular_price > product.sale_price && (
-                          <span className="block text-xs font-bold text-slate-300/60 line-through">
+                          <span className="block text-xs font-bold text-muted-foreground line-through">
                             {formatINR(product.regular_price)}
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right text-slate-200">
+                      <TableCell className="text-right text-foreground">
                         {product.stock_status}
                         {product.stock_quantity !== null && (
-                          <span className="block text-xs text-slate-300/60">{product.stock_quantity} units</span>
+                          <span className="block text-xs text-muted-foreground">{product.stock_quantity} units</span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -633,41 +633,41 @@ export function WebsiteStoreContent() {
           ) : customersLoading ? (
             <div className="space-y-2">
               {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-12 w-full rounded-xl bg-white/10" />
+                <Skeleton key={i} className="h-12 w-full rounded-[1.5rem] bg-muted/50" />
               ))}
             </div>
           ) : customers.length === 0 ? (
-            <Card className="seller-card">
-              <CardContent className="p-6 text-center text-sm font-bold text-slate-300/80">
+            <Card>
+              <CardContent className="p-6 text-center text-sm font-medium text-muted-foreground">
                 No customers found.
               </CardContent>
             </Card>
           ) : (
-            <Card className="seller-card overflow-hidden">
+            <Card className="overflow-hidden">
               <div className="overflow-x-auto">
               <Table className="min-w-[720px]">
                 <TableHeader>
-                  <TableRow className="border-white/10 hover:bg-transparent">
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">Customer</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">Email</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">Phone</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">City</TableHead>
-                    <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">Registered</TableHead>
+                  <TableRow className="border-border hover:bg-transparent">
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">Customer</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">Email</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">Phone</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">City</TableHead>
+                    <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">Registered</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {customers.map((customer) => (
-                    <TableRow key={customer.id} className="border-white/10 hover:bg-white/5">
-                      <TableCell className="font-bold text-white">
+                    <TableRow key={customer.id} className="border-border hover:bg-muted/50">
+                      <TableCell className="font-bold text-foreground">
                         {fullName(customer.first_name, customer.last_name)}
                       </TableCell>
-                      <TableCell className="text-slate-200">{customer.email}</TableCell>
-                      <TableCell className="text-slate-200">{customer.phone || '—'}</TableCell>
-                      <TableCell className="text-slate-200">
+                      <TableCell className="text-foreground">{customer.email}</TableCell>
+                      <TableCell className="text-foreground">{customer.phone || '—'}</TableCell>
+                      <TableCell className="text-foreground">
                         {customer.city || '—'}
                         {customer.state ? `, ${customer.state}` : ''}
                       </TableCell>
-                      <TableCell className="text-slate-200">{formatShortDate(customer.registered)}</TableCell>
+                      <TableCell className="text-foreground">{formatShortDate(customer.registered)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -692,19 +692,19 @@ export function WebsiteStoreContent() {
           }
         }}
       >
-        <DialogContent className="glass-panel bg-slate-950/95 border border-white/10 text-white max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="bg-card border border-border text-foreground max-w-2xl max-h-[85vh] overflow-y-auto rounded-[1.5rem] shadow-sm backdrop-blur-none">
           <DialogHeader>
-            <DialogTitle className="font-headline font-black">
+            <DialogTitle className="text-xl font-bold tracking-tight">
               Order {detailOrder ? `#${detailOrder.number}` : detailOrderId ? `#${detailOrderId}` : ''}
             </DialogTitle>
-            <DialogDescription className="text-slate-300/70">
+            <DialogDescription className="text-muted-foreground">
               Live order from rehanza.in — read-only.
             </DialogDescription>
           </DialogHeader>
           {detailLoading ? (
             <div className="space-y-2 py-2">
               {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-10 w-full rounded-xl bg-white/10" />
+                <Skeleton key={i} className="h-10 w-full rounded-[1.5rem] bg-muted/50" />
               ))}
             </div>
           ) : detailError ? (
@@ -713,62 +713,62 @@ export function WebsiteStoreContent() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-3">
                 <StatusBadge status={detailOrder.status} />
-                <span className="text-sm text-slate-200">{formatDate(detailOrder.date_created)}</span>
-                <span className="text-sm text-slate-200">{detailOrder.payment_method_title}</span>
-                <span className="text-lg font-black text-white ml-auto">{formatINR(detailOrder.total)}</span>
+                <span className="text-sm text-foreground">{formatDate(detailOrder.date_created)}</span>
+                <span className="text-sm text-foreground">{detailOrder.payment_method_title}</span>
+                <span className="text-lg font-black text-foreground ml-auto">{formatINR(detailOrder.total)}</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-300/70">Billing contact</p>
-                  <p className="font-bold text-white mt-1">
+                <div className="rounded-[1.5rem] border border-border bg-muted/50 p-4">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Billing contact</p>
+                  <p className="font-bold text-foreground mt-1">
                     {fullName(detailOrder.customer.first_name, detailOrder.customer.last_name)}
                   </p>
-                  <p className="text-sm text-slate-200">{detailOrder.customer.email || '—'}</p>
-                  <p className="text-sm text-slate-200">{detailOrder.customer.phone || '—'}</p>
-                  <p className="text-xs text-slate-300/60 mt-2">
+                  <p className="text-sm text-foreground">{detailOrder.customer.email || '—'}</p>
+                  <p className="text-sm text-foreground">{detailOrder.customer.phone || '—'}</p>
+                  <p className="text-xs text-muted-foreground mt-2">
                     Billing address is not provided by the REHANZA API.
                   </p>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-300/70">Shipping address</p>
-                  <p className="font-bold text-white mt-1">
+                <div className="rounded-[1.5rem] border border-border bg-muted/50 p-4">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Shipping address</p>
+                  <p className="font-bold text-foreground mt-1">
                     {fullName(detailOrder.shipping.first_name, detailOrder.shipping.last_name)}
                   </p>
-                  <p className="text-sm text-slate-200">{shippingAddress(detailOrder)}</p>
+                  <p className="text-sm text-foreground">{shippingAddress(detailOrder)}</p>
                 </div>
               </div>
 
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-300/70 mb-2">Items</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2">Items</p>
                 <Table>
                   <TableHeader>
-                    <TableRow className="border-white/10 hover:bg-transparent">
-                      <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">Item</TableHead>
-                      <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider">SKU</TableHead>
-                      <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider text-right">Qty</TableHead>
-                      <TableHead className="text-slate-300/80 font-black text-[10px] uppercase tracking-wider text-right">Total</TableHead>
+                    <TableRow className="border-border hover:bg-transparent">
+                      <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">Item</TableHead>
+                      <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider">SKU</TableHead>
+                      <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider text-right">Qty</TableHead>
+                      <TableHead className="text-muted-foreground font-black text-[10px] uppercase tracking-wider text-right">Total</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {detailOrder.items.map((item) => (
-                      <TableRow key={item.item_id} className="border-white/10 hover:bg-transparent">
-                        <TableCell className="text-slate-200">{item.name}</TableCell>
-                        <TableCell className="text-slate-200">{item.sku || '—'}</TableCell>
-                        <TableCell className="text-right text-slate-200">{item.quantity}</TableCell>
-                        <TableCell className="text-right font-bold text-white">{formatINR(item.total)}</TableCell>
+                      <TableRow key={item.item_id} className="border-border hover:bg-transparent">
+                        <TableCell className="text-foreground">{item.name}</TableCell>
+                        <TableCell className="text-foreground">{item.sku || '—'}</TableCell>
+                        <TableCell className="text-right text-foreground">{item.quantity}</TableCell>
+                        <TableCell className="text-right font-bold text-foreground">{formatINR(item.total)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-1 text-sm">
-                <p className="flex justify-between"><span className="text-slate-300/70">Subtotal</span><span className="font-bold text-white">{formatINR(detailOrder.subtotal)}</span></p>
-                <p className="flex justify-between"><span className="text-slate-300/70">Shipping</span><span className="font-bold text-white">{formatINR(detailOrder.shipping_total)}</span></p>
-                <p className="flex justify-between"><span className="text-slate-300/70">Tax</span><span className="font-bold text-white">{formatINR(detailOrder.tax_total)}</span></p>
-                <p className="flex justify-between"><span className="text-slate-300/70">Discount</span><span className="font-bold text-white">{formatINR(detailOrder.discount_total)}</span></p>
-                <p className="flex justify-between border-t border-white/10 pt-2"><span className="text-slate-300/70">Total</span><span className="font-black text-white">{formatINR(detailOrder.total)}</span></p>
+              <div className="rounded-[1.5rem] border border-border bg-muted/50 p-4 space-y-1 text-sm">
+                <p className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="font-bold text-foreground">{formatINR(detailOrder.subtotal)}</span></p>
+                <p className="flex justify-between"><span className="text-muted-foreground">Shipping</span><span className="font-bold text-foreground">{formatINR(detailOrder.shipping_total)}</span></p>
+                <p className="flex justify-between"><span className="text-muted-foreground">Tax</span><span className="font-bold text-foreground">{formatINR(detailOrder.tax_total)}</span></p>
+                <p className="flex justify-between"><span className="text-muted-foreground">Discount</span><span className="font-bold text-foreground">{formatINR(detailOrder.discount_total)}</span></p>
+                <p className="flex justify-between border-t border-border pt-2"><span className="text-muted-foreground">Total</span><span className="font-black text-foreground">{formatINR(detailOrder.total)}</span></p>
               </div>
             </div>
           ) : null}

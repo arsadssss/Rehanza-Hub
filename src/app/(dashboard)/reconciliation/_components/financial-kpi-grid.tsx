@@ -28,14 +28,14 @@ export function FinancialKpiGrid({ summary, loading }: FinancialKpiGridProps) {
         {[1, 2, 3, 4, 5, 6].map((i) => (
           <div
             key={i}
-            className="glass-panel bg-slate-950/60 border border-white/15 p-5 rounded-2xl space-y-3"
+            className="bg-card border border-border p-5 rounded-[1.5rem] space-y-3"
           >
             <div className="flex justify-between items-center">
-              <Skeleton className="h-4 w-20 bg-white/10" />
-              <Skeleton className="h-8 w-8 rounded-xl bg-white/10" />
+              <Skeleton className="h-4 w-20 bg-muted/50" />
+              <Skeleton className="h-8 w-8 rounded-xl bg-muted/50" />
             </div>
-            <Skeleton className="h-8 w-28 bg-white/10" />
-            <Skeleton className="h-3 w-20 bg-white/5" />
+            <Skeleton className="h-8 w-28 bg-muted/50" />
+            <Skeleton className="h-3 w-20 bg-muted/50" />
           </div>
         ))}
       </div>
@@ -54,40 +54,40 @@ export function FinancialKpiGrid({ summary, loading }: FinancialKpiGridProps) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
       {/* 1. Total Sales (Invoice) */}
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl hover:border-white/30 transition-all shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+      <Card className="finexy-card-black transition-all">
         <CardContent className="p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <span className="text-[11px] font-black uppercase tracking-[0.14em] finexy-sub">
               Total Sales
             </span>
-            <div className="h-8 w-8 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
+            <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
               <ShoppingCart className="h-4 w-4" />
             </div>
           </div>
           <div className="text-xl sm:text-2xl lg:text-2xl xl:text-[26px] font-black font-headline tracking-tight text-white truncate">
             {formatINRWithDecimals(totalSalesInvoice)}
           </div>
-          <p className="text-xs text-slate-400 font-medium">
+          <p className="text-xs finexy-sub font-medium">
             Supplier Discounted Price
           </p>
         </CardContent>
       </Card>
 
       {/* 2. Settlement Amount */}
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl hover:border-white/30 transition-all shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+      <Card className="finexy-card-orange transition-all">
         <CardContent className="p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <span className="text-[11px] font-black uppercase tracking-[0.14em] finexy-sub">
               Settlement
             </span>
-            <div className="h-8 w-8 rounded-xl bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-blue-300">
+            <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
               <Wallet className="h-4 w-4" />
             </div>
           </div>
           <div className="text-xl sm:text-2xl lg:text-2xl xl:text-[26px] font-black font-headline tracking-tight text-white truncate">
             {formatINRWithDecimals(settlementAmount)}
           </div>
-          <p className="text-xs text-slate-400 font-medium">
+          <p className="text-xs finexy-sub font-medium">
             Bank Settlement Amount
           </p>
         </CardContent>
@@ -96,24 +96,24 @@ export function FinancialKpiGrid({ summary, loading }: FinancialKpiGridProps) {
       {/* 3. Net Profit / Payout */}
       <Card
         className={cn(
-          'glass-panel rounded-2xl transition-all shadow-[0_8px_30px_rgba(0,0,0,0.25)] border',
+          'rounded-[1.5rem] transition-all shadow-sm border',
           isNetProfitPositive
-            ? 'border-emerald-500/40 bg-emerald-950/25 hover:border-emerald-500/60'
-            : 'border-rose-500/40 bg-rose-950/25 hover:border-rose-500/60'
+            ? 'border-emerald-500/40 bg-emerald-500/10 hover:border-emerald-500/60'
+            : 'border-rose-500/40 bg-rose-500/10 hover:border-rose-500/60'
         )}
       >
         <CardContent className="p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <span className="text-[11px] font-black uppercase tracking-[0.14em] text-muted-foreground">
               Net Profit
             </span>
             <Badge
               variant="outline"
               className={cn(
-                'font-black text-[11px] tracking-widest px-2 py-0.5 rounded-lg uppercase',
+                'font-black text-[11px] tracking-widest px-2 py-0.5 rounded-full uppercase',
                 isNetProfitPositive
-                  ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300'
-                  : 'border-rose-400/40 bg-rose-500/20 text-rose-300'
+                  ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-600'
+                  : 'border-rose-400/40 bg-rose-500/20 text-rose-600'
               )}
             >
               {isNetProfitPositive ? (
@@ -130,75 +130,75 @@ export function FinancialKpiGrid({ summary, loading }: FinancialKpiGridProps) {
           <div
             className={cn(
               'text-xl sm:text-2xl lg:text-2xl xl:text-[26px] font-black font-headline tracking-tight truncate',
-              isNetProfitPositive ? 'text-emerald-400' : 'text-rose-400'
+              isNetProfitPositive ? 'text-emerald-600' : 'text-rose-600'
             )}
           >
             {formatINRWithDecimals(finalPayoutNetProfit)}
           </div>
-          <p className="text-xs text-slate-400 font-medium">
+          <p className="text-xs text-muted-foreground font-medium">
             Final Realized Payout
           </p>
         </CardContent>
       </Card>
 
       {/* 4. Total Orders */}
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl hover:border-white/30 transition-all shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+      <Card className="bg-card border-border rounded-[1.5rem] hover:border-foreground/20 transition-all shadow-sm">
         <CardContent className="p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <span className="text-[11px] font-black uppercase tracking-[0.14em] text-muted-foreground">
               Total Orders
             </span>
-            <div className="h-8 w-8 rounded-xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-300">
+            <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
               <PackageCheck className="h-4 w-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl lg:text-2xl xl:text-[26px] font-black font-headline tracking-tight text-white">
+          <div className="text-xl sm:text-2xl lg:text-2xl xl:text-[26px] font-black font-headline tracking-tight text-foreground">
             {orders.totalOrders.toLocaleString('en-IN')}
           </div>
-          <p className="text-xs text-slate-400 font-medium">
+          <p className="text-xs text-muted-foreground font-medium">
             Quantity-weighted orders
           </p>
         </CardContent>
       </Card>
 
       {/* 5. Delivered Orders */}
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl hover:border-white/30 transition-all shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+      <Card className="bg-card border-border rounded-[1.5rem] hover:border-foreground/20 transition-all shadow-sm">
         <CardContent className="p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <span className="text-[11px] font-black uppercase tracking-[0.14em] text-muted-foreground">
               Delivered
             </span>
             <Badge
               variant="outline"
-              className="text-xs font-bold border-emerald-400/30 text-emerald-300 bg-emerald-500/15 px-2 py-0.5"
+              className="text-xs font-bold border-emerald-400/30 text-emerald-600 bg-emerald-500/10 px-2 py-0.5"
             >
               {orders.deliveredRate}%
             </Badge>
           </div>
-          <div className="text-xl sm:text-2xl lg:text-2xl xl:text-[26px] font-black font-headline tracking-tight text-emerald-400">
+          <div className="text-xl sm:text-2xl lg:text-2xl xl:text-[26px] font-black font-headline tracking-tight text-emerald-600">
             {orders.deliveredOrders.toLocaleString('en-IN')}
           </div>
-          <p className="text-xs text-slate-400 font-medium">
+          <p className="text-xs text-muted-foreground font-medium">
             Fulfilled successfully
           </p>
         </CardContent>
       </Card>
 
       {/* 6. Net Orders */}
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl hover:border-white/30 transition-all shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+      <Card className="bg-card border-border rounded-[1.5rem] hover:border-foreground/20 transition-all shadow-sm">
         <CardContent className="p-5 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <span className="text-[11px] font-black uppercase tracking-[0.14em] text-muted-foreground">
               Net Orders
             </span>
-            <div className="h-8 w-8 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
+            <div className="h-8 w-8 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-600">
               <CheckCircle2 className="h-4 w-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl lg:text-2xl xl:text-[26px] font-black font-headline tracking-tight text-white">
+          <div className="text-xl sm:text-2xl lg:text-2xl xl:text-[26px] font-black font-headline tracking-tight text-foreground">
             {orders.netOrders.toLocaleString('en-IN')}
           </div>
-          <p className="text-xs text-slate-400 font-medium">
+          <p className="text-xs text-muted-foreground font-medium">
             Delivered + Exchange + Return
           </p>
         </CardContent>

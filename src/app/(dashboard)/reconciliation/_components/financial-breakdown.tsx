@@ -44,11 +44,11 @@ export function FinancialBreakdown({
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            className="glass-panel bg-slate-950/60 border border-white/15 p-5 rounded-2xl space-y-3"
+            className="bg-card border border-border p-5 rounded-[1.5rem] space-y-3"
           >
-            <Skeleton className="h-5 w-28 bg-white/10" />
-            <Skeleton className="h-8 w-20 bg-white/5" />
-            <Skeleton className="h-4 w-full bg-white/5" />
+            <Skeleton className="h-5 w-28 bg-muted/50" />
+            <Skeleton className="h-8 w-20 bg-muted/50" />
+            <Skeleton className="h-4 w-full bg-muted/50" />
           </div>
         ))}
       </div>
@@ -181,10 +181,10 @@ export function FinancialBreakdown({
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-base md:text-lg font-black tracking-tight text-white">
+        <h3 className="text-base font-semibold tracking-tight text-foreground">
           Financial Cost & Fee Breakdown
         </h3>
-        <p className="text-xs text-slate-300 mt-0.5 font-medium">
+        <p className="text-sm text-muted-foreground mt-0.5">
           Detailed itemization of direct costs, logistics, marketplace fees, and tax withholdings
         </p>
       </div>
@@ -193,10 +193,10 @@ export function FinancialBreakdown({
         {costCategories.map((cat) => (
           <Card
             key={cat.group}
-            className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl overflow-hidden flex flex-col justify-between shadow-[0_8px_30px_rgba(0,0,0,0.25)]"
+            className="bg-card border-border rounded-[1.5rem] overflow-hidden flex flex-col justify-between shadow-sm"
           >
-            <CardHeader className="pb-3 border-b border-white/15">
-              <CardTitle className="text-xs font-black uppercase tracking-wider text-indigo-300">
+            <CardHeader className="pb-3 border-b border-border">
+              <CardTitle className="text-xs font-black uppercase tracking-wider text-primary">
                 {cat.group}
               </CardTitle>
             </CardHeader>
@@ -210,14 +210,14 @@ export function FinancialBreakdown({
                     className={cn(
                       'p-3 rounded-xl transition-all border',
                       item.highlight
-                        ? 'bg-indigo-950/40 border-indigo-500/30'
-                        : 'bg-slate-900/50 border-white/10 hover:border-white/20'
+                        ? 'bg-primary/10 border-primary/30'
+                        : 'bg-card border-border hover:border-foreground/20'
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 truncate">
-                        <Icon className="h-4 w-4 text-indigo-300 flex-shrink-0" />
-                        <span className="text-xs sm:text-sm font-bold text-white truncate">
+                        <Icon className="h-4 w-4 text-primary flex-shrink-0" />
+                        <span className="text-xs sm:text-sm font-bold text-foreground truncate">
                           {item.name}
                         </span>
                       </div>
@@ -225,16 +225,16 @@ export function FinancialBreakdown({
                         className={cn(
                           'text-xs sm:text-sm font-black',
                           isNegative
-                            ? 'text-rose-400'
+                            ? 'text-rose-600'
                             : item.value > 0
-                            ? 'text-emerald-400'
-                            : 'text-slate-300'
+                            ? 'text-emerald-600'
+                            : 'text-foreground'
                         )}
                       >
                         {formatINRWithDecimals(item.value)}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-300 font-medium mt-1 truncate">
+                    <p className="text-[11px] text-foreground font-medium mt-1 truncate">
                       {item.desc}
                     </p>
                   </div>
@@ -246,24 +246,24 @@ export function FinancialBreakdown({
       </div>
 
       {/* Tax & GST Info Banner */}
-      <div className="p-4 rounded-2xl glass-panel bg-slate-950/60 border border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+      <div className="p-4 rounded-[1.5rem] bg-card border border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-300 flex-shrink-0">
+          <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
             <Percent className="h-4 w-4" />
           </div>
           <div>
-            <p className="font-bold text-white text-xs sm:text-sm">
+            <p className="font-bold text-foreground text-xs sm:text-sm">
               Configured GST Rate: {(gstRate * 100).toFixed(0)}%
             </p>
-            <p className="text-xs text-slate-300 font-medium">
-              Total Sales GST Input Calculation: <strong className="text-white font-bold">{formatINRWithDecimals(gstInputAmount)}</strong>
+            <p className="text-xs text-foreground font-medium">
+              Total Sales GST Input Calculation: <strong className="text-foreground font-bold">{formatINRWithDecimals(gstInputAmount)}</strong>
             </p>
           </div>
         </div>
         <div className="text-right w-full sm:w-auto">
           <Badge
             variant="outline"
-            className="glass-pill border-white/15 bg-white/5 text-slate-300 text-[11px] font-bold px-3 py-1"
+            className="border-border bg-muted/50 text-foreground text-[11px] font-bold px-3 py-1"
           >
             Statutory Input Credit
           </Badge>

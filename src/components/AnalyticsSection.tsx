@@ -201,7 +201,7 @@ export function AnalyticsSection({
                             <ResponsiveContainer>
                                 <PieChart>
                                     <Tooltip content={<ChartTooltipContent nameKey="name" formatter={(value) => `${value} orders`} />} />
-                                    <Pie 
+                                    <Pie isAnimationActive animationDuration={1100} animationEasing="ease-out" 
                                         data={mappedPlatformBreakdown} 
                                         dataKey="value" 
                                         nameKey="name" 

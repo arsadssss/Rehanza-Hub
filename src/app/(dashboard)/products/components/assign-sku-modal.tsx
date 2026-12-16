@@ -99,7 +99,7 @@ export function AssignSkuModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[500px] bg-card/95 backdrop-blur-xl border-border/60 shadow-2xl">
+      <DialogContent className="sm:max-w-[500px] bg-card border-border text-foreground rounded-[1.5rem] shadow-sm backdrop-blur-none">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20">
@@ -117,11 +117,11 @@ export function AssignSkuModal({
         </DialogHeader>
 
         {/* Selected SKU Metadata Card */}
-        <div className="p-3.5 rounded-xl bg-muted/40 border border-border/50 space-y-2.5 text-xs">
+        <div className="p-4 rounded-[1.5rem] bg-muted/50 border border-border space-y-2.5 text-xs">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="font-semibold text-muted-foreground uppercase text-[10px] tracking-wider">Platform SKU:</span>
-              <Badge variant="outline" className="font-mono font-bold text-xs bg-background/60">
+              <Badge variant="outline" className="font-mono font-bold text-xs bg-card">
                 {sku.sku}
               </Badge>
             </div>
@@ -136,7 +136,7 @@ export function AssignSkuModal({
             </p>
           )}
 
-          <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/40 text-[11px]">
+          <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border text-[11px]">
             <div>
               <span className="text-muted-foreground block text-[10px]">Purchase Cost:</span>
               <span className="font-semibold font-mono">{formatINR(sku.purchaseCost)}</span>
@@ -151,7 +151,7 @@ export function AssignSkuModal({
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-1 border-t border-border/40">
+          <div className="flex items-center justify-between pt-1 border-t border-border">
             <span className="text-muted-foreground text-[10px]">Current Parent:</span>
             {currentMainProduct ? (
               <span className="font-semibold text-primary">
@@ -186,15 +186,15 @@ export function AssignSkuModal({
           </div>
 
           <Select value={selectedMainId} onValueChange={setSelectedMainId}>
-            <SelectTrigger id="mainProductSelect" className="bg-background/50 border-input/60">
+            <SelectTrigger id="mainProductSelect" className="bg-card border-input rounded-full text-foreground border-border backdrop-blur-none">
               <SelectValue placeholder="Select parent product..." />
             </SelectTrigger>
-            <SelectContent className="max-h-[250px]">
-              <SelectItem value="none" className="text-amber-600 dark:text-amber-400 font-medium">
+            <SelectContent className="max-h-[250px] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+              <SelectItem value="none" className="text-amber-600 dark:text-amber-400 font-medium focus:bg-muted focus:text-foreground">
                 -- Unassigned (Leave standalone) --
               </SelectItem>
               {mainProducts.map((mp) => (
-                <SelectItem key={mp.id} value={mp.id}>
+                <SelectItem key={mp.id} value={mp.id} className="text-foreground focus:bg-muted focus:text-foreground">
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{mp.name}</span>
                     <span className="text-muted-foreground text-xs font-mono">[{mp.mainSku}]</span>
@@ -221,7 +221,7 @@ export function AssignSkuModal({
             variant="outline"
             onClick={onClose}
             disabled={loading}
-            className="border-border/60"
+            className="border-border"
           >
             Cancel
           </Button>
@@ -242,7 +242,7 @@ export function AssignSkuModal({
               type="button"
               disabled={loading || selectedMainId === (sku.mainProductId || 'none')}
               onClick={handleAssign}
-              className="gap-2 bg-gradient-to-r from-primary to-primary/90 text-primary-foreground font-medium shadow-md shadow-primary/20"
+              className="gap-2 font-medium"
             >
               {loading ? (
                 <>

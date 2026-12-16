@@ -59,11 +59,20 @@ export const authOptions: NextAuthOptions = {
   ],
 
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.role = user.role;
         token.name = user.name;
+      }
+      // Profile edit: reflect saved name/email in the session immediately.
+      if (trigger === "update" && session) {
+        if (typeof session.name === "string" && session.name.trim()) {
+          token.name = session.name.trim();
+        }
+        if (typeof session.email === "string" && session.email.trim()) {
+          token.email = session.email.trim();
+        }
       }
       return token;
     },

@@ -21,8 +21,8 @@ interface QuickActionsProps {
 
 const linkActions = [
   { href: '/website', icon: ShoppingCart, label: 'View Orders' },
-  { href: '/reconciliation', icon: RotateCcw, label: 'Manage Returns' },
-  { href: '/payments', icon: Wallet, label: 'View Payments' },
+  { href: '/finance?tab=reconciliation', icon: RotateCcw, label: 'Manage Returns' },
+  { href: '/finance?tab=payouts', icon: Wallet, label: 'View Payments' },
   { href: '/products', icon: PackagePlus, label: 'Add Product' },
 ];
 
@@ -36,10 +36,10 @@ export function QuickActions({ onSync, syncing = false }: QuickActionsProps) {
     <Card className="seller-card relative overflow-hidden">
       <CardContent className="p-5">
         <div className="flex items-center gap-3 mb-4">
-          <div className="seller-icon-chip h-9 w-9 bg-gradient-to-br from-amber-500 to-orange-600">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Zap className="h-4 w-4" />
           </div>
-          <h3 className="font-headline text-lg font-black tracking-tight text-white">
+          <h3 className="font-headline text-lg font-black tracking-tight text-foreground">
             Quick Actions
           </h3>
         </div>
@@ -49,11 +49,11 @@ export function QuickActions({ onSync, syncing = false }: QuickActionsProps) {
             <Link
               key={action.href + action.label}
               href={action.href}
-              className="flex items-center gap-3 px-3.5 py-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] hover:bg-white/[0.06] hover:border-indigo-400/30 text-slate-200 hover:text-white transition-all group"
+              className="group flex items-center gap-3 rounded-2xl border border-border bg-muted/40 px-3.5 py-3 text-foreground transition-all hover:border-primary/40 hover:bg-primary/5"
             >
-              <action.icon className="h-4 w-4 text-indigo-400 shrink-0" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card text-primary shadow-sm"><action.icon className="h-4 w-4" /></span>
               <span className="text-sm font-bold flex-1">{action.label}</span>
-              <ChevronRight className="h-4 w-4 text-slate-500 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+              <ChevronRight className="h-4 w-4 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-primary" />
             </Link>
           ))}
 
@@ -61,11 +61,11 @@ export function QuickActions({ onSync, syncing = false }: QuickActionsProps) {
             type="button"
             onClick={onSync}
             disabled={syncing}
-            className="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] hover:bg-white/[0.06] hover:border-indigo-400/30 text-slate-200 hover:text-white transition-all group disabled:opacity-60"
+            className="group flex w-full items-center gap-3 rounded-2xl border border-border bg-muted/40 px-3.5 py-3 text-foreground transition-all hover:border-primary/40 hover:bg-primary/5 disabled:opacity-60"
           >
-            <RefreshCw className={cn('h-4 w-4 text-emerald-400 shrink-0', syncing && 'animate-spin')} />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card text-emerald-600 shadow-sm"><RefreshCw className={cn('h-4 w-4', syncing && 'animate-spin')} /></span>
             <span className="text-sm font-bold flex-1 text-left">Sync Store Data</span>
-            <ChevronRight className="h-4 w-4 text-slate-500 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-primary" />
           </button>
         </div>
       </CardContent>

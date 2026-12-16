@@ -163,17 +163,17 @@ export function AdjustStockModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg bg-slate-900/95 border-white/10 text-white shadow-2xl backdrop-blur-xl">
+      <DialogContent className="max-w-lg bg-card border-border rounded-[1.5rem] text-foreground shadow-xl">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600">
               <SlidersHorizontal className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-xl font-bold font-headline text-white">
+              <DialogTitle className="text-xl font-bold font-headline text-foreground">
                 Adjust Stock
               </DialogTitle>
-              <DialogDescription className="text-xs text-slate-400">
+              <DialogDescription className="text-xs text-muted-foreground">
                 Log authorized inventory adjustments with reason & audit record
               </DialogDescription>
             </div>
@@ -181,32 +181,32 @@ export function AdjustStockModal({
         </DialogHeader>
 
         {/* Product Context Banner */}
-        <div className="p-4 rounded-xl bg-slate-800/60 border border-white/10 space-y-2">
+        <div className="p-4 rounded-[1.25rem] bg-muted/50 border border-border space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">
+            <span className="text-xs font-mono font-bold text-amber-600 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full">
               {item.mainSku}
             </span>
-            <Badge variant="outline" className="text-xs bg-slate-800 text-slate-300 border-white/10">
+            <Badge variant="outline" className="rounded-full text-xs bg-card text-muted-foreground border-border">
               {item.category || 'General'}
             </Badge>
           </div>
-          <p className="text-sm font-semibold text-slate-200 line-clamp-1">{item.productName}</p>
-          <div className="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-white/5">
-            <span>Current Available: <strong className="text-white">{currentAvailable} units</strong></span>
+          <p className="text-sm font-semibold text-foreground line-clamp-1">{item.productName}</p>
+          <div className="flex items-center justify-between text-xs text-muted-foreground pt-1 border-t border-border">
+            <span>Current Available: <strong className="text-foreground">{currentAvailable} units</strong></span>
             {!isNaN(numValue) && (
               <span className="flex items-center gap-1.5 font-bold">
-                <span className="text-slate-400">New Available:</span>
-                <span className="text-slate-300">{currentAvailable}</span>
+                <span className="text-muted-foreground">New Available:</span>
+                <span className="text-foreground">{currentAvailable}</span>
                 <ArrowRight className="h-3 w-3" />
                 <span
                   className={
                     newAvailable < 0
-                      ? 'text-rose-400'
+                      ? 'text-rose-600'
                       : delta > 0
-                      ? 'text-emerald-400'
+                      ? 'text-emerald-600'
                       : delta < 0
-                      ? 'text-amber-400'
-                      : 'text-white'
+                      ? 'text-amber-600'
+                      : 'text-foreground'
                   }
                 >
                   {newAvailable} units ({delta > 0 ? `+${delta}` : delta})
@@ -218,17 +218,17 @@ export function AdjustStockModal({
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {/* Adjustment Mode Selector */}
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950/60 border border-white/10">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-muted">
             <button
               type="button"
               onClick={() => {
                 setAdjustmentMode('set');
                 setQuantity(String(currentAvailable));
               }}
-              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+              className={`py-2 px-3 rounded-full text-xs font-bold transition-all ${
                 adjustmentMode === 'set'
-                  ? 'bg-amber-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-foreground text-background shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
               }`}
             >
               Set New Total Stock
@@ -239,10 +239,10 @@ export function AdjustStockModal({
                 setAdjustmentMode('delta');
                 setQuantity('');
               }}
-              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+              className={`py-2 px-3 rounded-full text-xs font-bold transition-all ${
                 adjustmentMode === 'delta'
-                  ? 'bg-amber-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-foreground text-background shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
               }`}
             >
               Add / Deduct (+/-)
@@ -252,12 +252,12 @@ export function AdjustStockModal({
           <div className="grid grid-cols-2 gap-4">
             {/* Adjustment Type */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-300">Adjustment Type</Label>
+              <Label className="text-xs font-bold text-foreground">Adjustment Type</Label>
               <Select value={adjustmentType} onValueChange={setAdjustmentType}>
-                <SelectTrigger className="bg-slate-950/60 border-white/10 text-white">
+                <SelectTrigger className="h-11 rounded-full bg-card border-border text-foreground">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-white/10 text-white">
+                <SelectContent className="bg-card border-border text-foreground rounded-[1.25rem] shadow-xl">
                   <SelectItem value="Correction">Correction / Count</SelectItem>
                   <SelectItem value="Damaged">Damaged (Loss)</SelectItem>
                   <SelectItem value="Lost">Lost / Missing</SelectItem>
@@ -270,9 +270,9 @@ export function AdjustStockModal({
 
             {/* Quantity Input */}
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-slate-300">
+              <Label className="text-xs font-bold text-foreground">
                 {adjustmentMode === 'set' ? 'New Total Available Units' : 'Quantity Change (+ or -)'}{' '}
-                <span className="text-rose-400">*</span>
+                <span className="text-rose-600">*</span>
               </Label>
               <Input
                 type="number"
@@ -281,15 +281,15 @@ export function AdjustStockModal({
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 required
-                className="bg-slate-950/60 border-white/10 text-white focus-visible:ring-amber-500/50"
+                className="rounded-full bg-card border-border text-foreground"
               />
             </div>
           </div>
 
           {/* Negative Stock Warning */}
           {isNegativeError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-2.5 text-xs text-rose-300">
-              <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-2.5 text-xs text-rose-600">
+              <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
               <span>
                 Negative stock is not allowed. Resulting stock ({newAvailable}) cannot be less than 0.
               </span>
@@ -298,43 +298,43 @@ export function AdjustStockModal({
 
           {/* Reason (Mandatory) */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <HelpCircle className="h-3.5 w-3.5 text-slate-400" /> Reason for Adjustment{' '}
-              <span className="text-rose-400">*</span>
+            <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" /> Reason for Adjustment{' '}
+              <span className="text-rose-600">*</span>
             </Label>
             <Input
               placeholder="e.g. Physical inventory cycle count, box carton crushed, water leakage..."
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               required
-              className="bg-slate-950/60 border-white/10 text-white focus-visible:ring-amber-500/50"
+              className="rounded-full bg-card border-border text-foreground"
             />
           </div>
 
           {/* Location */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 text-slate-400" /> Location
+            <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-muted-foreground" /> Location
             </Label>
             <Input
               placeholder="e.g. Main Warehouse"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="bg-slate-950/60 border-white/10 text-white"
+              className="rounded-full bg-card border-border text-foreground"
             />
           </div>
 
           {/* Notes */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <StickyNote className="h-3.5 w-3.5 text-slate-400" /> Additional Notes
+            <Label className="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <StickyNote className="h-3.5 w-3.5 text-muted-foreground" /> Additional Notes
             </Label>
             <Textarea
               placeholder="Any extra context, inspection notes, or auditor comments..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
-              className="bg-slate-950/60 border-white/10 text-white resize-none text-xs"
+              className="rounded-[1.25rem] bg-card border-border text-foreground resize-none text-xs"
             />
           </div>
 
@@ -344,14 +344,14 @@ export function AdjustStockModal({
               variant="ghost"
               onClick={onClose}
               disabled={submitting}
-              className="text-slate-400 hover:text-white hover:bg-white/5"
+              className="rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={submitting || !reason.trim() || isNegativeError}
-              className="bg-amber-600 hover:bg-amber-500 text-white font-bold"
+              className="rounded-full font-bold"
             >
               {submitting ? (
                 <>

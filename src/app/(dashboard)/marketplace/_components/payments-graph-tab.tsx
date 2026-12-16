@@ -53,8 +53,8 @@ export function PaymentsGraphTab({ graph }: PaymentsGraphTabProps) {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="bg-popover/95 backdrop-blur-sm border border-border p-3 rounded-lg shadow-lg text-xs space-y-1.5 min-w-[180px]">
-          <div className="flex items-center justify-between border-b border-border/70 pb-1">
+        <div className="bg-card border border-border p-3 rounded-xl shadow-sm text-xs space-y-1.5 min-w-[180px]">
+          <div className="flex items-center justify-between border-b border-border pb-1">
             <span className="font-semibold text-foreground">{data.date}</span>
             <Badge
               variant="outline"
@@ -90,8 +90,8 @@ export function PaymentsGraphTab({ graph }: PaymentsGraphTabProps) {
   };
 
   return (
-    <Card className="border-border/60 shadow-sm overflow-hidden">
-      <CardHeader className="border-b border-border/60 pb-3">
+    <Card className="border-border shadow-sm overflow-hidden">
+      <CardHeader className="border-b border-border pb-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <CardTitle className="text-base font-semibold flex items-center gap-2">
@@ -109,7 +109,7 @@ export function PaymentsGraphTab({ graph }: PaymentsGraphTabProps) {
         </div>
       </CardHeader>
 
-      <CardContent className="p-4 pt-6">
+      <CardContent className="p-5 pt-6">
         {chartData.length === 0 ? (
           <div className="h-64 flex flex-col items-center justify-center text-center space-y-2">
             <BarChart3 className="w-10 h-10 text-muted-foreground opacity-50" />
@@ -123,8 +123,8 @@ export function PaymentsGraphTab({ graph }: PaymentsGraphTabProps) {
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="payoutGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#db2777" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#db2777" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#ff5a1f" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#ff5a1f" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.6} />
@@ -141,10 +141,10 @@ export function PaymentsGraphTab({ graph }: PaymentsGraphTabProps) {
                   tickFormatter={(val) => `₹${val}`}
                 />
                 <Tooltip content={<CustomTooltip />} />
-                <Area
+                <Area isAnimationActive animationDuration={1100} animationEasing="ease-out"
                   type="monotone"
                   dataKey="netAmount"
-                  stroke="#db2777"
+                  stroke="#ff5a1f"
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#payoutGradient)"

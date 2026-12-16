@@ -195,7 +195,7 @@ export function AddProductModal({ isOpen, onClose, onSuccess, productToEdit }: P
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto bg-card text-foreground border-border rounded-[1.5rem] shadow-sm backdrop-blur-none">
         <DialogHeader>
           <DialogTitle>{isEditMode ? 'Edit Product' : 'Add New Product'}</DialogTitle>
           <DialogDescription>

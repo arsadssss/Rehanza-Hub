@@ -1,0 +1,340 @@
+'use client';
+
+import React, { useEffect, useState, useCallback } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  AlertCircle,
+  FileSpreadsheet,
+  RotateCcw,
+  Sparkles,
+  ShieldCheck,
+} from 'lucide-react';
+import { ImportMeeshoDialog } from '@/app/(dashboard)/reconciliation/_components/import-meesho-dialog';
+import { ImportHistory, UploadRecord } from '@/app/(dashboard)/reconciliation/_components/import-history';
+import { SkuCostMaster } from '@/app/(dashboard)/reconciliation/_components/sku-cost-master';
+import { FinancialDashboard } from '@/app/(dashboard)/reconciliation/_components/financial-dashboard';
+import { ResetReconciliationDialog } from '@/app/(dashboard)/reconciliation/_components/reset-reconciliation-dialog';
+import { cn } from '@/lib/utils';
+import { apiFetch } from '@/lib/apiFetch';
+import { resolveActiveAccount } from '@/lib/account';
+import { formatINRWithDecimals } from '@/lib/format';
+
+export function ReconciliationContent() {
+  const { toast } = useToast();
+  const [isMounted, setIsMounted] = useState(false);
+  const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
+  const [activeAccountName, setActiveAccountName] = useState<string>('Rehanza');
+  const [uploads, setUploads] = useState<UploadRecord[]>([]);
+  const [loadingUploads, setLoadingUploads] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [financialRefreshTrigger, setFinancialRefreshTrigger] = useState(0);
+  const [skuMasterRefreshTrigger, setSkuMasterRefreshTrigger] = useState(0);
+  const [netProfit, setNetProfit] = useState<number | null>(null);
+  const [netProfitLoading, setNetProfitLoading] = useState<boolean>(true);
+
+  // Fetch initial net profit for header
+  const fetchHeaderNetProfit = useCallback(async () => {
+    if (!activeAccountId) {
+      setNetProfit(null);
+      setNetProfitLoading(false);
+      return;
+    }
+    setNetProfitLoading(true);
+    try {
+      const res = await apiFetch('/api/reconciliation/financials');
+      if (res.ok) {
+        const data = await res.json();
+        setNetProfit(data.summary?.finalPayoutNetProfit ?? 0);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setNetProfitLoading(false);
+    }
+  }, [activeAccountId]);
+
+  useEffect(() => {
+    fetchHeaderNetProfit();
+  }, [fetchHeaderNetProfit, financialRefreshTrigger]);
+
+  // Eager account detection & resolution
+  useEffect(() => {
+    setIsMounted(true);
+
+    async function initAccount() {
+      const acc = await resolveActiveAccount();
+      if (acc?.id) {
+        setActiveAccountId(acc.id);
+        setActiveAccountName(acc.name || 'Rehanza');
+      }
+    }
+    initAccount();
+
+    const handleAccountInit = (e: any) => {
+      const freshId = e?.detail?.id || sessionStorage.getItem('active_account');
+      const freshName = e?.detail?.name || sessionStorage.getItem('active_account_name') || 'Rehanza';
+      if (freshId) {
+        setActiveAccountId(freshId);
+        setActiveAccountName(freshName);
+      }
+    };
+
+    window.addEventListener('active-account-changed', handleAccountInit);
+    return () => window.removeEventListener('active-account-changed', handleAccountInit);
+  }, []);
+
+  // Fetch upload history
+  const fetchUploads = useCallback(async () => {
+    if (!activeAccountId) return;
+    try {
+      const res = await apiFetch('/api/reconciliation/uploads?limit=25&offset=0');
+      if (res.ok) {
+        const data = await res.json();
+        setUploads(data.uploads || []);
+      }
+    } catch (error: any) {
+      console.error('Failed to fetch uploads:', error);
+    } finally {
+      setLoadingUploads(false);
+    }
+  }, [activeAccountId]);
+
+  useEffect(() => {
+    if (activeAccountId) {
+      fetchUploads();
+    }
+  }, [activeAccountId, fetchUploads]);
+
+  const handleUploadComplete = () => {
+    fetchUploads();
+    setSkuMasterRefreshTrigger((prev) => prev + 1);
+    setFinancialRefreshTrigger((prev) => prev + 1);
+  };
+
+  const handleCostConfigured = () => {
+    setFinancialRefreshTrigger((prev) => prev + 1);
+  };
+
+  const handleGlobalRefresh = () => {
+    setRefreshing(true);
+    Promise.all([
+      fetchUploads(),
+      new Promise((resolve) => {
+        setSkuMasterRefreshTrigger((prev) => prev + 1);
+        setFinancialRefreshTrigger((prev) => prev + 1);
+        setTimeout(resolve, 600);
+      }),
+    ]).finally(() => {
+      setRefreshing(false);
+      toast({
+        title: 'Reconciliation Refreshed',
+        description: 'Latest ingestion status, SKU costs and financial metrics updated.',
+      });
+    });
+  };
+
+  const handleResetComplete = () => {
+    fetchUploads();
+    setSkuMasterRefreshTrigger((prev) => prev + 1);
+    setFinancialRefreshTrigger((prev) => prev + 1);
+  };
+
+  const engineStatus: 'active' | 'processing' | 'error' = (refreshing || (netProfitLoading && netProfit === null))
+    ? 'processing'
+    : !activeAccountId
+    ? 'error'
+    : 'active';
+
+  if (!isMounted) return null;
+
+  return (
+    <div className="relative space-y-6 px-4 sm:px-6 lg:px-8 py-6 max-w-[1600px] mx-auto">
+      {/* 1. Page Header */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-4 border-b border-border">
+        <div className="flex flex-wrap items-center gap-3">
+          <div>
+            <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <FileSpreadsheet className="h-5 w-5" />
+              </span>
+              <span>Reconciliation</span>
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">Meesho settlement, SKU costs and net profit.</p>
+          </div>
+          {activeAccountId && (
+            <Badge
+              variant="outline"
+              className="h-7 px-3 rounded-full border border-border bg-card font-semibold text-xs text-muted-foreground shadow-sm"
+            >
+              Account: {activeAccountName}
+            </Badge>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto justify-start lg:justify-end">
+          {/* Engine Status Indicator */}
+          <div className="flex items-center gap-2 px-3 py-2 rounded-full bg-card border border-border text-xs font-semibold text-foreground shadow-sm">
+            <span className="relative flex h-2 w-2">
+              <span
+                className={cn(
+                  'animate-ping absolute inline-flex h-full w-full rounded-full opacity-75',
+                  engineStatus === 'error'
+                    ? 'bg-rose-400'
+                    : engineStatus === 'processing'
+                    ? 'bg-amber-400'
+                    : 'bg-emerald-400'
+                )}
+              />
+              <span
+                className={cn(
+                  'relative inline-flex rounded-full h-2 w-2',
+                  engineStatus === 'error'
+                    ? 'bg-rose-500'
+                    : engineStatus === 'processing'
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500'
+                )}
+              />
+            </span>
+            <span className="text-[11px] font-medium tracking-wide">
+              {engineStatus === 'error'
+                ? 'Engine Inactive'
+                : engineStatus === 'processing'
+                ? 'Engine Processing'
+                : 'Engine Active'}
+            </span>
+          </div>
+
+          {/* Compact Net Profit Indicator */}
+          <div
+            className={cn(
+              'flex flex-col justify-center px-4 py-1.5 rounded-full border transition-all shadow-sm min-w-[125px]',
+              netProfitLoading && netProfit === null
+                ? 'border-border bg-card text-muted-foreground'
+                : netProfit !== null && netProfit > 0
+                ? 'border-emerald-500/30 bg-emerald-500/10'
+                : netProfit !== null && netProfit < 0
+                ? 'border-rose-500/30 bg-rose-500/10'
+                : 'border-border bg-card'
+            )}
+          >
+            <span className="text-[9px] font-black uppercase tracking-wider text-muted-foreground leading-tight">
+              NET PROFIT
+            </span>
+            <span
+              className={cn(
+                'text-sm sm:text-base font-black font-headline tracking-tight leading-none mt-0.5',
+                netProfitLoading && netProfit === null
+                  ? 'text-muted-foreground animate-pulse'
+                  : netProfit !== null && netProfit > 0
+                  ? 'text-emerald-600'
+                  : netProfit !== null && netProfit < 0
+                  ? 'text-rose-600'
+                  : 'text-foreground'
+              )}
+            >
+              {netProfitLoading && netProfit === null ? '...' : formatINRWithDecimals(netProfit ?? 0)}
+            </span>
+          </div>
+
+          {/* Compact Import Meesho Data Icon Button */}
+          <ImportMeeshoDialog
+            accountId={activeAccountId}
+            onUploadComplete={handleUploadComplete}
+          />
+
+          {/* Compact Reset Data Icon Button */}
+          <ResetReconciliationDialog
+            accountId={activeAccountId}
+            accountName={activeAccountName}
+            onResetComplete={handleResetComplete}
+            compact
+          />
+
+          {/* Refresh All Button */}
+          <Button
+            onClick={handleGlobalRefresh}
+            disabled={refreshing}
+            size="sm"
+            variant="outline"
+            className="bg-card border-border text-foreground h-9 px-3 rounded-full hover:bg-muted flex items-center gap-1.5"
+            title="Refresh All"
+          >
+            <RotateCcw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} />
+            <span className="text-xs font-semibold hidden sm:inline">Refresh All</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Account Verification Warning if missing */}
+      {!activeAccountId && (
+        <Card className="bg-card p-8 rounded-[1.5rem] border border-border text-center shadow-sm">
+          <CardContent className="p-0 flex flex-col items-center justify-center space-y-2">
+            <AlertCircle className="h-8 w-8 text-amber-600" />
+            <h3 className="font-bold text-base text-foreground">No Active Account Selected</h3>
+            <p className="text-sm text-muted-foreground max-w-sm">
+              Please select an active account in the top navigation bar to load reconciliation data.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeAccountId && (
+        <>
+          {/* 1. SKU COST MASTER (Persistent unit economics & packaging setup) */}
+          <section id="sku-cost-master-section" className="space-y-4 scroll-mt-6">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-background bg-foreground px-2.5 py-1 rounded-full">
+                Step 1
+              </span>
+              <h3 className="text-base font-semibold text-foreground">Cost Master</h3>
+            </div>
+            <SkuCostMaster
+              accountId={activeAccountId}
+              refreshTrigger={skuMasterRefreshTrigger}
+              onCostConfigured={handleCostConfigured}
+            />
+          </section>
+
+          {/* 2. IMPORT HISTORY & ROW ERROR AUDIT */}
+          <section className="space-y-4">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-background bg-foreground px-2.5 py-1 rounded-full">
+                Step 2
+              </span>
+              <h3 className="text-base font-semibold text-foreground">Ingestion Log</h3>
+            </div>
+            <ImportHistory
+              uploads={uploads}
+              loading={loadingUploads}
+              refreshing={refreshing}
+              onRefresh={fetchUploads}
+            />
+          </section>
+
+          {/* 3. FINANCIAL OVERVIEW, PERFORMANCE, SKU & DECISION ENGINE */}
+          <section id="settlement-profit" className="space-y-4 pt-2 scroll-mt-6">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-background bg-foreground px-2.5 py-1 rounded-full">
+                Step 3
+              </span>
+              <h3 className="text-base font-semibold text-foreground">Financials</h3>
+            </div>
+            <FinancialDashboard
+              accountId={activeAccountId}
+              refreshTrigger={financialRefreshTrigger}
+              onSummaryChange={(s) => {
+                if (s) {
+                  setNetProfit(s.finalPayoutNetProfit);
+                }
+              }}
+            />
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

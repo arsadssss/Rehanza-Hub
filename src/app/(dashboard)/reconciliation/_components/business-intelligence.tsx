@@ -75,13 +75,13 @@ export function BusinessIntelligence({
   return (
     <div className="space-y-6 pt-2">
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-white/10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black font-headline tracking-tight text-white flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-indigo-400" />
+          <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <Sparkles className="h-6 w-6 text-primary" />
             <span>Business Intelligence & Scaling Decisions</span>
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300 font-medium mt-0.5">
+          <p className="text-sm text-muted-foreground mt-0.5">
             Actionable recommendations from your reconciliation data
           </p>
         </div>
@@ -92,10 +92,10 @@ export function BusinessIntelligence({
             variant="outline"
             size="sm"
             onClick={() => exportDecisionEngineToCSV(decisions, filter.range || 'Custom')}
-            className="glass-button bg-indigo-950/40 border-indigo-400/30 hover:bg-indigo-900/50 text-indigo-200 h-8 px-3 rounded-xl font-bold text-xs"
+            className="bg-primary/10 border-primary/30 hover:bg-primary/10 text-primary h-8 px-3 rounded-full font-bold text-xs"
             title="Export Decision Engine Recommendations as CSV"
           >
-            <Download className="h-3.5 w-3.5 mr-1.5 text-indigo-400" />
+            <Download className="h-3.5 w-3.5 mr-1.5 text-primary" />
             <span>Export Decisions CSV</span>
           </Button>
         )}
@@ -103,15 +103,15 @@ export function BusinessIntelligence({
 
       {/* Error State */}
       {error && !loading && (
-        <Card className="glass-panel bg-rose-950/30 border-rose-500/40 rounded-2xl p-5 shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+        <Card className="bg-rose-500/10 border-rose-500/40 rounded-[1.5rem] p-5 shadow-sm">
           <CardContent className="p-0 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center flex-shrink-0">
+              <div className="h-10 w-10 rounded-full bg-rose-500/10 text-rose-600 flex items-center justify-center flex-shrink-0">
                 <AlertCircle className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="font-bold text-sm text-white">Error Loading Scaling Intelligence</h4>
-                <p className="text-xs text-rose-300 mt-0.5">{error}</p>
+                <h4 className="font-bold text-sm text-foreground">Error Loading Scaling Intelligence</h4>
+                <p className="text-xs text-rose-600 mt-0.5">{error}</p>
               </div>
             </div>
             <Button
@@ -119,7 +119,7 @@ export function BusinessIntelligence({
               variant="outline"
               size="sm"
               onClick={fetchDecisions}
-              className="glass-button bg-rose-900/40 border-rose-400/30 text-white text-xs font-bold rounded-xl"
+              className="bg-rose-500/10 border-rose-400/30 text-rose-600 hover:bg-rose-500/20 hover:text-rose-600 text-xs font-bold rounded-full"
             >
               <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
               Retry
@@ -130,20 +130,20 @@ export function BusinessIntelligence({
 
       {/* Empty State Banner (if no SKUs exist) */}
       {!loading && !error && decisions.length === 0 && (
-        <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl p-6 text-center shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+        <Card className="bg-card border-border rounded-[1.5rem] p-6 text-center shadow-sm">
           <CardContent className="p-0 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 text-left">
-              <div className="h-10 w-10 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-400 flex-shrink-0">
+              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
                 <Inbox className="h-5 w-5" />
               </div>
               <div>
-                <h4 className="font-black text-sm text-white">No Decision Recommendations for this Period</h4>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <h4 className="font-black text-sm text-foreground">No Decision Recommendations for this Period</h4>
+                <p className="text-sm text-muted-foreground mt-0.5">
                   Upload Orders, Payments and RM Ads to generate AI-free explainable decision intelligence.
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-xs text-indigo-300 font-bold bg-indigo-500/10 px-3 py-1.5 rounded-xl border border-indigo-400/20">
+            <div className="flex items-center gap-2 text-xs text-primary font-bold bg-primary/10 px-3 py-1.5 rounded-full border border-primary/20">
               <UploadCloud className="h-4 w-4" />
               <span>Use Data Ingestion Section Below</span>
             </div>

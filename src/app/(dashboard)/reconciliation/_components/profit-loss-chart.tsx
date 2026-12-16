@@ -12,6 +12,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   Cell,
+  CartesianGrid,
   ReferenceLine,
 } from 'recharts';
 import { BarChart3, UploadCloud } from 'lucide-react';
@@ -25,9 +26,9 @@ interface ProfitLossChartProps {
 export function ProfitLossChart({ summary, loading }: ProfitLossChartProps) {
   if (loading || !summary) {
     return (
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl overflow-hidden p-6 space-y-4">
-        <Skeleton className="h-6 w-48 bg-white/10" />
-        <Skeleton className="h-64 w-full bg-white/5" />
+      <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden p-6 space-y-4">
+        <Skeleton className="h-6 w-48 bg-muted/50" />
+        <Skeleton className="h-64 w-full bg-muted/50" />
       </Card>
     );
   }
@@ -44,13 +45,13 @@ export function ProfitLossChart({ summary, loading }: ProfitLossChartProps) {
     {
       category: 'Total Sales',
       amount: totalSalesInvoice,
-      color: '#6366F1', // indigo-500
+      color: '#ff5a1f', // orange
       type: 'Inflow',
     },
     {
       category: 'Settlement',
       amount: settlementAmount,
-      color: '#3B82F6', // blue-500
+      color: '#111111', // black
       type: 'Inflow',
     },
     {
@@ -68,13 +69,13 @@ export function ProfitLossChart({ summary, loading }: ProfitLossChartProps) {
     {
       category: 'Shipping',
       amount: costs.shippingCost, // Negative
-      color: '#F97316', // orange-500
+      color: '#F59E0B', // amber
       type: 'Expense',
     },
     {
       category: 'Return Ship.',
       amount: costs.returnShippingCost, // Negative
-      color: '#EA580C', // orange-600
+      color: '#ff5a1f', // orange
       type: 'Expense',
     },
     {
@@ -92,7 +93,7 @@ export function ProfitLossChart({ summary, loading }: ProfitLossChartProps) {
     {
       category: 'Claims',
       amount: costs.claims, // Positive
-      color: '#06B6D4', // cyan-500
+      color: '#10B981', // green
       type: 'Inflow',
     },
     {
@@ -108,23 +109,23 @@ export function ProfitLossChart({ summary, loading }: ProfitLossChartProps) {
 
   if (isDataEmpty) {
     return (
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+      <Card className="bg-card border-border rounded-[1.5rem] p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-400 flex-shrink-0">
+            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
               <BarChart3 className="h-5 w-5" />
             </div>
             <div>
-              <h4 className="text-sm font-black text-white">
+              <h4 className="text-sm font-black text-foreground">
                 Cashflow & Deduction Flow
               </h4>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-sm text-muted-foreground mt-0.5">
                 No reconciliation cashflow data for this period
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
-            <UploadCloud className="h-4 w-4 text-indigo-400" />
+          <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+            <UploadCloud className="h-4 w-4 text-primary" />
             <span>Upload Orders, Payments and RM Ads to begin.</span>
           </div>
         </div>
@@ -133,21 +134,21 @@ export function ProfitLossChart({ summary, loading }: ProfitLossChartProps) {
   }
 
   return (
-    <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
-      <CardHeader className="pb-3 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden shadow-sm">
+      <CardHeader className="pb-3 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <CardTitle className="text-base md:text-lg font-black text-white">
+          <CardTitle className="text-base font-semibold text-foreground">
             Financial Cashflow & Deduction Flow
           </CardTitle>
-          <p className="text-xs text-slate-300 mt-0.5 font-medium">
+          <p className="text-sm text-muted-foreground mt-0.5">
             Component breakdown from Invoice Revenue to Final Realized Payout
           </p>
         </div>
         <div className="flex items-center gap-4 text-xs font-bold">
-          <span className="flex items-center gap-1.5 text-slate-200">
-            <span className="h-2.5 w-2.5 rounded-full bg-indigo-500 ring-2 ring-indigo-500/30" /> Inflows
+          <span className="flex items-center gap-1.5 text-foreground">
+            <span className="h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-primary/30" /> Inflows
           </span>
-          <span className="flex items-center gap-1.5 text-slate-200">
+          <span className="flex items-center gap-1.5 text-foreground">
             <span className="h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-rose-500/30" /> Expenses / Deductions
           </span>
         </div>
@@ -160,7 +161,8 @@ export function ProfitLossChart({ summary, loading }: ProfitLossChartProps) {
               data={chartData}
               margin={{ top: 15, right: 15, left: 20, bottom: 25 }}
             >
-              <ReferenceLine y={0} stroke="rgba(255,255,255,0.35)" strokeWidth={1.5} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(17,17,17,0.06)" />
+              <ReferenceLine y={0} stroke="rgba(17,17,17,0.25)" strokeWidth={1.5} />
               <XAxis
                 dataKey="category"
                 tickLine={false}
@@ -169,23 +171,23 @@ export function ProfitLossChart({ summary, loading }: ProfitLossChartProps) {
                 angle={-25}
                 textAnchor="end"
                 height={45}
-                tick={{ fill: '#E2E8F0', fontSize: 11, fontWeight: 600 }}
+                tick={{ fill: '#71717a', fontSize: 11, fontWeight: 600 }}
               />
               <YAxis
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(val) => `₹${Math.round(val / 1000)}k`}
-                tick={{ fill: '#CBD5E1', fontSize: 11, fontWeight: 600 }}
+                tick={{ fill: '#71717a', fontSize: 11, fontWeight: 600 }}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(255,255,255,0.08)' }}
+                cursor={{ fill: 'rgba(17,17,17,0.05)' }}
                 content={({ active, payload }) => {
                   if (active && payload && payload.length) {
                     const data = payload[0].payload;
                     return (
-                      <div className="glass-panel bg-slate-950/95 p-3 rounded-xl border border-white/25 text-xs shadow-2xl space-y-1">
-                        <p className="font-bold text-white text-xs">{data.category}</p>
-                        <p className="text-[11px] text-slate-400 font-medium">{data.type}</p>
+                      <div className="bg-card text-foreground p-3 rounded-xl border border-border text-xs shadow-xl space-y-1">
+                        <p className="font-bold text-foreground text-xs">{data.category}</p>
+                        <p className="text-[11px] text-muted-foreground font-medium">{data.type}</p>
                         <p className="font-black text-sm" style={{ color: data.color }}>
                           {formatINRWithDecimals(data.amount)}
                         </p>
@@ -195,7 +197,7 @@ export function ProfitLossChart({ summary, loading }: ProfitLossChartProps) {
                   return null;
                 }}
               />
-              <Bar dataKey="amount" radius={[4, 4, 4, 4]}>
+              <Bar isAnimationActive animationDuration={1100} animationEasing="ease-out" dataKey="amount" radius={[4, 4, 4, 4]}>
                 {chartData.map((entry, index) => (
                   <Cell key={`bar-${index}`} fill={entry.color} />
                 ))}

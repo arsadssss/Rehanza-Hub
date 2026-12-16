@@ -48,45 +48,45 @@ const DECISION_BADGES: Record<
 > = {
   SCALE: {
     label: 'SCALE',
-    bg: 'bg-emerald-500/15',
-    text: 'text-emerald-300',
+    bg: 'bg-emerald-500/10',
+    text: 'text-emerald-600',
     border: 'border-emerald-500/30',
     icon: Rocket,
   },
   HEALTHY: {
     label: 'HEALTHY',
-    bg: 'bg-blue-500/15',
-    text: 'text-blue-300',
-    border: 'border-blue-500/30',
+    bg: 'bg-muted',
+    text: 'text-foreground',
+    border: 'border-border',
     icon: ShieldCheck,
   },
   MONITOR: {
     label: 'MONITOR',
-    bg: 'bg-indigo-500/15',
-    text: 'text-indigo-300',
-    border: 'border-indigo-500/30',
+    bg: 'bg-primary/10',
+    text: 'text-primary',
+    border: 'border-primary/30',
     icon: Eye,
   },
   REVIEW: {
     label: 'REVIEW',
-    bg: 'bg-amber-500/15',
-    text: 'text-amber-300',
+    bg: 'bg-amber-500/10',
+    text: 'text-amber-600',
     border: 'border-amber-500/30',
     icon: AlertTriangle,
   },
   STOP: {
     label: 'STOP',
-    bg: 'bg-rose-500/15',
-    text: 'text-rose-300',
+    bg: 'bg-rose-500/10',
+    text: 'text-rose-600',
     border: 'border-rose-500/30',
     icon: OctagonX,
   },
 };
 
 const CONFIDENCE_BADGES: Record<DecisionConfidence, { bg: string; text: string; border: string }> = {
-  HIGH: { bg: 'bg-emerald-500/10', text: 'text-emerald-300', border: 'border-emerald-500/30' },
-  MEDIUM: { bg: 'bg-blue-500/10', text: 'text-blue-300', border: 'border-blue-500/30' },
-  LOW: { bg: 'bg-slate-500/10', text: 'text-slate-300', border: 'border-slate-500/30' },
+  HIGH: { bg: 'bg-emerald-500/10', text: 'text-emerald-600', border: 'border-emerald-500/30' },
+  MEDIUM: { bg: 'bg-primary/10', text: 'text-primary', border: 'border-primary/30' },
+  LOW: { bg: 'bg-muted', text: 'text-foreground', border: 'border-border' },
 };
 
 export function DecisionTable({
@@ -175,27 +175,27 @@ export function DecisionTable({
 
   if (loading || !decisions) {
     return (
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl p-6 space-y-4 shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+      <Card className="bg-card border-border rounded-[1.5rem] p-6 space-y-4 shadow-sm">
         <div className="flex justify-between items-center">
-          <Skeleton className="h-6 w-48 bg-white/10" />
-          <Skeleton className="h-9 w-64 rounded-xl bg-white/10" />
+          <Skeleton className="h-6 w-48 bg-muted/50" />
+          <Skeleton className="h-9 w-64 rounded-xl bg-muted/50" />
         </div>
         {[1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} className="h-12 w-full bg-white/5" />
+          <Skeleton key={i} className="h-12 w-full bg-muted/50" />
         ))}
       </Card>
     );
   }
 
   return (
-    <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
-      <CardHeader className="pb-4 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden shadow-sm">
+      <CardHeader className="pb-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <CardTitle className="text-base md:text-lg font-black text-white flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-indigo-400" />
+          <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" />
             <span>Business Scaling & Operational Decision Master Table</span>
           </CardTitle>
-          <p className="text-xs text-slate-300 mt-0.5 font-medium">
+          <p className="text-sm text-muted-foreground mt-0.5">
             Showing {processedDecisions.length} recommendations ({selectedDecisionFilter} filter active)
           </p>
         </div>
@@ -203,7 +203,7 @@ export function DecisionTable({
         {/* Filters & Search */}
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           {/* Decision Pill Filter */}
-          <div className="inline-flex rounded-xl p-0.5 bg-slate-900 border border-white/15 text-[11px] font-bold">
+          <div className="inline-flex rounded-full p-1 bg-muted text-[11px] font-bold">
             {(['ALL', 'SCALE', 'HEALTHY', 'MONITOR', 'REVIEW', 'STOP'] as const).map((filterOpt) => (
               <button
                 key={filterOpt}
@@ -213,10 +213,10 @@ export function DecisionTable({
                   setCurrentPage(1);
                 }}
                 className={cn(
-                  'px-2.5 py-1 rounded-lg transition-all',
+                  'px-3 py-1.5 rounded-full transition-all',
                   selectedDecisionFilter === filterOpt
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-foreground text-background shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 {filterOpt}
@@ -226,7 +226,7 @@ export function DecisionTable({
 
           {/* Search Box */}
           <div className="relative flex-1 sm:w-56">
-            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <input
               type="text"
               placeholder="Search SKU..."
@@ -235,7 +235,7 @@ export function DecisionTable({
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="h-8 w-full pl-8 pr-3 rounded-xl bg-slate-900/90 border border-white/15 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 transition-colors"
+              className="h-8 w-full pl-8 pr-3 rounded-full bg-card border border-border text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
             />
           </div>
         </div>
@@ -245,14 +245,14 @@ export function DecisionTable({
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-white/15 bg-white/[0.04] text-slate-300 font-bold uppercase text-[11px] tracking-wider">
+              <tr className="border-b border-border bg-muted/50 text-muted-foreground font-bold uppercase text-[11px] tracking-wider">
                 <th className="text-left py-3 px-4 font-bold">SKU</th>
                 <th className="text-left py-3 px-3 font-bold min-w-[150px]">Product</th>
                 <th className="text-center py-3 px-3 font-bold">Decision</th>
                 <th className="text-center py-3 px-2 font-bold">Conf.</th>
                 <th
                   onClick={() => handleSort('totalOrders')}
-                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-white transition-colors"
+                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-foreground transition-colors"
                 >
                   <span className="inline-flex items-center gap-1">
                     Orders <ArrowUpDown className="h-3 w-3" />
@@ -260,7 +260,7 @@ export function DecisionTable({
                 </th>
                 <th
                   onClick={() => handleSort('profit')}
-                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-white transition-colors"
+                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-foreground transition-colors"
                 >
                   <span className="inline-flex items-center gap-1">
                     Profit <ArrowUpDown className="h-3 w-3" />
@@ -268,7 +268,7 @@ export function DecisionTable({
                 </th>
                 <th
                   onClick={() => handleSort('profitMargin')}
-                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-white transition-colors"
+                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-foreground transition-colors"
                 >
                   <span className="inline-flex items-center gap-1">
                     Margin <ArrowUpDown className="h-3 w-3" />
@@ -276,7 +276,7 @@ export function DecisionTable({
                 </th>
                 <th
                   onClick={() => handleSort('returnRate')}
-                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-white transition-colors"
+                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-foreground transition-colors"
                 >
                   <span className="inline-flex items-center gap-1">
                     Return % <ArrowUpDown className="h-3 w-3" />
@@ -284,7 +284,7 @@ export function DecisionTable({
                 </th>
                 <th
                   onClick={() => handleSort('rtoRate')}
-                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-white transition-colors"
+                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-foreground transition-colors"
                 >
                   <span className="inline-flex items-center gap-1">
                     RTO % <ArrowUpDown className="h-3 w-3" />
@@ -292,7 +292,7 @@ export function DecisionTable({
                 </th>
                 <th
                   onClick={() => handleSort('riskScore')}
-                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-white transition-colors"
+                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-foreground transition-colors"
                 >
                   <span className="inline-flex items-center gap-1">
                     Risk <ArrowUpDown className="h-3 w-3" />
@@ -300,7 +300,7 @@ export function DecisionTable({
                 </th>
                 <th
                   onClick={() => handleSort('opportunityScore')}
-                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-white transition-colors"
+                  className="text-right py-3 px-3 font-bold cursor-pointer hover:text-foreground transition-colors"
                 >
                   <span className="inline-flex items-center gap-1">
                     Opp. <ArrowUpDown className="h-3 w-3" />
@@ -309,10 +309,10 @@ export function DecisionTable({
                 <th className="text-left py-3 px-4 font-bold min-w-[200px]">Action & Rationale</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 font-medium">
+            <tbody className="divide-y divide-border font-medium">
               {paginatedDecisions.length === 0 ? (
                 <tr>
-                  <td colSpan={12} className="py-8 text-center text-slate-400 text-xs">
+                  <td colSpan={12} className="py-8 text-center text-muted-foreground text-xs">
                     No recommendations matching current filters.
                   </td>
                 </tr>
@@ -324,18 +324,18 @@ export function DecisionTable({
                   const isProfitPos = item.metrics.profit >= 0;
 
                   return (
-                    <tr key={item.sku} className="hover:bg-white/[0.04] transition-colors">
-                      <td className="py-2.5 px-4 font-mono font-bold text-indigo-300">
+                    <tr key={item.sku} className="hover:bg-muted/50 transition-colors">
+                      <td className="py-2.5 px-4 font-mono font-bold text-primary">
                         {item.sku}
                       </td>
-                      <td className="py-2.5 px-3 text-slate-100 truncate max-w-[180px]" title={item.productName}>
+                      <td className="py-2.5 px-3 text-foreground truncate max-w-[180px]" title={item.productName}>
                         {item.productName}
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <Badge
                           variant="outline"
                           className={cn(
-                            'text-[10px] font-black uppercase px-2 py-0.5 rounded-lg border inline-flex items-center gap-1',
+                            'text-[10px] font-black uppercase px-2 py-0.5 rounded-full border inline-flex items-center gap-1',
                             badge.bg,
                             badge.text,
                             badge.border
@@ -353,38 +353,38 @@ export function DecisionTable({
                           {item.confidence}
                         </Badge>
                       </td>
-                      <td className="py-2.5 px-3 text-right font-black text-white">
+                      <td className="py-2.5 px-3 text-right font-black text-foreground">
                         {item.metrics.totalOrders.toLocaleString('en-IN')}
                       </td>
                       <td className="py-2.5 px-3 text-right font-black">
-                        <span className={cn(isProfitPos ? 'text-emerald-400' : 'text-rose-400')}>
+                        <span className={cn(isProfitPos ? 'text-emerald-600' : 'text-rose-600')}>
                           {formatINRWithDecimals(item.metrics.profit)}
                         </span>
                       </td>
                       <td className="py-2.5 px-3 text-right font-bold">
                         {item.metrics.profitMargin !== null ? `${item.metrics.profitMargin}%` : '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-bold text-amber-400">
+                      <td className="py-2.5 px-3 text-right font-bold text-amber-600">
                         {item.metrics.returnRate}%
                       </td>
-                      <td className="py-2.5 px-3 text-right font-bold text-rose-400">
+                      <td className="py-2.5 px-3 text-right font-bold text-rose-600">
                         {item.metrics.rtoRate}%
                       </td>
                       <td className="py-2.5 px-3 text-right font-black">
-                        <span className={cn(item.riskScore >= 60 ? 'text-rose-400' : 'text-slate-300')}>
+                        <span className={cn(item.riskScore >= 60 ? 'text-rose-600' : 'text-foreground')}>
                           {item.riskScore}
                         </span>
                       </td>
                       <td className="py-2.5 px-3 text-right font-black">
-                        <span className={cn(item.opportunityScore >= 60 ? 'text-emerald-400' : 'text-slate-300')}>
+                        <span className={cn(item.opportunityScore >= 60 ? 'text-emerald-600' : 'text-foreground')}>
                           {item.opportunityScore}
                         </span>
                       </td>
                       <td className="py-2.5 px-4 text-left">
-                        <p className="text-[11px] font-bold text-indigo-200 truncate max-w-[220px]" title={item.action}>
+                        <p className="text-[11px] font-bold text-primary truncate max-w-[220px]" title={item.action}>
                           {item.action}
                         </p>
-                        <p className="text-[10px] text-slate-400 truncate max-w-[220px]" title={item.primaryReason}>
+                        <p className="text-[10px] text-muted-foreground truncate max-w-[220px]" title={item.primaryReason}>
                           {item.primaryReason}
                         </p>
                       </td>
@@ -398,7 +398,7 @@ export function DecisionTable({
 
         {/* Pagination Footer */}
         {totalPages > 1 && (
-          <div className="p-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
+          <div className="p-3 border-t border-border flex items-center justify-between text-xs text-foreground">
             <span>
               Showing {((currentPage - 1) * pageSize) + 1} to{' '}
               {Math.min(currentPage * pageSize, processedDecisions.length)} of {processedDecisions.length} recommendations
@@ -410,11 +410,11 @@ export function DecisionTable({
                 size="sm"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="h-8 px-2.5 glass-button bg-slate-900/80 border-white/15 text-white"
+                className="h-8 px-3 rounded-full bg-card border-border text-foreground hover:bg-muted"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <span className="font-bold text-white px-1">
+              <span className="font-bold text-foreground px-1">
                 {currentPage} / {totalPages}
               </span>
               <Button
@@ -423,7 +423,7 @@ export function DecisionTable({
                 size="sm"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
-                className="h-8 px-2.5 glass-button bg-slate-900/80 border-white/15 text-white"
+                className="h-8 px-3 rounded-full bg-card border-border text-foreground hover:bg-muted"
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>

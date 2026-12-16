@@ -132,10 +132,10 @@ export function AddAccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-[480px] bg-card text-foreground border-border rounded-[1.5rem] shadow-sm backdrop-blur-none">
         <DialogHeader>
           <div className="flex items-center gap-2 mb-1">
-            <div className="p-2 rounded-lg bg-pink-500/10 text-pink-600 dark:text-pink-400">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary">
               <Store className="w-5 h-5" />
             </div>
             <DialogTitle>Add Meesho Account</DialogTitle>
@@ -162,7 +162,7 @@ export function AddAccountDialog({
               </p>
             </div>
 
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-2 text-xs text-muted-foreground">
+            <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-2 text-xs text-muted-foreground">
               <div className="flex items-center gap-2 text-foreground font-medium">
                 <ShieldCheck className="w-4 h-4 text-emerald-500" />
                 Zero Password Storage
@@ -184,7 +184,7 @@ export function AddAccountDialog({
               <Button
                 type="submit"
                 disabled={submitting || !name.trim()}
-                className="bg-pink-600 hover:bg-pink-700 text-white"
+                className="bg-primary hover:bg-primary/90 text-white"
               >
                 {submitting ? (
                   <>
@@ -199,13 +199,13 @@ export function AddAccountDialog({
           </form>
         ) : (
           <div className="space-y-5 py-4">
-            <div className="flex flex-col items-center justify-center text-center space-y-3 p-4 rounded-lg bg-pink-500/5 border border-pink-500/20">
+            <div className="flex flex-col items-center justify-center text-center space-y-3 p-4 rounded-lg bg-primary/5 border border-primary/20">
               <div className="relative">
-                <div className="w-12 h-12 rounded-full bg-pink-500/10 flex items-center justify-center text-pink-600 animate-pulse">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary animate-pulse">
                   <Store className="w-6 h-6" />
                 </div>
                 <div className="absolute -bottom-1 -right-1">
-                  <Loader2 className="w-5 h-5 text-pink-600 animate-spin" />
+                  <Loader2 className="w-5 h-5 text-primary animate-spin" />
                 </div>
               </div>
               <div>

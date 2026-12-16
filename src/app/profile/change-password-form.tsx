@@ -61,65 +61,65 @@ export function ChangePasswordForm() {
   };
 
   return (
-    <Card className="shadow-[0_18px_55px_rgba(2,6,23,0.22)] border border-white/10 rounded-[2rem] overflow-hidden glass-panel">
-      <CardHeader className="pt-8 px-8">
+    <Card className="overflow-hidden">
+      <CardHeader className="p-5 pb-2 sm:p-6 sm:pb-2">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-primary/10 rounded-xl">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
             <KeyRound className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <CardTitle className="text-xl font-headline font-bold text-foreground">
+            <CardTitle className="text-base font-semibold text-foreground">
               Change Password
             </CardTitle>
-            <CardDescription className="text-xs">Update your security credentials</CardDescription>
+            <CardDescription className="text-sm">Update your security credentials.</CardDescription>
           </div>
         </div>
       </CardHeader>
-      <CardContent className="px-8 pb-10 mt-2">
+      <CardContent className="p-5 pt-4 sm:p-6 sm:pt-4">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="currentPassword">Current Password</Label>
+            <Label htmlFor="currentPassword" className="text-sm font-medium text-muted-foreground">Current Password</Label>
             <Input
               id="currentPassword"
               type="password"
               placeholder="••••••••"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="bg-gray-100/50 dark:bg-white/5 border-0 focus-visible:ring-primary/20"
+              
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="newPassword">New Password</Label>
+            <Label htmlFor="newPassword" className="text-sm font-medium text-muted-foreground">New Password</Label>
             <Input
               id="newPassword"
               type="password"
               placeholder="••••••••"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="bg-gray-100/50 dark:bg-white/5 border-0 focus-visible:ring-primary/20"
+              
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm New Password</Label>
+            <Label htmlFor="confirmPassword" className="text-sm font-medium text-muted-foreground">Confirm New Password</Label>
             <Input
               id="confirmPassword"
               type="password"
               placeholder="••••••••"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="bg-gray-100/50 dark:bg-white/5 border-0 focus-visible:ring-primary/20"
+              
             />
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-medium">
+            <div className="flex items-center gap-2 rounded-2xl border border-destructive/20 bg-destructive/5 p-3 text-xs font-medium text-destructive">
               <ShieldAlert className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
+            <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs font-medium text-emerald-600">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{success}</span>
             </div>
@@ -127,7 +127,7 @@ export function ChangePasswordForm() {
 
           <Button 
             type="submit" 
-            className="w-full h-12 rounded-xl font-bold tracking-tight shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform"
+            className="h-11 w-full font-semibold"
             disabled={loading}
           >
             {loading ? "Updating..." : "Save New Password"}

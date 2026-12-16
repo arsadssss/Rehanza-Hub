@@ -22,22 +22,22 @@ interface TableRow {
 }
 
 const CLASSIFICATION_STYLES: Record<string, { bg: string; text: string; border: string }> = {
-  Revenue: { bg: 'bg-indigo-500/15', text: 'text-indigo-300', border: 'border-indigo-400/30' },
-  Settlement: { bg: 'bg-blue-500/15', text: 'text-blue-300', border: 'border-blue-400/30' },
-  Cost: { bg: 'bg-rose-500/15', text: 'text-rose-300', border: 'border-rose-400/30' },
-  Fee: { bg: 'bg-amber-500/15', text: 'text-amber-300', border: 'border-amber-400/30' },
-  Tax: { bg: 'bg-purple-500/15', text: 'text-purple-300', border: 'border-purple-400/30' },
+  Revenue: { bg: 'bg-primary/10', text: 'text-primary', border: 'border-primary/30' },
+  Settlement: { bg: 'bg-primary/10', text: 'text-primary', border: 'border-primary/30' },
+  Cost: { bg: 'bg-rose-500/10', text: 'text-rose-600', border: 'border-rose-400/30' },
+  Fee: { bg: 'bg-amber-500/10', text: 'text-amber-600', border: 'border-amber-400/30' },
+  Tax: { bg: 'bg-primary/10', text: 'text-primary', border: 'border-primary/30' },
   Recovery: { bg: 'bg-orange-500/15', text: 'text-orange-300', border: 'border-orange-400/30' },
-  Profit: { bg: 'bg-emerald-500/15', text: 'text-emerald-300', border: 'border-emerald-400/30' },
+  Profit: { bg: 'bg-emerald-500/10', text: 'text-emerald-600', border: 'border-emerald-400/30' },
 };
 
 export function FinancialTable({ summary, loading }: FinancialTableProps) {
   if (loading || !summary) {
     return (
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl overflow-hidden p-6 space-y-3">
-        <Skeleton className="h-6 w-44 bg-white/10" />
+      <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden p-6 space-y-3">
+        <Skeleton className="h-6 w-44 bg-muted/50" />
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <Skeleton key={i} className="h-10 w-full bg-white/5" />
+          <Skeleton key={i} className="h-10 w-full bg-muted/50" />
         ))}
       </Card>
     );
@@ -182,12 +182,12 @@ export function FinancialTable({ summary, loading }: FinancialTableProps) {
   ];
 
   return (
-    <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
-      <CardHeader className="pb-3 border-b border-white/15">
-        <CardTitle className="text-base md:text-lg font-black text-white">
+    <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden shadow-sm">
+      <CardHeader className="pb-3 border-b border-border">
+        <CardTitle className="text-base font-semibold text-foreground">
           Comprehensive Financial Ledger
         </CardTitle>
-        <p className="text-xs text-slate-300 mt-0.5 font-medium">
+        <p className="text-sm text-muted-foreground mt-0.5">
           Auditable reconciliation ledger mapped 1-to-1 with workbook definitions and classifications
         </p>
       </CardHeader>
@@ -196,14 +196,14 @@ export function FinancialTable({ summary, loading }: FinancialTableProps) {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-white/15 bg-white/[0.04] text-slate-300 font-bold uppercase text-[11px] tracking-wider">
+              <tr className="border-b border-border bg-muted/50 text-muted-foreground font-bold uppercase text-[11px] tracking-wider">
                 <th className="text-left py-3.5 px-5 font-bold">Metric / Financial Line</th>
                 <th className="text-left py-3.5 px-5 font-bold hidden md:table-cell">Workbook / DB Source</th>
                 <th className="text-left py-3.5 px-5 font-bold">Classification</th>
                 <th className="text-right py-3.5 px-5 font-bold">Amount</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 font-medium">
+            <tbody className="divide-y divide-border font-medium">
               {rows.map((row) => {
                 const style = CLASSIFICATION_STYLES[row.type] || CLASSIFICATION_STYLES.Cost;
                 const isFinalProfit = row.metric.includes('Final Realized Net Profit');
@@ -212,15 +212,15 @@ export function FinancialTable({ summary, loading }: FinancialTableProps) {
                   <tr
                     key={row.metric}
                     className={cn(
-                      'hover:bg-white/[0.05] transition-colors',
-                      isFinalProfit && 'bg-emerald-950/20 font-bold',
-                      isTotalSales && 'bg-indigo-950/20 font-bold'
+                      'hover:bg-muted/50 transition-colors',
+                      isFinalProfit && 'bg-emerald-500/10 font-bold',
+                      isTotalSales && 'bg-primary/10 font-bold'
                     )}
                   >
-                    <td className="py-3 px-5 font-bold text-slate-100 text-xs sm:text-sm">
+                    <td className="py-3 px-5 font-bold text-foreground text-xs sm:text-sm">
                       {row.metric}
                     </td>
-                    <td className="py-3 px-5 text-slate-300 text-xs hidden md:table-cell font-medium">
+                    <td className="py-3 px-5 text-foreground text-xs hidden md:table-cell font-medium">
                       {row.source}
                     </td>
                     <td className="py-3 px-5">
@@ -235,10 +235,10 @@ export function FinancialTable({ summary, loading }: FinancialTableProps) {
                       <span
                         className={cn(
                           row.amount < 0
-                            ? 'text-rose-400 font-black'
+                            ? 'text-rose-600 font-black'
                             : row.amount > 0 && (row.type === 'Revenue' || row.type === 'Settlement' || row.type === 'Profit')
-                            ? 'text-emerald-400 font-black'
-                            : 'text-slate-200'
+                            ? 'text-emerald-600 font-black'
+                            : 'text-foreground'
                         )}
                       >
                         {formatINRWithDecimals(row.amount)}

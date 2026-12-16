@@ -26,11 +26,11 @@ interface ExecutiveActionBoardProps {
 export function ExecutiveActionBoard({ board, loading }: ExecutiveActionBoardProps) {
   if (loading || !board) {
     return (
-      <Card className="glass-panel border-white/10 bg-slate-900/40 p-6 rounded-3xl">
-        <Skeleton className="h-6 w-52 bg-white/10 mb-4" />
+      <Card className="p-5 sm:p-6">
+        <Skeleton className="h-6 w-52 bg-muted mb-4" />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-32 w-full bg-white/5 rounded-2xl" />
+            <Skeleton key={i} className="h-32 w-full bg-muted rounded-2xl" />
           ))}
         </div>
       </Card>
@@ -42,23 +42,23 @@ export function ExecutiveActionBoard({ board, loading }: ExecutiveActionBoardPro
   return (
     <div className="space-y-6">
       {/* 1. Directives Action Row */}
-      <Card className="glass-panel border-white/10 bg-slate-900/40 rounded-3xl p-6 shadow-xl backdrop-blur-xl">
+      <Card className="p-5 sm:p-6">
         <CardHeader className="p-0 pb-5">
           <div className="flex items-center justify-between">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <Badge
                   variant="outline"
-                  className="glass-pill h-6 px-2 rounded-md border border-amber-500/30 bg-amber-500/10 font-bold text-[10px] uppercase tracking-wider text-amber-300"
+                  className="h-6 px-2.5 rounded-full border border-amber-500/30 bg-amber-500/10 font-bold text-[10px] uppercase tracking-wider text-amber-600"
                 >
                   Action Directives
                 </Badge>
-                <CardTitle className="text-base sm:text-lg font-black tracking-tight text-white font-headline">
+                <CardTitle className="text-base font-semibold tracking-tight text-foreground">
                   Actions
                 </CardTitle>
               </div>
             </div>
-            <Target className="h-5 w-5 text-amber-400" />
+            <Target className="h-5 w-5 text-amber-600" />
           </div>
         </CardHeader>
 
@@ -69,10 +69,10 @@ export function ExecutiveActionBoard({ board, loading }: ExecutiveActionBoardPro
               className={cn(
                 'p-4 rounded-2xl border flex flex-col justify-between space-y-3 transition-all',
                 dir.priority === 1
-                  ? 'bg-rose-500/10 border-rose-500/30 shadow-[0_0_15px_rgba(244,63,94,0.1)]'
-                  : dir.priority === 2
-                  ? 'bg-emerald-500/10 border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.1)]'
-                  : 'bg-indigo-500/10 border-indigo-500/30'
+                ? 'bg-rose-500/10 border-rose-500/30'
+                : dir.priority === 2
+                ? 'bg-emerald-500/10 border-emerald-500/30'
+                : 'bg-primary/10 border-primary/30'
               )}
             >
               <div>
@@ -80,28 +80,28 @@ export function ExecutiveActionBoard({ board, loading }: ExecutiveActionBoardPro
                   <Badge
                     variant="outline"
                     className={cn(
-                      'text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border',
+                      'text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border',
                       dir.priority === 1
-                        ? 'border-rose-400/40 bg-rose-500/20 text-rose-300'
-                        : dir.priority === 2
-                        ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300'
-                        : 'border-indigo-400/40 bg-indigo-500/20 text-indigo-300'
+                      ? 'border-rose-500/40 bg-rose-500/20 text-rose-600'
+                      : dir.priority === 2
+                      ? 'border-emerald-500/40 bg-emerald-500/20 text-emerald-600'
+                      : 'border-primary/30 bg-primary/10 text-primary'
                     )}
                   >
                     Priority {dir.priority} Directive
                   </Badge>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                     {dir.type.replace('_', ' ')}
                   </span>
                 </div>
 
-                <h4 className="text-sm font-bold text-white tracking-tight">{dir.title}</h4>
-                <p className="text-xs text-slate-300 mt-1 leading-relaxed">{dir.actionText}</p>
+                <h4 className="text-sm font-bold text-foreground tracking-tight">{dir.title}</h4>
+                <p className="text-xs text-foreground mt-1 leading-relaxed">{dir.actionText}</p>
               </div>
 
-              <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
-                <span className="text-slate-400 font-medium">Estimated Impact:</span>
-                <span className="font-bold text-white">{dir.impactEstimate}</span>
+              <div className="pt-2 border-t border-border flex items-center justify-between text-[11px]">
+                <span className="text-muted-foreground font-medium">Estimated Impact:</span>
+                <span className="font-bold text-foreground">{dir.impactEstimate}</span>
               </div>
             </div>
           ))}
@@ -111,51 +111,51 @@ export function ExecutiveActionBoard({ board, loading }: ExecutiveActionBoardPro
       {/* 2. Top 3 Bleeders & Expanders Split */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top 3 Profit Bleeders */}
-        <Card className="glass-panel border-white/10 bg-slate-900/40 rounded-3xl p-6 shadow-xl backdrop-blur-xl">
+        <Card className="p-5 sm:p-6">
           <CardHeader className="p-0 pb-4 flex flex-row items-center justify-between">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <Badge
                   variant="outline"
-                  className="glass-pill h-6 px-2 rounded-md border border-rose-500/30 bg-rose-500/10 font-bold text-[10px] uppercase tracking-wider text-rose-300"
+                  className="h-6 px-2.5 rounded-full border border-rose-500/30 bg-rose-500/10 font-bold text-[10px] uppercase tracking-wider text-rose-600"
                 >
                   Bleeders
                 </Badge>
-                <CardTitle className="text-sm sm:text-base font-black tracking-tight text-white font-headline">
+                <CardTitle className="text-base font-semibold tracking-tight text-foreground">
                   Profit Bleeders
                 </CardTitle>
               </div>
             </div>
-            <StopCircle className="h-5 w-5 text-rose-400" />
+            <StopCircle className="h-5 w-5 text-rose-600" />
           </CardHeader>
 
           <CardContent className="p-0 space-y-3">
             {top3ProfitBleeders.length === 0 ? (
-              <p className="text-xs text-slate-400 italic p-3">No negative profit SKUs identified.</p>
+              <p className="text-xs text-muted-foreground italic p-3">No negative profit SKUs identified.</p>
             ) : (
               top3ProfitBleeders.map((b, i) => (
                 <div
                   key={i}
-                  className="p-3.5 rounded-2xl bg-slate-950/60 border border-white/5 hover:border-rose-500/30 transition-all flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-2xl bg-muted/50 border border-border hover:border-rose-500/30 transition-all flex items-center justify-between gap-3"
                 >
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-black text-rose-400 font-mono">{b.sku}</span>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase">
+                      <span className="text-xs font-black text-rose-600 font-mono">{b.sku}</span>
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase">
                         ({b.orders} orders)
                       </span>
                     </div>
-                    <p className="text-xs text-slate-300 line-clamp-1">{b.productName}</p>
-                    <span className="text-[10px] text-rose-300/80 font-medium block">
+                    <p className="text-xs text-foreground line-clamp-1">{b.productName}</p>
+                    <span className="text-[10px] text-rose-600 font-medium block">
                       Root Cause: {b.primaryCause}
                     </span>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-sm font-black font-headline text-rose-400 block">
+                    <span className="text-sm font-black font-headline text-rose-600 block">
                       -{formatINR(b.lossAmount)}
                     </span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-muted-foreground">
                       Ret: {b.returnRate}% | RTO: {b.rtoRate}%
                     </span>
                   </div>
@@ -166,51 +166,51 @@ export function ExecutiveActionBoard({ board, loading }: ExecutiveActionBoardPro
         </Card>
 
         {/* Top 3 Margin Expanders */}
-        <Card className="glass-panel border-white/10 bg-slate-900/40 rounded-3xl p-6 shadow-xl backdrop-blur-xl">
+        <Card className="p-5 sm:p-6">
           <CardHeader className="p-0 pb-4 flex flex-row items-center justify-between">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <Badge
                   variant="outline"
-                  className="glass-pill h-6 px-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 font-bold text-[10px] uppercase tracking-wider text-emerald-300"
+                  className="h-6 px-2.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 font-bold text-[10px] uppercase tracking-wider text-emerald-600"
                 >
                   Expanders
                 </Badge>
-                <CardTitle className="text-sm sm:text-base font-black tracking-tight text-white font-headline">
+                <CardTitle className="text-base font-semibold tracking-tight text-foreground">
                   Margin Expanders
                 </CardTitle>
               </div>
             </div>
-            <TrendingUp className="h-5 w-5 text-emerald-400" />
+            <TrendingUp className="h-5 w-5 text-emerald-600" />
           </CardHeader>
 
           <CardContent className="p-0 space-y-3">
             {top3MarginExpanders.length === 0 ? (
-              <p className="text-xs text-slate-400 italic p-3">No positive profit SKUs identified.</p>
+              <p className="text-xs text-muted-foreground italic p-3">No positive profit SKUs identified.</p>
             ) : (
               top3MarginExpanders.map((e, i) => (
                 <div
                   key={i}
-                  className="p-3.5 rounded-2xl bg-slate-950/60 border border-white/5 hover:border-emerald-500/30 transition-all flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-2xl bg-muted/50 border border-border hover:border-emerald-500/30 transition-all flex items-center justify-between gap-3"
                 >
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-black text-emerald-400 font-mono">{e.sku}</span>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase">
+                      <span className="text-xs font-black text-emerald-600 font-mono">{e.sku}</span>
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase">
                         ({e.orders} orders)
                       </span>
                     </div>
-                    <p className="text-xs text-slate-300 line-clamp-1">{e.productName}</p>
-                    <span className="text-[10px] text-emerald-300/80 font-medium block">
+                    <p className="text-xs text-foreground line-clamp-1">{e.productName}</p>
+                    <span className="text-[10px] text-emerald-600 font-medium block">
                       Status: {e.scalingReadiness}
                     </span>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-sm font-black font-headline text-emerald-400 block">
+                    <span className="text-sm font-black font-headline text-emerald-600 block">
                       +{formatINR(e.profit)}
                     </span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-muted-foreground">
                       Margin: {e.margin}% | Ret: {e.returnRate}%
                     </span>
                   </div>

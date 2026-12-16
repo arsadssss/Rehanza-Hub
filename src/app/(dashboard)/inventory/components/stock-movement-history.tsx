@@ -78,25 +78,25 @@ export function StockMovementHistory() {
     switch (type) {
       case 'Stock In':
         return (
-          <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 flex items-center gap-1">
+          <Badge className="rounded-full bg-emerald-500/10 text-emerald-600 border-emerald-500/20 flex items-center gap-1">
             <ArrowDownLeft className="h-3 w-3" /> Stock In
           </Badge>
         );
       case 'Damaged':
         return (
-          <Badge className="bg-rose-500/10 text-rose-400 border-rose-500/20 flex items-center gap-1">
+          <Badge className="rounded-full bg-rose-500/10 text-rose-600 border-rose-500/20 flex items-center gap-1">
             <AlertCircle className="h-3 w-3" /> Damaged
           </Badge>
         );
       case 'Stock Out':
         return (
-          <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20 flex items-center gap-1">
+          <Badge className="rounded-full bg-amber-500/10 text-amber-600 border-amber-500/20 flex items-center gap-1">
             <ArrowUpRight className="h-3 w-3" /> Stock Out
           </Badge>
         );
       case 'Return':
         return (
-          <Badge className="bg-purple-500/10 text-purple-400 border-purple-500/20 flex items-center gap-1">
+          <Badge className="bg-primary/10 text-primary border-primary/20 flex items-center gap-1">
             <Undo2 className="h-3 w-3" /> Return
           </Badge>
         );
@@ -104,7 +104,7 @@ export function StockMovementHistory() {
       case 'Correction':
       default:
         return (
-          <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/20 flex items-center gap-1">
+          <Badge className="bg-primary/10 text-primary border-primary/20 flex items-center gap-1">
             <SlidersHorizontal className="h-3 w-3" /> {type || 'Adjustment'}
           </Badge>
         );
@@ -114,23 +114,23 @@ export function StockMovementHistory() {
   return (
     <div className="space-y-4">
       {/* Controls Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900/60 border border-white/10 backdrop-blur-md">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-[1.5rem] bg-card border border-border shadow-sm">
         <div className="flex flex-1 items-center gap-3">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search by Main SKU..."
               value={searchSku}
               onChange={(e) => setSearchSku(e.target.value)}
-              className="pl-9 h-9 bg-slate-950/60 border-white/10 text-white text-xs"
+              className="pl-9 h-10 rounded-full bg-card border-border text-foreground text-xs"
             />
           </div>
 
           <Select value={movementType} onValueChange={setMovementType}>
-            <SelectTrigger className="w-44 h-9 bg-slate-950/60 border-white/10 text-white text-xs">
+            <SelectTrigger className="w-44 h-10 rounded-full bg-card border-border text-foreground text-xs">
               <SelectValue placeholder="Movement Type" />
             </SelectTrigger>
-            <SelectContent className="bg-slate-900 border-white/10 text-white text-xs">
+            <SelectContent className="bg-card border-border text-foreground text-xs rounded-[1.25rem] shadow-xl">
               <SelectItem value="all">All Movements</SelectItem>
               <SelectItem value="Stock In">Stock In</SelectItem>
               <SelectItem value="Adjustment">Adjustment</SelectItem>
@@ -143,15 +143,15 @@ export function StockMovementHistory() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400 font-medium">
-            Total logs: <strong className="text-white">{total}</strong>
+          <span className="text-xs text-muted-foreground font-medium">
+            Total logs: <strong className="text-foreground">{total}</strong>
           </span>
           <Button
             variant="outline"
             size="sm"
             onClick={fetchMovements}
             disabled={loading}
-            className="h-9 border-white/10 bg-slate-950/40 text-slate-300 hover:text-white"
+            className="h-10 rounded-full border-border bg-card text-foreground hover:text-foreground hover:bg-muted"
           >
             <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -160,31 +160,31 @@ export function StockMovementHistory() {
       </div>
 
       {/* Movement Table */}
-      <Card className="border-0 bg-slate-900/70 backdrop-blur-xl shadow-2xl rounded-2xl overflow-hidden border-t border-white/10">
+      <Card className="overflow-hidden">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-slate-950/60">
-                <TableRow className="border-b border-white/5 hover:bg-transparent">
-                  <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider pl-6">
+              <TableHeader className="bg-muted/50">
+                <TableRow className="border-b border-border hover:bg-transparent">
+                  <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider pl-6">
                     Timestamp
                   </TableHead>
-                  <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                     Main SKU & Product
                   </TableHead>
-                  <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                     Movement Type
                   </TableHead>
-                  <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-right">
+                  <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-right">
                     Quantity
                   </TableHead>
-                  <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">
+                  <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-center">
                     Stock Change
                   </TableHead>
-                  <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                     Supplier / Location
                   </TableHead>
-                  <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider pr-6">
+                  <TableHead className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider pr-6">
                     Reason & Notes
                   </TableHead>
                 </TableRow>
@@ -192,9 +192,9 @@ export function StockMovementHistory() {
               <TableBody>
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={i} className="border-b border-white/5">
+                    <TableRow key={i} className="border-b border-border">
                       <TableCell colSpan={7} className="py-4">
-                        <Skeleton className="h-6 w-full bg-slate-800/40 rounded-lg" />
+                        <Skeleton className="h-6 w-full bg-muted rounded-lg" />
                       </TableCell>
                     </TableRow>
                   ))
@@ -208,12 +208,12 @@ export function StockMovementHistory() {
                     return (
                       <TableRow
                         key={m.id}
-                        className="border-b border-white/5 hover:bg-white/[0.02] transition-colors"
+                        className="border-b border-border hover:bg-muted/50 transition-colors"
                       >
                         {/* Date */}
-                        <TableCell className="pl-6 py-4 text-xs text-slate-400 whitespace-nowrap font-mono">
+                        <TableCell className="pl-6 py-4 text-xs text-muted-foreground whitespace-nowrap font-mono">
                           <span className="flex items-center gap-1.5">
-                            <Calendar className="h-3 w-3 text-slate-500" />
+                            <Calendar className="h-3 w-3 text-muted-foreground" />
                             {dateFormatted}
                           </span>
                         </TableCell>
@@ -221,10 +221,10 @@ export function StockMovementHistory() {
                         {/* SKU & Product */}
                         <TableCell className="py-4">
                           <div className="space-y-0.5">
-                            <span className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-md inline-block">
+                            <span className="text-xs font-mono font-bold text-primary bg-primary/10 border border-primary/20 px-2.5 py-0.5 rounded-full inline-block">
                               {m.mainSku}
                             </span>
-                            <p className="text-xs text-slate-300 line-clamp-1 max-w-xs">
+                            <p className="text-xs text-foreground line-clamp-1 max-w-xs">
                               {m.productName || m.mainSku}
                             </p>
                           </div>
@@ -240,10 +240,10 @@ export function StockMovementHistory() {
                           <span
                             className={
                               isPositive
-                                ? 'text-emerald-400'
+                                ? 'text-emerald-600'
                                 : m.quantity < 0
-                                ? 'text-rose-400'
-                                : 'text-slate-400'
+                                ? 'text-rose-600'
+                                : 'text-muted-foreground'
                             }
                           >
                             {isPositive ? `+${m.quantity}` : m.quantity}
@@ -252,24 +252,24 @@ export function StockMovementHistory() {
 
                         {/* Stock Change (Prev -> New) */}
                         <TableCell className="py-4 text-center whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-950/60 border border-white/5">
-                            <span className="text-slate-400">{m.previousQuantity}</span>
-                            <span className="text-slate-600">→</span>
-                            <span className="font-bold text-white">{m.newQuantity}</span>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full bg-muted/50 border border-border">
+                            <span className="text-muted-foreground">{m.previousQuantity}</span>
+                            <span className="text-muted-foreground">→</span>
+                            <span className="font-bold text-foreground">{m.newQuantity}</span>
                           </span>
                         </TableCell>
 
                         {/* Supplier / Location */}
-                        <TableCell className="py-4 text-xs text-slate-300">
+                        <TableCell className="py-4 text-xs text-foreground">
                           <div className="space-y-0.5 max-w-xs">
                             {m.supplier && (
-                              <span className="flex items-center gap-1 text-slate-200">
-                                <Building2 className="h-3 w-3 text-slate-400" />
+                              <span className="flex items-center gap-1 text-foreground">
+                                <Building2 className="h-3 w-3 text-muted-foreground" />
                                 {m.supplier}
                               </span>
                             )}
-                            <span className="flex items-center gap-1 text-slate-400 text-[11px]">
-                              <MapPin className="h-3 w-3 text-slate-500" />
+                            <span className="flex items-center gap-1 text-muted-foreground text-[11px]">
+                              <MapPin className="h-3 w-3 text-muted-foreground" />
                               {m.location || 'Main Warehouse'}
                               {m.batchLot && ` (Lot: ${m.batchLot})`}
                             </span>
@@ -277,13 +277,13 @@ export function StockMovementHistory() {
                         </TableCell>
 
                         {/* Reason & Notes */}
-                        <TableCell className="pr-6 py-4 text-xs text-slate-300">
+                        <TableCell className="pr-6 py-4 text-xs text-foreground">
                           <div className="space-y-0.5 max-w-xs">
                             {m.reason && (
-                              <p className="font-medium text-slate-200">{m.reason}</p>
+                              <p className="font-medium text-foreground">{m.reason}</p>
                             )}
                             {m.notes && (
-                              <p className="text-[11px] text-slate-400 italic line-clamp-1">
+                              <p className="text-[11px] text-muted-foreground italic line-clamp-1">
                                 {m.notes}
                               </p>
                             )}
@@ -294,10 +294,10 @@ export function StockMovementHistory() {
                   })
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={7} className="py-16 text-center text-slate-500">
-                      <History className="h-10 w-10 mx-auto mb-2 text-slate-600" />
-                      <p className="text-sm font-semibold text-slate-300">No stock movements recorded yet</p>
-                      <p className="text-xs text-slate-500">
+                    <TableCell colSpan={7} className="py-16 text-center text-muted-foreground">
+                      <History className="h-10 w-10 mx-auto mb-2 text-muted-foreground" />
+                      <p className="text-sm font-semibold text-foreground">No stock movements recorded yet</p>
+                      <p className="text-xs text-muted-foreground">
                         Add stock or log an adjustment to begin recording movements.
                       </p>
                     </TableCell>

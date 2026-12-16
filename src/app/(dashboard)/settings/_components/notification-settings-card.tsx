@@ -149,15 +149,15 @@ export function NotificationSettingsCard() {
   };
 
   return (
-    <Card className="glass-panel border-white/10 bg-slate-900/40 backdrop-blur-xl">
+    <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <BellRing className="h-5 w-5" />
               </div>
-              <CardTitle className="text-xl font-headline font-bold text-white">
+              <CardTitle className="text-base font-semibold text-foreground">
                 Browser Order Notifications
               </CardTitle>
             </div>
@@ -168,13 +168,13 @@ export function NotificationSettingsCard() {
 
           <div className="flex items-center gap-2">
             {permission === 'granted' && (
-              <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 gap-1.5 py-1 px-3">
+              <Badge className="bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 gap-1.5 py-1 px-3">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Allowed
               </Badge>
             )}
             {permission === 'default' && (
-              <Badge className="bg-amber-500/10 text-amber-400 border border-amber-500/30 gap-1.5 py-1 px-3">
+              <Badge className="bg-amber-500/10 text-amber-600 border border-amber-500/30 gap-1.5 py-1 px-3">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Not enabled
               </Badge>
@@ -191,9 +191,9 @@ export function NotificationSettingsCard() {
 
       <CardContent className="space-y-6">
         {/* Toggle Setting Row */}
-        <div className="flex flex-row items-center justify-between rounded-2xl border border-white/10 p-5 bg-background/50">
+        <div className="flex flex-row items-center justify-between rounded-[1.5rem] border border-border bg-muted/50 p-5">
           <div className="space-y-1">
-            <p className="text-sm font-bold text-white">Browser Order Notifications</p>
+            <p className="text-sm font-semibold text-foreground">Browser Order Notifications</p>
             <p className="text-xs text-muted-foreground">
               Get notified when new Meesho orders enter Pending status.
             </p>
@@ -211,10 +211,10 @@ export function NotificationSettingsCard() {
         {permission === 'default' && (
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 flex items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-amber-400 mt-0.5 flex-shrink-0" />
+              <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5 flex-shrink-0" />
               <div>
-                <p className="text-xs font-bold text-amber-300">Browser permission required</p>
-                <p className="text-[11px] text-amber-200/80 mt-0.5">
+                <p className="text-xs font-semibold text-amber-700">Browser permission required</p>
+                <p className="text-[11px] text-amber-700/80 mt-0.5">
                   To receive pop-up alerts on your desktop, grant notification permission to this site.
                 </p>
               </div>
@@ -222,7 +222,7 @@ export function NotificationSettingsCard() {
             <Button
               size="sm"
               onClick={handleRequestPermission}
-              className="bg-amber-500 hover:bg-amber-600 text-black font-bold text-xs"
+              className="text-xs font-semibold"
             >
               Enable Notifications
             </Button>
@@ -231,10 +231,10 @@ export function NotificationSettingsCard() {
 
         {permission === 'denied' && (
           <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
+            <AlertCircle className="h-5 w-5 text-red-600 mt-0.5 flex-shrink-0" />
             <div>
-              <p className="text-xs font-bold text-red-300">Notifications are blocked in your browser</p>
-              <p className="text-[11px] text-red-200/80 mt-1">
+              <p className="text-xs font-semibold text-red-700">Notifications are blocked in your browser</p>
+              <p className="text-[11px] text-red-700/80 mt-1">
                 Your browser has blocked notifications for this site. To unblock: click the tune/lock icon in your browser address bar (next to the URL), change Notifications to <strong>Allow</strong>, and refresh the page.
               </p>
             </div>
@@ -242,9 +242,9 @@ export function NotificationSettingsCard() {
         )}
 
         {/* Test Notification Action */}
-        <div className="flex items-center justify-between pt-2 border-t border-white/5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <div>
-            <p className="text-xs font-semibold text-white">Test Browser Push</p>
+            <p className="text-xs font-semibold text-foreground">Test Browser Push</p>
             <p className="text-[11px] text-muted-foreground">
               Send a simulated "New Meesho Order" alert to verify your browser audio & pop-up delivery.
             </p>
@@ -253,9 +253,9 @@ export function NotificationSettingsCard() {
             variant="outline"
             size="sm"
             onClick={handleSendTestNotification}
-            className="border-white/10 hover:bg-white/5 text-xs font-semibold gap-1.5"
+            className="text-xs font-semibold"
           >
-            <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
             Send Test Notification
           </Button>
         </div>

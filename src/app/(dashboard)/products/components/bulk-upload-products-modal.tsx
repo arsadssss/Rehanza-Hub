@@ -149,7 +149,7 @@ export function BulkUploadProductsModal({ isOpen, onClose, onSuccess }: BulkUplo
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl bg-card text-foreground border-border rounded-[1.5rem] shadow-sm backdrop-blur-none">
         <DialogHeader>
           <DialogTitle>Bulk Product Import</DialogTitle>
           <DialogDescription>
@@ -159,7 +159,7 @@ export function BulkUploadProductsModal({ isOpen, onClose, onSuccess }: BulkUplo
 
         {!result ? (
           <div className="space-y-6 py-4">
-            <div className="flex justify-between items-center p-4 bg-muted/50 rounded-xl border">
+            <div className="flex justify-between items-center p-4 bg-muted/50 rounded-[1.5rem] border border-border">
               <div className="space-y-1">
                 <p className="text-sm font-bold">CSV Template</p>
                 <p className="text-xs text-muted-foreground">Download template to ensure correct format.</p>
@@ -190,11 +190,11 @@ export function BulkUploadProductsModal({ isOpen, onClose, onSuccess }: BulkUplo
         ) : (
           <div className="space-y-4 py-4">
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl border bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400">
+              <div className="p-4 rounded-[1.5rem] border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                 <p className="text-xs font-bold uppercase text-center">Successful</p>
                 <p className="text-3xl font-black text-center">{result.inserted}</p>
               </div>
-              <div className="p-4 rounded-xl border bg-rose-50 dark:bg-rose-950/20 text-rose-700 dark:text-rose-400">
+              <div className="p-4 rounded-[1.5rem] border border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400">
                 <p className="text-xs font-bold uppercase text-center">Skipped</p>
                 <p className="text-3xl font-black text-center">{result.skipped}</p>
               </div>
@@ -203,7 +203,7 @@ export function BulkUploadProductsModal({ isOpen, onClose, onSuccess }: BulkUplo
             {result.errors && result.errors.length > 0 && (
               <div className="space-y-2">
                 <p className="text-xs font-bold uppercase text-muted-foreground ml-1">Error Log</p>
-                <ScrollArea className="h-48 rounded-xl border bg-muted/30 p-4">
+                <ScrollArea className="h-48 rounded-[1.5rem] border border-border bg-muted/50 p-4">
                   <ul className="space-y-2">
                     {result.errors.map((err: string, idx: number) => (
                       <li key={idx} className="text-[11px] flex gap-2 text-destructive">

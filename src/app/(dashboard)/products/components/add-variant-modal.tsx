@@ -133,7 +133,7 @@ export function AddVariantModal({ isOpen, onClose, onVariantAdded }: AddVariantM
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px] bg-card text-foreground border-border rounded-[1.5rem] shadow-sm backdrop-blur-none">
         <DialogHeader>
           <DialogTitle>Add New Variant</DialogTitle>
           <DialogDescription>
@@ -150,13 +150,13 @@ export function AddVariantModal({ isOpen, onClose, onVariantAdded }: AddVariantM
                   <FormLabel>Product</FormLabel>
                    <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="rounded-full bg-card text-foreground border-border backdrop-blur-none">
                           <SelectValue placeholder="Select a SKU" />
                       </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className="bg-card text-foreground border-border shadow-sm backdrop-blur-none">
                       {products.map(p => (
-                          <SelectItem key={p.id} value={p.id}>{p.sku}</SelectItem>
+                          <SelectItem key={p.id} value={p.id} className="text-foreground focus:bg-muted focus:text-foreground">{p.sku}</SelectItem>
                       ))}
                       </SelectContent>
                   </Select>

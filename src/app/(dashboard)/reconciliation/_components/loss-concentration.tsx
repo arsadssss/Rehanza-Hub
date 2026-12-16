@@ -15,22 +15,22 @@ interface LossConcentrationProps {
 }
 
 const CLASSIFICATION_COLORS: Record<string, { bg: string; text: string; bar: string }> = {
-  Cost: { bg: 'bg-rose-500/10 text-rose-300', text: 'text-rose-400', bar: 'bg-rose-500' },
+  Cost: { bg: 'bg-rose-500/10 text-rose-600', text: 'text-rose-600', bar: 'bg-rose-500' },
   Logistics: { bg: 'bg-orange-500/10 text-orange-300', text: 'text-orange-400', bar: 'bg-orange-500' },
   Marketing: { bg: 'bg-pink-500/10 text-pink-300', text: 'text-pink-400', bar: 'bg-pink-500' },
   Penalty: { bg: 'bg-red-500/10 text-red-300', text: 'text-red-400', bar: 'bg-red-600' },
-  Fee: { bg: 'bg-amber-500/10 text-amber-300', text: 'text-amber-400', bar: 'bg-amber-500' },
-  Tax: { bg: 'bg-purple-500/10 text-purple-300', text: 'text-purple-400', bar: 'bg-purple-500' },
+  Fee: { bg: 'bg-amber-500/10 text-amber-600', text: 'text-amber-600', bar: 'bg-amber-500' },
+  Tax: { bg: 'bg-primary/10 text-primary', text: 'text-primary', bar: 'bg-primary' },
 };
 
 export function LossConcentration({ lossConcentration, loading }: LossConcentrationProps) {
   if (loading || !lossConcentration) {
     return (
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl p-6 space-y-4 shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
-        <Skeleton className="h-6 w-48 bg-white/10" />
+      <Card className="bg-card border-border rounded-[1.5rem] p-6 space-y-4 shadow-sm">
+        <Skeleton className="h-6 w-48 bg-muted/50" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-12 w-full bg-white/5" />
+            <Skeleton key={i} className="h-12 w-full bg-muted/50" />
           ))}
         </div>
       </Card>
@@ -42,14 +42,14 @@ export function LossConcentration({ lossConcentration, loading }: LossConcentrat
 
   if (activeLosses.length === 0) {
     return (
-      <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
+      <Card className="bg-card border-border rounded-[1.5rem] p-6 shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-400">
+          <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
             <ShieldAlert className="h-5 w-5" />
           </div>
           <div>
-            <h4 className="text-sm font-black text-white">Loss Concentration Analysis</h4>
-            <p className="text-xs text-slate-300 mt-0.5">
+            <h4 className="text-sm font-black text-foreground">Loss Concentration Analysis</h4>
+            <p className="text-sm text-muted-foreground mt-0.5">
               No deductions recorded for this reconciliation period.
             </p>
           </div>
@@ -59,14 +59,14 @@ export function LossConcentration({ lossConcentration, loading }: LossConcentrat
   }
 
   return (
-    <Card className="glass-panel bg-slate-950/60 border-white/15 rounded-2xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
-      <CardHeader className="pb-3 border-b border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden shadow-sm">
+      <CardHeader className="pb-3 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <CardTitle className="text-base md:text-lg font-black text-white flex items-center gap-2">
-            <TrendingDown className="h-5 w-5 text-rose-400" />
+          <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+            <TrendingDown className="h-5 w-5 text-rose-600" />
             <span>Loss & Deduction Concentration</span>
           </CardTitle>
-          <p className="text-xs text-slate-300 mt-0.5 font-medium">
+          <p className="text-sm text-muted-foreground mt-0.5">
             Where capital is allocated or lost: exact percentage share of total operational deductions
           </p>
         </div>
@@ -79,31 +79,31 @@ export function LossConcentration({ lossConcentration, loading }: LossConcentrat
             return (
               <div
                 key={item.name}
-                className="p-3.5 rounded-xl bg-slate-900/50 border border-white/10 hover:border-white/20 transition-all space-y-2"
+                className="p-3.5 rounded-xl bg-card border border-border hover:border-foreground/20 transition-all space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 truncate">
-                    <span className="text-xs sm:text-sm font-bold text-white truncate">
+                    <span className="text-xs sm:text-sm font-bold text-foreground truncate">
                       {item.name}
                     </span>
                     <Badge variant="outline" className={cn('text-[10px] font-bold border px-2 py-0.5', style.bg)}>
                       {item.classification}
                     </Badge>
                   </div>
-                  <span className="text-xs sm:text-sm font-black text-rose-400 whitespace-nowrap">
+                  <span className="text-xs sm:text-sm font-black text-rose-600 whitespace-nowrap">
                     {formatINRWithDecimals(item.amount)}
                   </span>
                 </div>
 
                 {/* Progress bar representing share of deductions */}
                 <div className="flex items-center gap-3">
-                  <div className="flex-1 bg-white/10 h-2 rounded-full overflow-hidden">
+                  <div className="flex-1 bg-muted/50 h-2 rounded-full overflow-hidden">
                     <div
                       className={cn('h-full rounded-full transition-all duration-500', style.bar)}
                       style={{ width: `${Math.min(item.percentage, 100)}%` }}
                     />
                   </div>
-                  <span className="text-[11px] font-bold text-slate-300 w-12 text-right">
+                  <span className="text-[11px] font-bold text-foreground w-12 text-right">
                     {item.percentage}%
                   </span>
                 </div>

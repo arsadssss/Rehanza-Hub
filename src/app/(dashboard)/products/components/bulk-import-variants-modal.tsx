@@ -181,7 +181,7 @@ export function BulkImportVariantsModal({ isOpen, onClose, onSuccess }: BulkImpo
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="sm:max-w-3xl bg-card text-foreground border-border rounded-[1.5rem] shadow-sm backdrop-blur-none">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileUp className="h-5 w-5 text-primary" />
@@ -193,12 +193,12 @@ export function BulkImportVariantsModal({ isOpen, onClose, onSuccess }: BulkImpo
         </DialogHeader>
 
         <div className="space-y-6 py-4">
-          <div className="flex justify-between items-center p-4 bg-muted/30 rounded-xl border border-dashed">
+          <div className="flex justify-between items-center p-4 bg-muted/50 rounded-[1.5rem] border border-dashed border-border">
             <div className="space-y-1">
               <p className="text-sm font-bold">CSV Template</p>
               <p className="text-[10px] text-muted-foreground uppercase font-black">5 Columns Required</p>
             </div>
-            <Button variant="outline" size="sm" onClick={downloadTemplate} className="h-8 text-xs font-bold">
+            <Button variant="outline" size="sm" onClick={downloadTemplate} className="h-9 text-xs font-semibold rounded-full">
               <Download className="mr-2 h-3.5 w-3.5" /> Download Template
             </Button>
           </div>
@@ -209,7 +209,7 @@ export function BulkImportVariantsModal({ isOpen, onClose, onSuccess }: BulkImpo
               type="file" 
               accept=".csv" 
               onChange={handleFileChange} 
-              className="cursor-pointer bg-muted/20"
+              className="cursor-pointer bg-card rounded-full"
               disabled={isUploading || isParsing}
             />
           </div>
@@ -224,7 +224,7 @@ export function BulkImportVariantsModal({ isOpen, onClose, onSuccess }: BulkImpo
                   Verified format
                 </Badge>
               </div>
-              <div className="rounded-lg border overflow-hidden">
+              <div className="rounded-[1.5rem] border border-border overflow-hidden">
                 <Table>
                   <TableHeader className="bg-muted/50">
                     <TableRow>

@@ -29,10 +29,10 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map((i) => (
-          <Card key={i} className="glass-panel border-white/10 bg-slate-900/40 p-5 rounded-2xl">
-            <Skeleton className="h-4 w-24 bg-white/10 mb-2" />
-            <Skeleton className="h-8 w-32 bg-white/15 mb-2" />
-            <Skeleton className="h-4 w-20 bg-white/5" />
+          <Card key={i} className="border-border bg-muted/50 p-5 rounded-2xl">
+            <Skeleton className="h-4 w-24 bg-muted mb-2" />
+            <Skeleton className="h-8 w-32 bg-muted mb-2" />
+            <Skeleton className="h-4 w-20 bg-muted" />
           </Card>
         ))}
       </div>
@@ -47,44 +47,44 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
         <div className="flex items-center gap-2">
           <Badge
             variant="outline"
-            className="glass-pill h-6 px-2 rounded-md border border-indigo-500/30 bg-indigo-500/10 font-bold text-[10px] uppercase tracking-wider text-indigo-300"
+            className="h-6 px-2.5 rounded-full border border-primary/30 bg-primary/10 font-bold text-[10px] uppercase tracking-wider text-primary"
           >
             PoP Variance
           </Badge>
-          <h3 className="text-sm sm:text-base font-black tracking-tight text-white font-headline">
+          <h3 className="text-base font-semibold tracking-tight text-foreground">
             Performance
           </h3>
         </div>
-        <span className="text-[11px] font-semibold text-slate-400">
+        <span className="text-[11px] font-semibold text-muted-foreground">
           {hasPriorData ? `Compared to: ${priorLabel}` : 'Baseline period established'}
         </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* 1. Revenue Growth */}
-        <Card className="glass-panel relative overflow-hidden rounded-2xl border border-white/10 bg-slate-900/40 p-5 shadow-lg backdrop-blur-xl">
+        <Card className="relative overflow-hidden p-5">
           <CardContent className="p-0 flex flex-col justify-between h-full space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+              <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 Gross Sales Growth
               </span>
-              <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <DollarSign className="h-4 w-4" />
               </div>
             </div>
 
             <div>
-              <div className="text-2xl font-black font-headline tracking-tight text-white">
+              <div className="text-2xl font-black font-headline tracking-tight text-foreground">
                 {formatINR(revenue.current)}
               </div>
               <div className="flex items-center gap-2 mt-1">
                 {hasPriorData && revenue.deltaPercent !== null ? (
                   <span
                     className={cn(
-                      'inline-flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-md',
+                      'inline-flex items-center gap-0.5 text-xs font-bold px-2.5 py-0.5 rounded-full',
                       revenue.deltaPercent >= 0
-                        ? 'bg-emerald-500/15 text-emerald-400'
-                        : 'bg-rose-500/15 text-rose-400'
+                      ? 'bg-emerald-500/15 text-emerald-600'
+                      : 'bg-rose-500/15 text-rose-600'
                     )}
                   >
                     {revenue.deltaPercent >= 0 ? (
@@ -95,10 +95,10 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
                     {Math.abs(revenue.deltaPercent)}%
                   </span>
                 ) : (
-                  <span className="text-[11px] font-medium text-slate-400">Current Sales Total</span>
+                  <span className="text-[11px] font-medium text-muted-foreground">Current Sales Total</span>
                 )}
                 {hasPriorData && (
-                  <span className="text-[11px] text-slate-400">vs {formatINR(revenue.prior)}</span>
+                  <span className="text-[11px] text-muted-foreground">vs {formatINR(revenue.prior)}</span>
                 )}
               </div>
             </div>
@@ -106,13 +106,13 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
         </Card>
 
         {/* 2. Profit Growth */}
-        <Card className="glass-panel relative overflow-hidden rounded-2xl border border-white/10 bg-slate-900/40 p-5 shadow-lg backdrop-blur-xl">
+        <Card className="relative overflow-hidden p-5">
           <CardContent className="p-0 flex flex-col justify-between h-full space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+              <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 Net Profit Growth
               </span>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600">
                 <TrendingUp className="h-4 w-4" />
               </div>
             </div>
@@ -121,7 +121,7 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
               <div
                 className={cn(
                   'text-2xl font-black font-headline tracking-tight',
-                  netProfit.current >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                  netProfit.current >= 0 ? 'text-emerald-600' : 'text-rose-600'
                 )}
               >
                 {formatINR(netProfit.current)}
@@ -130,10 +130,10 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
                 {hasPriorData && netProfit.deltaPercent !== null ? (
                   <span
                     className={cn(
-                      'inline-flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-md',
+                      'inline-flex items-center gap-0.5 text-xs font-bold px-2.5 py-0.5 rounded-full',
                       netProfit.deltaPercent >= 0
-                        ? 'bg-emerald-500/15 text-emerald-400'
-                        : 'bg-rose-500/15 text-rose-400'
+                      ? 'bg-emerald-500/15 text-emerald-600'
+                      : 'bg-rose-500/15 text-rose-600'
                     )}
                   >
                     {netProfit.deltaPercent >= 0 ? (
@@ -144,10 +144,10 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
                     {Math.abs(netProfit.deltaPercent)}%
                   </span>
                 ) : (
-                  <span className="text-[11px] font-medium text-slate-400">Final Realized Payout</span>
+                  <span className="text-[11px] font-medium text-muted-foreground">Final Realized Payout</span>
                 )}
                 {hasPriorData && (
-                  <span className="text-[11px] text-slate-400">vs {formatINR(netProfit.prior)}</span>
+                  <span className="text-[11px] text-muted-foreground">vs {formatINR(netProfit.prior)}</span>
                 )}
               </div>
             </div>
@@ -155,39 +155,39 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
         </Card>
 
         {/* 3. Margin Expansion */}
-        <Card className="glass-panel relative overflow-hidden rounded-2xl border border-white/10 bg-slate-900/40 p-5 shadow-lg backdrop-blur-xl">
+        <Card className="relative overflow-hidden p-5">
           <CardContent className="p-0 flex flex-col justify-between h-full space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+              <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 Net Margin Shift
               </span>
-              <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Percent className="h-4 w-4" />
               </div>
             </div>
 
             <div>
-              <div className="text-2xl font-black font-headline tracking-tight text-white">
+              <div className="text-2xl font-black font-headline tracking-tight text-foreground">
                 {margin.currentPercent}%
               </div>
               <div className="flex items-center gap-2 mt-1">
                 {hasPriorData ? (
                   <span
                     className={cn(
-                      'inline-flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-md',
+                      'inline-flex items-center gap-0.5 text-xs font-bold px-2.5 py-0.5 rounded-full',
                       margin.expansionBps >= 0
-                        ? 'bg-emerald-500/15 text-emerald-400'
-                        : 'bg-rose-500/15 text-rose-400'
+                      ? 'bg-emerald-500/15 text-emerald-600'
+                      : 'bg-rose-500/15 text-rose-600'
                     )}
                   >
                     {margin.expansionBps >= 0 ? '+' : ''}
                     {margin.expansionBps} bps
                   </span>
                 ) : (
-                  <span className="text-[11px] font-medium text-slate-400">Net Profit Margin</span>
+                  <span className="text-[11px] font-medium text-muted-foreground">Net Profit Margin</span>
                 )}
                 {hasPriorData && (
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-muted-foreground">
                     prior: {margin.priorPercent}%
                   </span>
                 )}
@@ -197,13 +197,13 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
         </Card>
 
         {/* 4. Profit Velocity */}
-        <Card className="glass-panel relative overflow-hidden rounded-2xl border border-white/10 bg-slate-900/40 p-5 shadow-lg backdrop-blur-xl">
+        <Card className="relative overflow-hidden p-5">
           <CardContent className="p-0 flex flex-col justify-between h-full space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+              <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 Profit Velocity
               </span>
-              <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-500/10 text-amber-600">
                 <Gauge className="h-4 w-4" />
               </div>
             </div>
@@ -214,12 +214,12 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
                   className={cn(
                     'text-base sm:text-lg font-black font-headline uppercase tracking-tight',
                     profitVelocity === 'expanding'
-                      ? 'text-emerald-400'
-                      : profitVelocity === 'lagging'
-                      ? 'text-amber-400'
-                      : profitVelocity === 'contracting'
-                      ? 'text-rose-400'
-                      : 'text-slate-300'
+                    ? 'text-emerald-600'
+                    : profitVelocity === 'lagging'
+                    ? 'text-amber-600'
+                    : profitVelocity === 'contracting'
+                    ? 'text-rose-600'
+                    : 'text-foreground'
                   )}
                 >
                   {profitVelocity === 'expanding'
@@ -231,7 +231,7 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
                     : 'Balanced'}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1">
+              <p className="text-[11px] text-muted-foreground mt-1">
                 {profitVelocity === 'expanding'
                   ? 'Profits growing faster than order volume (scale efficiency)'
                   : profitVelocity === 'lagging'

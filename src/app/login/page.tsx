@@ -28,31 +28,37 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-transparent p-4">
-      <div className="w-full max-w-sm p-6 glass-panel bg-slate-950/70 border border-white/20 rounded-2xl shadow-2xl text-white">
-        <h1 className="text-2xl font-bold mb-4 text-center text-white">Login</h1>
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="w-full max-w-sm rounded-[1.5rem] border border-border bg-card p-8 text-card-foreground shadow-sm">
+        <div className="mb-6 space-y-2 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-foreground">
+            <span className="h-3 w-3 rounded-full bg-primary" />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Login</h1>
+          <p className="text-sm text-muted-foreground">Sign in to your Rehanza Hub account.</p>
+        </div>
 
         <input
           type="email"
           placeholder="Email"
-          className="w-full mb-3 p-2 border rounded"
+          className="mb-3 h-11 w-full rounded-full border border-input bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
           onChange={(e) => setEmail(e.target.value)}
         />
 
         <input
           type="password"
           placeholder="Password"
-          className="w-full mb-3 p-2 border rounded"
+          className="mb-3 h-11 w-full rounded-full border border-input bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
           onChange={(e) => setPassword(e.target.value)}
         />
 
         {error && (
-          <p className="text-red-500 text-sm mb-2">{error}</p>
+          <p className="mb-3 rounded-2xl border border-destructive/20 bg-destructive/5 px-4 py-2.5 text-center text-sm font-medium text-destructive">{error}</p>
         )}
 
         <button
           onClick={handleLogin}
-          className="w-full bg-black text-white p-2 rounded"
+          className="h-11 w-full rounded-full bg-primary text-sm font-semibold text-white shadow-[0_8px_20px_rgba(255,90,31,0.28)] transition-colors hover:bg-primary/90"
         >
           Login
         </button>

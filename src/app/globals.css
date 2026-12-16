@@ -4,28 +4,22 @@
 
 html {
   min-height: 100%;
-  background-color: #070d18;
+  background-color: #f4f4f5;
 }
 
 :root:not(.theme-blue) body {
   font-family: 'PT Sans', sans-serif;
   min-height: 100vh;
-  background-color: #04081a;
-  background-image:
-    radial-gradient(60rem 30rem at 85% -10%, rgba(79, 70, 229, 0.20), transparent 60%),
-    radial-gradient(50rem 26rem at -10% 30%, rgba(34, 211, 238, 0.08), transparent 60%),
-    radial-gradient(40rem 30rem at 50% 110%, rgba(124, 58, 237, 0.12), transparent 60%);
-  background-size: auto;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  background-color: #f4f4f5;
+  color: #141414;
 }
 
 :root:not(.theme-blue).dark body {
-  background-color: #04081a;
+  background-color: #0c0c0d;
+  color: #f5f5f4;
   background-image:
-    radial-gradient(60rem 30rem at 85% -10%, rgba(79, 70, 229, 0.20), transparent 60%),
-    radial-gradient(50rem 26rem at -10% 30%, rgba(34, 211, 238, 0.08), transparent 60%),
-    radial-gradient(40rem 30rem at 50% 110%, rgba(124, 58, 237, 0.12), transparent 60%);
+    radial-gradient(60rem 30rem at 85% -10%, rgba(255, 90, 31, 0.14), transparent 60%),
+    radial-gradient(50rem 26rem at -10% 30%, rgba(255, 90, 31, 0.05), transparent 60%);
   background-position: center center;
   background-repeat: no-repeat;
   background-attachment: fixed;
@@ -46,78 +40,87 @@ body > * {
 
 @layer base {
   :root {
-    --background: 220 31% 9%;
-    --foreground: 210 40% 96%;
-    --card: 221 38% 16%;
-    --card-foreground: 210 40% 96%;
-    --popover: 221 38% 16%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 244 85% 67%;
-    --primary-foreground: 222 47% 11%;
-    --secondary: 220 23% 18%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 221 24% 20%;
-    --muted-foreground: 215 20% 72%;
-    --accent: 244 85% 67%;
-    --accent-foreground: 210 40% 96%;
-    --destructive: 0 62.8% 48%;
-    --destructive-foreground: 210 40% 96%;
-    --border: 221 26% 28%;
-    --input: 221 26% 22%;
-    --ring: 244 85% 67%;
-    --radius: 1rem;
+    /* Finexy design tokens (classic = default light) */
+    --background: 240 5% 96%;
+    --foreground: 0 0% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 8%;
+    --primary: 18 100% 56%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 94%;
+    --secondary-foreground: 0 0% 12%;
+    --muted: 240 5% 94%;
+    --muted-foreground: 240 4% 42%;
+    --accent: 18 100% 95%;
+    --accent-foreground: 18 90% 42%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 6% 91%;
+    --input: 240 6% 90%;
+    --ring: 18 100% 56%;
+    --radius: 1.25rem;
+    --finexy-orange: #ff5a1f;
+    --finexy-black: #111111;
+    --finexy-canvas: #f4f4f5;
 
-    --sidebar-background: 223 28% 13%;
-    --sidebar-foreground: 210 40% 96%;
-    --sidebar-primary: 244 85% 67%;
-    --sidebar-primary-foreground: 222 47% 11%;
-    --sidebar-accent: 244 85% 67%;
-    --sidebar-accent-foreground: 210 40% 96%;
-    --sidebar-border: 220 26% 24%;
-    --sidebar-ring: 244 85% 67%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 0 0% 12%;
+    --sidebar-primary: 0 0% 8%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 5% 94%;
+    --sidebar-accent-foreground: 0 0% 8%;
+    --sidebar-border: 240 6% 91%;
+    --sidebar-ring: 18 100% 56%;
 
-    --chart-1: 244 85% 67%;
-    --chart-2: 160 84% 45%;
-    --chart-3: 38 92% 55%;
-    --chart-4: 340 82% 80%;
-    --chart-5: 200 90% 45%;
+    --chart-1: 18 100% 56%;
+    --chart-2: 0 0% 8%;
+    --chart-3: 160 84% 39%;
+    --chart-4: 38 92% 50%;
+    --chart-5: 240 4% 46%;
   }
 
   .dark {
-    --background: 220 31% 9%;
-    --foreground: 210 40% 96%;
-    --card: 221 38% 16%;
-    --card-foreground: 210 40% 96%;
-    --popover: 221 38% 16%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 244 85% 67%;
-    --primary-foreground: 222 47% 11%;
-    --secondary: 220 23% 18%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 221 24% 20%;
-    --muted-foreground: 215 20% 72%;
-    --accent: 244 85% 67%;
-    --accent-foreground: 210 40% 96%;
-    --destructive: 0 62.8% 48%;
-    --destructive-foreground: 210 40% 96%;
-    --border: 221 26% 28%;
-    --input: 221 26% 22%;
-    --ring: 244 85% 67%;
+    /* Dark Glass — dark variant of the Finexy system */
+    --background: 240 4% 6%;
+    --foreground: 0 0% 96%;
+    --card: 240 4% 10%;
+    --card-foreground: 0 0% 96%;
+    --popover: 240 4% 10%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 18 100% 56%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 4% 15%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 240 4% 15%;
+    --muted-foreground: 240 5% 65%;
+    --accent: 18 60% 16%;
+    --accent-foreground: 18 100% 72%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 4% 18%;
+    --input: 240 4% 18%;
+    --ring: 18 100% 56%;
+    --radius: 1.25rem;
+    --finexy-orange: #ff5a1f;
+    --finexy-black: #111111;
+    --finexy-canvas: #0c0c0d;
 
-    --sidebar-background: 223 28% 13%;
-    --sidebar-foreground: 210 40% 96%;
-    --sidebar-primary: 244 85% 67%;
-    --sidebar-primary-foreground: 222 47% 11%;
-    --sidebar-accent: 244 85% 67%;
-    --sidebar-accent-foreground: 210 40% 96%;
-    --sidebar-border: 220 26% 24%;
-    --sidebar-ring: 244 85% 67%;
+    --sidebar-background: 240 4% 9%;
+    --sidebar-foreground: 0 0% 96%;
+    --sidebar-primary: 18 100% 56%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 4% 15%;
+    --sidebar-accent-foreground: 0 0% 96%;
+    --sidebar-border: 240 4% 18%;
+    --sidebar-ring: 18 100% 56%;
 
-    --chart-1: 244 85% 67%;
-    --chart-2: 160 84% 45%;
-    --chart-3: 38 92% 55%;
-    --chart-4: 340 82% 80%;
-    --chart-5: 200 90% 45%;
+    --chart-1: 18 100% 56%;
+    --chart-2: 0 0% 92%;
+    --chart-3: 160 84% 45%;
+    --chart-4: 38 92% 55%;
+    --chart-5: 240 5% 65%;
   }
 
   /* Blue Theme Tokens */
@@ -173,7 +176,7 @@ body > * {
   .dashboard-shell {
     position: relative;
     overflow-x: clip;
-    background: linear-gradient(180deg, rgba(7, 12, 23, 0.40), rgba(7, 12, 23, 0.55));
+    background: transparent;
   }
 
   [data-sidebar="sidebar"] {
@@ -181,8 +184,8 @@ body > * {
   }
 
   /* Classic Theme Glow Blobs */
-  :root:not(.theme-blue) .dashboard-shell::before,
-  :root:not(.theme-blue) .dashboard-shell::after {
+  :root.dark:not(.theme-blue) .dashboard-shell::before,
+  :root.dark:not(.theme-blue) .dashboard-shell::after {
     content: "";
     position: absolute;
     inset: auto;
@@ -192,7 +195,7 @@ body > * {
     opacity: 0.5;
   }
 
-  :root:not(.theme-blue) .dashboard-shell::before {
+  :root.dark:not(.theme-blue) .dashboard-shell::before {
     width: 28rem;
     height: 28rem;
     top: -6rem;
@@ -200,7 +203,7 @@ body > * {
     background: radial-gradient(circle, rgba(129, 140, 248, 0.30), transparent 62%);
   }
 
-  :root:not(.theme-blue) .dashboard-shell::after {
+  :root.dark:not(.theme-blue) .dashboard-shell::after {
     width: 24rem;
     height: 24rem;
     bottom: 8%;
@@ -243,18 +246,18 @@ body > * {
 }
 
   /* Scoped Classic Theme Dark Overrides */
-  :root:not(.theme-blue) .bg-white\/80,
-  :root:not(.theme-blue) .bg-white\/60,
-  :root:not(.theme-blue) .bg-white\/40,
-  :root:not(.theme-blue) .bg-white\/5,
-  :root:not(.theme-blue) .bg-white\/10,
-  :root:not(.theme-blue) .bg-gray-50\/50,
-  :root:not(.theme-blue) .bg-background,
-  :root:not(.theme-blue) .bg-background\/40,
-  :root:not(.theme-blue) .bg-background\/50,
-  :root:not(.theme-blue) .bg-background\/80,
-  :root:not(.theme-blue) .bg-muted,
-  :root:not(.theme-blue) .bg-muted\/50,
+  :root.dark:not(.theme-blue) .bg-white\/80,
+  :root.dark:not(.theme-blue) .bg-white\/60,
+  :root.dark:not(.theme-blue) .bg-white\/40,
+  :root.dark:not(.theme-blue) .bg-white\/5,
+  :root.dark:not(.theme-blue) .bg-white\/10,
+  :root.dark:not(.theme-blue) .bg-gray-50\/50,
+  :root.dark:not(.theme-blue) .bg-background,
+  :root.dark:not(.theme-blue) .bg-background\/40,
+  :root.dark:not(.theme-blue) .bg-background\/50,
+  :root.dark:not(.theme-blue) .bg-background\/80,
+  :root.dark:not(.theme-blue) .bg-muted,
+  :root.dark:not(.theme-blue) .bg-muted\/50,
   :root:not(.theme-blue).dark .dark\:bg-slate-900\/80,
   :root:not(.theme-blue).dark .dark\:bg-black\/50,
   :root:not(.theme-blue).dark .dark\:bg-white\/5,
@@ -266,24 +269,24 @@ body > * {
     -webkit-backdrop-filter: blur(18px) saturate(1.15) !important;
   }
 
-  :root:not(.theme-blue) .border-border\/50,
-  :root:not(.theme-blue) .border-border\/60,
-  :root:not(.theme-blue) .border-white\/20,
-  :root:not(.theme-blue) .border-white\/10,
-  :root:not(.theme-blue) .border-white\/30,
-  :root:not(.theme-blue) .border-white\/50,
-  :root:not(.theme-blue) .border-transparent {
+  :root.dark:not(.theme-blue) .border-border\/50,
+  :root.dark:not(.theme-blue) .border-border\/60,
+  :root.dark:not(.theme-blue) .border-white\/20,
+  :root.dark:not(.theme-blue) .border-white\/10,
+  :root.dark:not(.theme-blue) .border-white\/30,
+  :root.dark:not(.theme-blue) .border-white\/50,
+  :root.dark:not(.theme-blue) .border-transparent {
     border-color: rgba(255,255,255,0.10) !important;
   }
 
-  :root:not(.theme-blue) .text-foreground,
-  :root:not(.theme-blue) .text-slate-100,
-  :root:not(.theme-blue) .text-black,
+  :root.dark:not(.theme-blue) .text-foreground,
+  :root.dark:not(.theme-blue) .text-slate-100,
+  :root.dark:not(.theme-blue) .text-black,
   :root:not(.theme-blue).dark .text-white {
     color: rgba(241,245,249,0.96) !important;
   }
 
-  :root:not(.theme-blue) .text-muted-foreground {
+  :root.dark:not(.theme-blue) .text-muted-foreground {
     color: rgba(148, 163, 184, 0.85) !important;
   }
 
@@ -298,7 +301,7 @@ body > * {
   :root:not(.theme-blue) button.bg-rose-500\/20,
   :root:not(.theme-blue) button.bg-red-600,
   :root:not(.theme-blue) button[type="submit"],
-  :root:not(.theme-blue) .btn-primary {
+  :root.dark:not(.theme-blue) .btn-primary {
     color: #ffffff !important;
   }
 
@@ -694,8 +697,8 @@ body > * {
   --seller-card-soft: rgba(13, 20, 48, 0.45);
   --seller-border: rgba(148, 163, 184, 0.14);
   --seller-border-strong: rgba(148, 163, 184, 0.22);
-  --seller-accent: #2563eb;
-  --seller-accent-2: #7c3aed;
+  --seller-accent: #ff5a1f;
+  --seller-accent-2: #111111;
   --seller-cyan: #22d3ee;
   --seller-green: #10b981;
   --seller-amber: #f59e0b;
@@ -716,11 +719,11 @@ body > * {
 
 /* Primary CTA — blue→purple gradient with glow */
 .seller-btn-gradient {
-  background: linear-gradient(90deg, #2563eb, #7c3aed);
+  background: #ff5a1f;
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
-    0 10px 28px rgba(99, 102, 241, 0.45),
+    0 10px 24px rgba(255, 90, 31, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
   transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
@@ -728,7 +731,7 @@ body > * {
   filter: brightness(1.1);
   transform: translateY(-1px);
   box-shadow:
-    0 14px 34px rgba(99, 102, 241, 0.55),
+    0 14px 30px rgba(255, 90, 31, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .seller-btn-gradient:active {
@@ -753,7 +756,7 @@ body > * {
 }
 
 /* Sidebar active item — blue→purple gradient with glow (dark theme only) */
-:root:not(.theme-blue) .seller-nav-active {
+:root.dark:not(.theme-blue) .seller-nav-active {
   background: linear-gradient(90deg, #2563eb, #7c3aed) !important;
   color: #ffffff !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
@@ -761,13 +764,13 @@ body > * {
     0 10px 30px rgba(99, 102, 241, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
 }
-:root:not(.theme-blue) .seller-nav-active svg {
+:root.dark:not(.theme-blue) .seller-nav-active svg {
   color: #ffffff !important;
 }
 
 /* "New" badge — small gradient pill */
 .seller-badge-new {
-  background: linear-gradient(90deg, #2563eb, #a855f7);
+  background: #ff5a1f;
   color: #ffffff;
   box-shadow: 0 4px 14px rgba(124, 58, 237, 0.5);
 }
@@ -785,13 +788,13 @@ body > * {
 }
 
 /* Table polish on dark theme */
-:root:not(.theme-blue) .seller-table thead tr {
+:root.dark:not(.theme-blue) .seller-table thead tr {
   background: rgba(255, 255, 255, 0.02);
 }
-:root:not(.theme-blue) .seller-table tbody tr {
+:root.dark:not(.theme-blue) .seller-table tbody tr {
   transition: background-color 0.15s ease;
 }
-:root:not(.theme-blue) .seller-table tbody tr:hover {
+:root.dark:not(.theme-blue) .seller-table tbody tr:hover {
   background: rgba(99, 102, 241, 0.07);
 }
 
@@ -844,3 +847,154 @@ body > * {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   @apply bg-muted-foreground/40;
 }
+
+/* =========================================================
+   FINEXY DESIGN SYSTEM — classic (light, default)
+   Off-white canvas, white rounded cards, orange accent,
+   black cards, pill navigation. Dark Glass (.dark) keeps
+   the dark variant above; blue theme untouched.
+   ========================================================= */
+.theme-classic:not(.dark) .dashboard-shell { background: #f4f4f5; }
+.theme-classic:not(.dark) .glass-panel,
+.theme-classic:not(.dark) .glass-panel-soft,
+.theme-classic:not(.dark) .seller-card {
+  background: #ffffff;
+  border: 1px solid #ececee;
+  border-radius: 1.5rem;
+  box-shadow: 0 1px 2px rgba(16,16,16,0.04), 0 12px 32px rgba(16,16,16,0.05);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.theme-classic:not(.dark) .glass-pill {
+  background: #f4f4f5;
+  border: 1px solid #ececee;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.theme-classic:not(.dark) .glass-button {
+  background: #ffffff;
+  border: 1px solid #e7e7ea;
+  box-shadow: 0 1px 2px rgba(16,16,16,0.05);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.theme-classic:not(.dark) .seller-btn-gradient {
+  background: #ff5a1f;
+  color: #ffffff;
+  border: 1px solid #ff5a1f;
+  border-radius: 9999px;
+  box-shadow: 0 8px 20px rgba(255,90,31,0.30);
+}
+.theme-classic:not(.dark) .seller-input {
+  background: #f4f4f5;
+  border: 1px solid transparent;
+  color: #141414;
+}
+.theme-classic:not(.dark) .seller-input::placeholder { color: #9c9ca3; }
+.theme-classic:not(.dark) .seller-input:focus {
+  background: #ffffff;
+  border-color: #ff5a1f;
+  box-shadow: 0 0 0 3px rgba(255,90,31,0.16);
+}
+.theme-classic:not(.dark) .seller-icon-chip { box-shadow: 0 6px 16px rgba(16,16,16,0.14); }
+.theme-classic:not(.dark) .seller-badge-new { background: #ff5a1f; box-shadow: none; }
+
+/* Legacy dark utility classes -> light surfaces (all pages consistent) */
+.theme-classic:not(.dark) main .bg-slate-950\/60,
+.theme-classic:not(.dark) main .bg-slate-950\/40,
+.theme-classic:not(.dark) main .bg-slate-950\/45,
+.theme-classic:not(.dark) main .bg-slate-950\/70,
+.theme-classic:not(.dark) main .bg-slate-950\/80,
+.theme-classic:not(.dark) main .bg-slate-950\/90,
+.theme-classic:not(.dark) main .bg-slate-950\/85,
+.theme-classic:not(.dark) main .bg-slate-950\/25,
+.theme-classic:not(.dark) main .bg-slate-900\/30,
+.theme-classic:not(.dark) main .bg-slate-900\/35,
+.theme-classic:not(.dark) main .bg-slate-900\/40,
+.theme-classic:not(.dark) main .bg-slate-900\/50,
+.theme-classic:not(.dark) main .bg-slate-900\/60,
+.theme-classic:not(.dark) main .bg-slate-900\/70,
+.theme-classic:not(.dark) main .bg-slate-900\/80,
+.theme-classic:not(.dark) main .bg-slate-900\/90,
+.theme-classic:not(.dark) main .bg-slate-900,
+.theme-classic:not(.dark) main .bg-slate-950,
+.theme-classic:not(.dark) main .bg-rose-950\/10 {
+  background-color: #ffffff !important;
+  border-color: #ececee !important;
+  box-shadow: 0 1px 2px rgba(16,16,16,0.04), 0 12px 32px rgba(16,16,16,0.05) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.theme-classic:not(.dark) main .bg-white\/5,
+.theme-classic:not(.dark) main .bg-white\/\[0\.02\],
+.theme-classic:not(.dark) main .bg-white\/\[0\.03\],
+.theme-classic:not(.dark) main .bg-white\/10 {
+  background-color: #f6f6f7 !important;
+}
+.theme-classic:not(.dark) main .border-white\/5,
+.theme-classic:not(.dark) main .border-white\/10,
+.theme-classic:not(.dark) main .border-white\/15,
+.theme-classic:not(.dark) main .border-white\/20,
+.theme-classic:not(.dark) main .border-white\/30,
+.theme-classic:not(.dark) main .border-white\/\[0\.06\],
+.theme-classic:not(.dark) main .border-white\/\[0\.07\] {
+  border-color: #ececee !important;
+}
+.theme-classic:not(.dark) main h1,
+.theme-classic:not(.dark) main h2,
+.theme-classic:not(.dark) main h3,
+.theme-classic:not(.dark) main h4 { color: #141414; }
+.theme-classic:not(.dark) main .text-slate-100,
+.theme-classic:not(.dark) main .text-slate-200 { color: #26262a !important; }
+.theme-classic:not(.dark) main .text-slate-300 { color: #3f3f46 !important; }
+.theme-classic:not(.dark) main .text-slate-400,
+.theme-classic:not(.dark) main .text-muted-foreground { color: #71717a !important; }
+.theme-classic:not(.dark) main p.text-white,
+.theme-classic:not(.dark) main h1.text-white,
+.theme-classic:not(.dark) main h2.text-white,
+.theme-classic:not(.dark) main h3.text-white,
+.theme-classic:not(.dark) main h4.text-white,
+.theme-classic:not(.dark) main span.text-white:not(button *):not(a *),
+.theme-classic:not(.dark) main div.text-white:not(button *):not(a *),
+.theme-classic:not(.dark) main td.text-white,
+.theme-classic:not(.dark) main .font-black.text-white { color: #141414 !important; }
+.theme-classic:not(.dark) main .text-indigo-300,
+.theme-classic:not(.dark) main .text-indigo-400,
+.theme-classic:not(.dark) main .text-cyan-300,
+.theme-classic:not(.dark) main .text-cyan-400 { color: #ff5a1f !important; }
+.theme-classic:not(.dark) main .bg-indigo-500\/10,
+.theme-classic:not(.dark) main .bg-cyan-500\/10 { background-color: rgba(255,90,31,0.10) !important; }
+.theme-classic:not(.dark) main .border-indigo-500\/30,
+.theme-classic:not(.dark) main .border-cyan-500\/30 { border-color: rgba(255,90,31,0.35) !important; }
+.theme-classic:not(.dark) input:not([type="checkbox"]):not([type="radio"]),
+.theme-classic:not(.dark) textarea,
+.theme-classic:not(.dark) select {
+  background-color: #ffffff;
+  border-color: #e7e7ea;
+  color: #141414;
+}
+.theme-classic:not(.dark) input:focus,
+.theme-classic:not(.dark) textarea:focus,
+.theme-classic:not(.dark) select:focus {
+  border-color: #ff5a1f;
+  box-shadow: 0 0 0 3px rgba(255,90,31,0.16);
+  outline: none;
+}
+.theme-classic:not(.dark) [role="dialog"] {
+  background-color: #ffffff !important;
+  border-color: #ececee !important;
+  border-radius: 1.5rem;
+  color: #141414 !important;
+}
+.theme-classic:not(.dark) table thead tr { background-color: #fafafa; }
+.theme-classic:not(.dark) table tbody tr:hover { background-color: #fafafa; }
+.theme-classic:not(.dark) .seller-table tbody tr:hover { background: #fafafa; }
+
+/* Finexy feature cards — black / orange wallet cards (both themes) */
+.finexy-card-black { background: #111111 !important; border-color: #111111 !important; color: #ffffff; }
+.finexy-card-orange { background: linear-gradient(135deg, #ff6a2b, #ff4d0d) !important; border-color: #ff5a1f !important; color: #ffffff; }
+.finexy-card-black .text-white, .finexy-card-orange .text-white,
+.finexy-card-black h2, .finexy-card-orange h2,
+.finexy-card-black p, .finexy-card-orange p { color: #ffffff !important; }
+.finexy-card-black .finexy-sub, .finexy-card-orange .finexy-sub { color: rgba(255,255,255,0.72) !important; }
