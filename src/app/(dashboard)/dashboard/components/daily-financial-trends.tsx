@@ -1,14 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
+import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatINRWithDecimals, formatINR } from '@/lib/format';
 import {
   ComposedChart,
   Bar,
-  Cell,
   Line,
   XAxis,
   YAxis,
@@ -18,7 +17,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { DailyTrendMetric } from '@/lib/reconciliation/types';
-import { TrendingUp, BarChart2 } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface DailyFinancialTrendsProps {
@@ -27,31 +26,40 @@ interface DailyFinancialTrendsProps {
   periodLabel: string;
 }
 
+const SERIES = [
+  { key: 'all', label: 'All', dot: null },
+  { key: 'revenue', label: 'Revenue', dot: '#ff5a1f' },
+  { key: 'settlement', label: 'Settlement', dot: '#111111' },
+  { key: 'profit', label: 'Profit', dot: '#10b981' },
+] as const;
+
+type SeriesKey = (typeof SERIES)[number]['key'];
+
+/**
+ * Reference "Total Income" chart card: title + subtitle, legend dots,
+ * orange/black stacked bars growing on render, profit line.
+ */
 export function DailyFinancialTrends({
   dailyTrends,
   loading,
   periodLabel,
 }: DailyFinancialTrendsProps) {
-  const [activeSeries, setActiveSeries] = useState<'all' | 'revenue' | 'settlement' | 'profit'>('all');
+  const [activeSeries, setActiveSeries] = useState<SeriesKey>('all');
 
   if (loading) {
     return (
-      <Card className="seller-card relative overflow-hidden p-8 h-full flex flex-col justify-between">
-        <div className="flex justify-between items-center">
-          <div className="space-y-2">
-            <Skeleton className="h-6 w-48 bg-muted" />
-            <Skeleton className="h-4 w-72 bg-muted/60" />
-          </div>
-          <Skeleton className="h-9 w-40 rounded-xl bg-muted" />
+      <Card className="relative h-full overflow-hidden p-6">
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-40 bg-muted" />
+          <Skeleton className="h-4 w-56 bg-muted/60" />
         </div>
-        <div className="h-[340px] w-full mt-6">
+        <div className="mt-6 h-[264px] w-full">
           <Skeleton className="h-full w-full rounded-2xl bg-muted/60" />
         </div>
       </Card>
     );
   }
 
-  // Format data points for readable display
   const chartData = dailyTrends.map((d) => ({
     ...d,
     formattedDate: new Date(d.date).toLocaleDateString('en-US', {
@@ -60,137 +68,98 @@ export function DailyFinancialTrends({
     }),
   }));
 
-  // Totals for top legend summary
   const totalRevenue = dailyTrends.reduce((sum, d) => sum + d.revenue, 0);
   const totalSettlement = dailyTrends.reduce((sum, d) => sum + d.settlement, 0);
   const totalProfit = dailyTrends.reduce((sum, d) => sum + d.profit, 0);
-  const maxRevenue = dailyTrends.reduce((max, d) => Math.max(max, d.revenue), 0);
+
+  const showRevenue = activeSeries === 'all' || activeSeries === 'revenue';
+  const showSettlement = activeSeries === 'all' || activeSeries === 'settlement';
+  const showProfit = activeSeries === 'all' || activeSeries === 'profit';
+  const stacked = showRevenue && showSettlement;
 
   return (
-    <Card className="seller-card relative overflow-hidden h-full">
-      <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-6 pb-2 gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <BarChart2 className="h-5 w-5" />
-            </div>
-            <CardTitle className="font-headline text-xl font-black tracking-tight text-foreground">
+    <Card className="relative h-full overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(16,16,16,0.10)]">
+      <CardContent className="flex h-full flex-col p-6">
+        {/* Title + legend (reference Total Income card) */}
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-headline text-lg font-black tracking-tight text-foreground">
               Financial Trends
-            </CardTitle>
-          </div>
-        </div>
-
-        {/* Series Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setActiveSeries('all')}
-            className={cn(
-              'px-3.5 py-1.5 rounded-full text-xs font-black transition-all',
-              activeSeries === 'all'
-                ? 'seller-btn-gradient'
-                : 'bg-muted/60 text-muted-foreground hover:text-foreground'
-            )}
-          >
-            All Metrics
-          </button>
-          <button
-            onClick={() => setActiveSeries('revenue')}
-            className={cn(
-              'px-3.5 py-1.5 rounded-full text-xs font-black transition-all flex items-center gap-1.5',
-              activeSeries === 'revenue'
-                ? 'seller-btn-gradient'
-                : 'bg-muted/60 text-muted-foreground hover:text-foreground'
-            )}
-          >
-            <div className="h-2 w-2 rounded-full bg-[#ff5a1f]" />
-            Revenue
-          </button>
-          <button
-            onClick={() => setActiveSeries('settlement')}
-            className={cn(
-              'px-3.5 py-1.5 rounded-full text-xs font-black transition-all flex items-center gap-1.5',
-              activeSeries === 'settlement'
-                ? 'seller-btn-gradient'
-                : 'bg-muted/60 text-muted-foreground hover:text-foreground'
-            )}
-          >
-            <div className="h-2 w-2 rounded-full bg-[#111111] dark:bg-white" />
-            Settlement
-          </button>
-          <button
-            onClick={() => setActiveSeries('profit')}
-            className={cn(
-              'px-3.5 py-1.5 rounded-full text-xs font-black transition-all flex items-center gap-1.5',
-              activeSeries === 'profit'
-                ? 'seller-btn-gradient'
-                : 'bg-muted/60 text-muted-foreground hover:text-foreground'
-            )}
-          >
-            <div className="h-2 w-2 rounded-full bg-emerald-500" />
-            Profit
-          </button>
-        </div>
-      </CardHeader>
-
-      <CardContent className="p-6 pt-2">
-        {/* KPI Mini Summary Row */}
-        <div className="grid grid-cols-3 gap-3 mb-6">
-          <div className="rounded-2xl border border-border bg-muted/50 p-3.5">
-            <span className="text-[10px] font-black uppercase tracking-wider text-primary">
-              Period Revenue
-            </span>
-            <p className="mt-0.5 text-base font-black text-foreground sm:text-lg">
-              {formatINR(totalRevenue)}
+            </h3>
+            <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+              View your income in a certain period of time
             </p>
           </div>
-          <div className="rounded-2xl border border-border bg-muted/50 p-3.5">
-            <span className="text-[10px] font-black uppercase tracking-wider text-foreground">
-              Period Settlement
-            </span>
-            <p className="mt-0.5 text-base font-black text-foreground sm:text-lg">
-              {formatINR(totalSettlement)}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-muted/50 p-3.5">
-            <span
-              className={cn(
-                'text-[10px] font-bold uppercase tracking-wider',
-                totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'
-              )}
-            >
-              Period Profit / Loss
-            </span>
-            <p
-              className={cn(
-                'text-base sm:text-lg font-black mt-0.5',
-                totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'
-              )}
-            >
+          <Link
+            href="/finance?tab=reconciliation#order-performance"
+            className="flex shrink-0 items-center gap-1 text-[11px] font-black text-primary transition-colors hover:opacity-80"
+          >
+            Deep Analytics
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {/* Legend with period totals */}
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-bold text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#ff5a1f]" />
+            Revenue <span className="font-black text-foreground">{formatINR(totalRevenue)}</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#111111] dark:bg-white" />
+            Settlement <span className="font-black text-foreground">{formatINR(totalSettlement)}</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            Profit{' '}
+            <span className={cn('font-black', totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-600')}>
               {formatINR(totalProfit)}
-            </p>
-          </div>
+            </span>
+          </span>
         </div>
 
-        {/* Chart Canvas */}
-        <div className="h-[320px] w-full">
+        {/* Series filter pills (small, reference-clean) */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {SERIES.map((s) => (
+            <button
+              key={s.key}
+              onClick={() => setActiveSeries(s.key)}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black transition-all',
+                activeSeries === s.key
+                  ? 'bg-[#111111] text-white'
+                  : 'bg-muted/60 text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {s.dot && <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.dot }} />}
+              {s.label}
+            </button>
+          ))}
+          <span className="ml-auto text-[11px] font-semibold text-muted-foreground">{periodLabel}</span>
+        </div>
+
+        {/* Chart — orange/black stacked bars, animated grow on render */}
+        <div className="mt-4 min-h-[240px] w-full flex-1">
           {chartData.length === 0 ? (
-            <div className="flex h-full w-full flex-col items-center justify-center text-xs text-muted-foreground">
+            <div className="flex h-full w-full flex-col items-center justify-center text-center text-xs text-muted-foreground">
               <p className="font-bold">No reconciliation daily activity found for {periodLabel}.</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-[11px]">
                 Upload order and payment exports to populate daily velocity.
               </p>
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }} barCategoryGap="28%">
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(120,120,130,0.18)" />
+              <ComposedChart data={chartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="30%">
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(120,120,130,0.16)" />
                 <XAxis
                   dataKey="formattedDate"
                   tick={{ fontSize: 10, fill: '#8a8a93', fontWeight: 700 }}
                   axisLine={{ stroke: 'rgba(120,120,130,0.25)' }}
                   tickLine={false}
+                  minTickGap={24}
                 />
                 <YAxis
+                  width={42}
                   tick={{ fontSize: 10, fill: '#8a8a93', fontWeight: 700 }}
                   axisLine={false}
                   tickLine={false}
@@ -239,37 +208,33 @@ export function DailyFinancialTrends({
                   }}
                 />
 
-                {(activeSeries === 'all' || activeSeries === 'revenue') && (
-                  <Bar
-                    dataKey="revenue"
-                    name="revenue"
-                    fill="#ff5a1f"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={26}
-                    isAnimationActive
-                    animationDuration={1100}
-                    animationEasing="ease-out"
-                  >
-                    {chartData.map((entry, i) => (
-                      <Cell key={i} fill={entry.revenue === maxRevenue && maxRevenue > 0 ? '#111111' : '#ff5a1f'} />
-                    ))}
-                  </Bar>
-                )}
-
-                {(activeSeries === 'all' || activeSeries === 'settlement') && (
+                {showSettlement && (
                   <Bar
                     dataKey="settlement"
                     name="settlement"
+                    stackId={stacked ? 'flow' : undefined}
                     fill="#111111"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={26}
+                    radius={stacked ? [0, 0, 0, 0] : [6, 6, 0, 0]}
+                    maxBarSize={30}
                     isAnimationActive
                     animationDuration={1100}
                     animationEasing="ease-out"
                   />
                 )}
-
-                {(activeSeries === 'all' || activeSeries === 'profit') && (
+                {showRevenue && (
+                  <Bar
+                    dataKey="revenue"
+                    name="revenue"
+                    stackId={stacked ? 'flow' : undefined}
+                    fill="#ff5a1f"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={30}
+                    isAnimationActive
+                    animationDuration={1100}
+                    animationEasing="ease-out"
+                  />
+                )}
+                {showProfit && (
                   <Line
                     type="monotone"
                     dataKey="profit"
@@ -290,4 +255,3 @@ export function DailyFinancialTrends({
     </Card>
   );
 }
-

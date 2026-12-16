@@ -2,11 +2,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { formatINR } from '@/lib/format';
 import { apiFetch } from '@/lib/apiFetch';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -20,74 +19,51 @@ import { cn } from '@/lib/utils';
 import {
   AlertCircle,
   ArrowUpRight,
-  BarChart2,
   Eye,
   Globe,
+  ListFilter,
   MoreHorizontal,
   Package,
   RefreshCw,
-  RotateCcw,
-  Settings,
-  ShoppingCart,
-  Store,
-  Users,
-  Wallet,
+  Search,
 } from 'lucide-react';
 import type { RehanzaOrder, RehanzaProduct, RehanzaSummary } from '@/lib/rehanza/types';
 
-// Tabs are real links, not fake in-page content:
-// Orders → store page; Returns & RTO / Analytics → reconciliation (the real
-// returns & RTO home); Payments → payments; Customers → store customers tab;
-// Settings → settings.
-const PANEL_TABS = [
-  { label: 'Orders', href: '/website', icon: ShoppingCart, active: true },
-  { label: 'Returns & RTO', href: '/finance?tab=reconciliation', icon: RotateCcw, active: false },
-  { label: 'Payments', href: '/finance?tab=payouts', icon: Wallet, active: false },
-  { label: 'Customers', href: '/website?tab=customers', icon: Users, active: false },
-  { label: 'Analytics', href: '/finance?tab=reconciliation', icon: BarChart2, active: false },
-  { label: 'Settings', href: '/settings', icon: Settings, active: false },
-];
-
-const STATUS_STYLES: Record<string, string> = {
-  processing: 'border-blue-500/30 bg-blue-500/10 text-blue-300',
-  completed: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-  cancelled: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
-  refunded: 'border-orange-500/30 bg-orange-500/10 text-orange-300',
-  pending: 'border-border bg-muted/50 text-foreground',
-  'on-hold': 'border-yellow-500/30 bg-yellow-500/10 text-yellow-300',
-  failed: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
+const STATUS_DOTS: Record<string, string> = {
+  processing: 'bg-blue-500',
+  completed: 'bg-emerald-500',
+  cancelled: 'bg-rose-500',
+  refunded: 'bg-orange-500',
+  pending: 'bg-zinc-400',
+  'on-hold': 'bg-yellow-500',
+  failed: 'bg-rose-500',
 };
 
-function formatOrderDate(value: string | null): { date: string; time: string } {
-  if (!value) return { date: '—', time: '' };
+function formatOrderDate(value: string | null): string {
+  if (!value) return '—';
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return { date: '—', time: '' };
-  return {
-    date: format(d, 'dd MMM yyyy'),
-    time: format(d, 'hh:mm a'),
-  };
+  if (Number.isNaN(d.getTime())) return '—';
+  return format(d, 'dd MMM yyyy, hh:mm a');
 }
 
-function paymentBadge(order: RehanzaOrder): { label: string; className: string } {
-  if (order.payment_method === 'cod') {
-    return { label: 'COD', className: 'border-purple-500/30 bg-purple-500/10 text-purple-300' };
-  }
-  return {
-    label: order.payment_method_title || order.payment_method || '—',
-    className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-  };
+function paymentLabel(order: RehanzaOrder): string {
+  if (order.payment_method === 'cod') return 'COD';
+  return order.payment_method_title || order.payment_method || '—';
 }
 
 /**
- * Rehanza Store / Orders panel — a live preview of the newest website
- * orders from the REHANZA Commerce API. Every row is real data; product
- * thumbnails come from the live products endpoint, matched by product_id.
+ * Recent Activities (reference table card) — live preview of the newest
+ * website orders from the REHANZA Commerce API, with today summary line,
+ * client-side search + status filter over the shown rows.
  */
 export function WebsiteOrdersPanel() {
   const [orders, setOrders] = useState<RehanzaOrder[]>([]);
   const [productImages, setProductImages] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [selected, setSelected] = useState<Set<number>>(new Set());
   // Merged from WebsiteToday (Phase 2): today summary strip
   const [todaySummary, setTodaySummary] = useState<RehanzaSummary | null>(null);
   const [todayLoading, setTodayLoading] = useState(true);
@@ -154,239 +130,281 @@ export function WebsiteOrdersPanel() {
     };
   }, []);
 
+  const statuses = useMemo(
+    () => Array.from(new Set(orders.map((o) => o.status))),
+    [orders]
+  );
+
+  const visibleOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((order) => {
+      if (statusFilter !== 'all' && order.status !== statusFilter) return false;
+      if (!q) return true;
+      const customer = `${order.customer.first_name || ''} ${order.customer.last_name || ''}`.toLowerCase();
+      const product = (order.items[0]?.name || '').toLowerCase();
+      return (
+        String(order.number).toLowerCase().includes(q) ||
+        customer.includes(q) ||
+        product.includes(q) ||
+        order.status.toLowerCase().includes(q)
+      );
+    });
+  }, [orders, search, statusFilter]);
+
+  const toggleSelected = (id: number) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   return (
-    <section className="space-y-3">
-      <Card className="seller-card relative overflow-hidden">
-        <CardContent className="p-5 sm:p-6">
-          {/* Panel header */}
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Store className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="font-headline text-xl font-black tracking-tight text-foreground">
-                  Rehanza Store / Orders
-                </h2>
-                <p className="text-xs text-muted-foreground mt-0.5 font-medium">
-                  Manage customer orders from your REHANZA store (WooCommerce).
-                </p>
-              </div>
-            </div>
+    <Card className="relative h-full overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(16,16,16,0.10)]">
+      <CardContent className="p-5 sm:p-6">
+        {/* Header: title left, search + filter right (reference) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-headline text-lg font-black tracking-tight text-foreground">
+              Recent Activities
+            </h2>
+            <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+              Latest orders from your Rehanza Store (WooCommerce)
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3.5 py-2 transition-all focus-within:border-primary/50 focus-within:bg-card">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search"
+                className="w-28 bg-transparent text-sm font-semibold text-foreground outline-none placeholder:text-muted-foreground sm:w-36"
+              />
+            </label>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-bold transition-all',
+                    statusFilter !== 'all'
+                      ? 'border-[#111111] bg-[#111111] text-white'
+                      : 'border-border bg-muted/40 text-foreground hover:bg-muted'
+                  )}
+                >
+                  {statusFilter === 'all' ? 'Filter' : statusFilter}
+                  <ListFilter className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="rounded-xl border-border bg-card p-1 text-foreground shadow-2xl">
+                <DropdownMenuItem
+                  onClick={() => setStatusFilter('all')}
+                  className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-bold capitalize hover:bg-muted/60"
+                >
+                  All statuses
+                </DropdownMenuItem>
+                {statuses.map((status) => (
+                  <DropdownMenuItem
+                    key={status}
+                    onClick={() => setStatusFilter(status)}
+                    className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-bold capitalize hover:bg-muted/60"
+                  >
+                    <span className={cn('mr-2 h-2 w-2 rounded-full', STATUS_DOTS[status] || STATUS_DOTS.pending)} />
+                    {status}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Link
               href="/website"
-              className="text-xs text-primary hover:opacity-80 font-bold flex items-center gap-1 transition-colors"
+              className="flex items-center gap-1 text-xs font-black text-primary transition-colors hover:opacity-80"
             >
-              <span>View all orders</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              View all <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
+        </div>
 
-          {/* Rehanza.in — Today (merged WebsiteToday strip) */}
-          <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border border-border bg-muted/40 p-4">
-            <span className="flex items-center gap-2 text-foreground">
-              <Globe className="h-4 w-4 text-primary" />
-              <span className="text-xs font-bold uppercase tracking-wider">Rehanza.in — Today</span>
+        {/* Today summary line */}
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs">
+          <span className="flex items-center gap-1.5 font-bold text-foreground">
+            <Globe className="h-3.5 w-3.5 text-primary" /> Rehanza.in — Today
+          </span>
+          {todayLoading ? (
+            <Skeleton className="h-4 w-40 bg-muted" />
+          ) : !todayAvailable || !todaySummary ? (
+            <span className="font-semibold text-muted-foreground">
+              Website data unavailable — check the server API configuration.
             </span>
-            {todayLoading ? (
-              <>
-                <Skeleton className="h-6 w-24 bg-muted" />
-                <Skeleton className="h-6 w-24 bg-muted" />
-              </>
-            ) : !todayAvailable || !todaySummary ? (
-              <span className="text-sm font-bold text-foreground/70">
-                Website data unavailable — check the server API configuration.
+          ) : (
+            <>
+              <span className="font-semibold text-muted-foreground">
+                Orders today: <span className="font-black text-foreground">{todaySummary.orders_today}</span>
               </span>
-            ) : (
-              <>
-                <span className="text-sm">
-                  <span className="text-foreground/70 font-bold">Orders today: </span>
-                  <span className="font-black text-white">{todaySummary.orders_today}</span>
+              <span className="font-semibold text-muted-foreground">
+                Sales today: <span className="font-black text-foreground">{formatINR(todaySummary.sales_today)}</span>
+              </span>
+              {Object.entries(todaySummary.status_counts).map(([status, count]) => (
+                <span key={status} className="font-semibold capitalize text-muted-foreground">
+                  {status}: <span className="font-black text-foreground">{count}</span>
                 </span>
-                <span className="text-sm">
-                  <span className="text-foreground/70 font-bold">Sales today: </span>
-                  <span className="font-black text-white">{formatINR(todaySummary.sales_today)}</span>
-                </span>
-                {Object.entries(todaySummary.status_counts).map(([status, count]) => (
-                  <span key={status} className="text-sm">
-                    <span className="font-bold capitalize text-foreground/70">{status}: </span>
-                    <span className="font-black text-white">{count}</span>
-                  </span>
-                ))}
-              </>
-            )}
-          </div>
+              ))}
+            </>
+          )}
+        </div>
 
-          {/* Tabs — real destinations */}
-          <div className="flex flex-wrap gap-2 mt-5">
-            {PANEL_TABS.map((tab) => (
-              <Link
-                key={tab.label}
-                href={tab.href}
-                className={cn(
-                  'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all',
-                  tab.active
-                    ? 'seller-btn-gradient'
-                    : 'border border-border bg-muted/50 text-foreground hover:text-foreground hover:bg-muted'
-                )}
-              >
-                <tab.icon className="h-3.5 w-3.5" />
-                {tab.label}
-              </Link>
-            ))}
-          </div>
-
-          {/* Orders preview */}
-          <div className="mt-5">
-            {error ? (
-              <div className="p-4 rounded-2xl border border-red-500/30 bg-red-500/10 text-red-200 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <AlertCircle className="h-5 w-5 text-red-400 shrink-0" />
-                  <p className="text-sm font-bold">{error}</p>
-                </div>
-                <Button size="sm" variant="outline" onClick={fetchPanel} className="text-xs shrink-0">
-                  <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-                  Retry
-                </Button>
+        {/* Activities table */}
+        <div className="mt-4">
+          {error ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-red-700">
+              <div className="flex items-center gap-3">
+                <AlertCircle className="h-5 w-5 shrink-0 text-red-500" />
+                <p className="text-sm font-bold">{error}</p>
               </div>
-            ) : loading ? (
-              <div className="space-y-2">
-                {[0, 1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-14 w-full rounded-xl bg-muted" />
-                ))}
-              </div>
-            ) : orders.length === 0 ? (
-              <p className="py-10 text-center text-sm font-bold text-muted-foreground">
-                No orders found.
-              </p>
-            ) : (
-              <div className="overflow-x-auto -mx-1 px-1">
-                <table className="seller-table w-full min-w-[760px] text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="py-3 pr-4 text-[10px] font-black uppercase tracking-wider text-muted-foreground">Order ID</th>
-                      <th className="py-3 pr-4 text-[10px] font-black uppercase tracking-wider text-muted-foreground">Customer</th>
-                      <th className="py-3 pr-4 text-[10px] font-black uppercase tracking-wider text-muted-foreground">Products</th>
-                      <th className="py-3 pr-4 text-[10px] font-black uppercase tracking-wider text-muted-foreground text-right">Amount</th>
-                      <th className="py-3 pr-4 text-[10px] font-black uppercase tracking-wider text-muted-foreground">Payment</th>
-                      <th className="py-3 pr-4 text-[10px] font-black uppercase tracking-wider text-muted-foreground">Status</th>
-                      <th className="py-3 pr-4 text-[10px] font-black uppercase tracking-wider text-muted-foreground">Date</th>
-                      <th className="py-3 text-[10px] font-black uppercase tracking-wider text-muted-foreground text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {orders.map((order) => {
-                      const firstItem = order.items[0];
-                      const thumb = firstItem ? productImages[firstItem.product_id] : undefined;
-                      const { date, time } = formatOrderDate(order.date_created);
-                      const pay = paymentBadge(order);
-                      return (
-                        <tr key={order.id} className="border-b border-border/70">
-                          <td className="py-3.5 pr-4 font-black text-white whitespace-nowrap">#{order.number}</td>
-                          <td className="py-3.5 pr-4">
-                            <span className="block text-sm font-bold text-white">
-                              {`${order.customer.first_name || ''} ${order.customer.last_name || ''}`.trim() || '—'}
-                            </span>
-                            <span className="block text-xs text-muted-foreground">{order.customer.email || '—'}</span>
-                          </td>
-                          <td className="py-3.5 pr-4">
-                            {firstItem ? (
-                              <span className="flex items-center gap-2.5">
-                                {thumb ? (
-                                  <Image
-                                    src={thumb}
-                                    alt={firstItem.name}
-                                    width={36}
-                                    height={36}
-                                    className="h-9 w-9 rounded-lg object-cover shrink-0 ring-1 ring-border"
-                                  />
-                                ) : (
-                                  <span className="h-9 w-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                                    <Package className="h-4 w-4 text-foreground" />
-                                  </span>
-                                )}
-                                <span>
-                                  <span className="block text-sm font-bold text-white leading-tight">{firstItem.name}</span>
-                                  <span className="block text-xs text-muted-foreground">
-                                    Qty: {firstItem.quantity}
-                                    {order.items.length > 1 ? ` · +${order.items.length - 1} more` : ''}
-                                  </span>
-                                </span>
-                              </span>
+              <Button size="sm" variant="outline" onClick={fetchPanel} className="shrink-0 text-xs">
+                <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Retry
+              </Button>
+            </div>
+          ) : loading ? (
+            <div className="space-y-2">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-14 w-full rounded-xl bg-muted" />
+              ))}
+            </div>
+          ) : visibleOrders.length === 0 ? (
+            <p className="py-10 text-center text-sm font-bold text-muted-foreground">
+              {orders.length === 0 ? 'No orders found.' : 'No orders match your search/filter.'}
+            </p>
+          ) : (
+            <div className="-mx-1 overflow-x-auto px-1">
+              <table className="w-full min-w-[720px] border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="w-10 py-3 pr-2" />
+                    <th className="py-3 pr-4 text-[11px] font-bold text-muted-foreground">Order ID</th>
+                    <th className="py-3 pr-4 text-[11px] font-bold text-muted-foreground">Activity</th>
+                    <th className="py-3 pr-4 text-[11px] font-bold text-muted-foreground">Price</th>
+                    <th className="py-3 pr-4 text-[11px] font-bold text-muted-foreground">Status</th>
+                    <th className="py-3 pr-4 text-[11px] font-bold text-muted-foreground">Date</th>
+                    <th className="w-16 py-3 text-right text-[11px] font-bold text-muted-foreground" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleOrders.map((order) => {
+                    const firstItem = order.items[0];
+                    const thumb = firstItem ? productImages[firstItem.product_id] : undefined;
+                    const customerName =
+                      `${order.customer.first_name || ''} ${order.customer.last_name || ''}`.trim() || '—';
+                    const isSelected = selected.has(order.id);
+                    return (
+                      <tr
+                        key={order.id}
+                        className={cn(
+                          'border-b border-border/60 transition-colors hover:bg-muted/40',
+                          isSelected && 'bg-primary/5'
+                        )}
+                      >
+                        <td className="py-3.5 pr-2">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelected(order.id)}
+                            aria-label={`Select order ${order.number}`}
+                            className="h-4 w-4 cursor-pointer rounded accent-[#111111]"
+                          />
+                        </td>
+                        <td className="whitespace-nowrap py-3.5 pr-4 text-sm font-bold text-foreground">
+                          #{order.number}
+                        </td>
+                        <td className="py-3.5 pr-4">
+                          <span className="flex items-center gap-2.5">
+                            {thumb ? (
+                              <Image
+                                src={thumb}
+                                alt={firstItem?.name || 'Product'}
+                                width={36}
+                                height={36}
+                                className="h-9 w-9 shrink-0 rounded-lg object-cover ring-1 ring-border"
+                              />
                             ) : (
-                              <span className="text-xs text-muted-foreground">—</span>
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                                <Package className="h-4 w-4 text-muted-foreground" />
+                              </span>
                             )}
-                          </td>
-                          <td className="py-3.5 pr-4 text-right font-black text-white whitespace-nowrap">
-                            {formatINR(order.total)}
-                          </td>
-                          <td className="py-3.5 pr-4">
-                            <Badge variant="outline" className={cn('h-6 px-2 rounded-md font-bold text-[10px] uppercase tracking-wider', pay.className)}>
-                              {pay.label}
-                            </Badge>
-                          </td>
-                          <td className="py-3.5 pr-4">
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                'h-6 px-2 rounded-md font-bold text-[10px] uppercase tracking-wider',
-                                STATUS_STYLES[order.status] || STATUS_STYLES.pending
-                              )}
-                            >
-                              {order.status}
-                            </Badge>
-                          </td>
-                          <td className="py-3.5 pr-4 whitespace-nowrap">
-                            <span className="block text-sm text-foreground">{date}</span>
-                            <span className="block text-xs text-muted-foreground">{time}</span>
-                          </td>
-                          <td className="py-3.5 text-right whitespace-nowrap">
-                            <Link
-                              href="/website"
-                              title="View order on the Rehanza Store page"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Link>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <button
-                                  type="button"
-                                  title="More actions"
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-bold leading-tight text-foreground">
+                                {firstItem?.name || 'Order'}
+                                {order.items.length > 1 ? ` +${order.items.length - 1} more` : ''}
+                              </span>
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {customerName}
+                                {firstItem ? ` · Qty ${firstItem.quantity}` : ''}
+                              </span>
+                            </span>
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap py-3.5 pr-4">
+                          <span className="block text-sm font-black text-foreground">{formatINR(order.total)}</span>
+                          <span className="block text-[11px] font-semibold text-muted-foreground">
+                            {paymentLabel(order)}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap py-3.5 pr-4">
+                          <span className="flex items-center gap-1.5 text-sm font-bold capitalize text-foreground">
+                            <span className={cn('h-2 w-2 rounded-full', STATUS_DOTS[order.status] || STATUS_DOTS.pending)} />
+                            {order.status}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap py-3.5 pr-4 text-sm font-medium text-muted-foreground">
+                          {formatOrderDate(order.date_created)}
+                        </td>
+                        <td className="whitespace-nowrap py-3.5 text-right">
+                          <Link
+                            href="/website"
+                            title="View order on the Rehanza Store page"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Link>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                type="button"
+                                title="More actions"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              >
+                                <MoreHorizontal className="h-4 w-4" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="rounded-xl border-border bg-card p-1 text-foreground shadow-2xl">
+                              <DropdownMenuItem asChild>
+                                <Link href="/website" className="cursor-pointer rounded-lg px-2.5 py-2 text-xs hover:bg-muted/60">
+                                  Open on Rehanza Store page
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem asChild>
+                                <a
+                                  href={`https://rehanza.in/wp-admin/post.php?post=${order.id}&action=edit`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="cursor-pointer rounded-lg px-2.5 py-2 text-xs hover:bg-muted/60"
                                 >
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="bg-card border-border text-foreground shadow-2xl rounded-xl p-1">
-                                <DropdownMenuItem asChild>
-                                  <Link href="/website" className="text-xs px-2.5 py-2 rounded-lg hover:bg-muted/60 cursor-pointer">
-                                    Open on Rehanza Store page
-                                  </Link>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                  <a
-                                    href={`https://rehanza.in/wp-admin/post.php?post=${order.id}&action=edit`}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-xs px-2.5 py-2 rounded-lg hover:bg-muted/60 cursor-pointer"
-                                  >
-                                    Open in WordPress Admin
-                                  </a>
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </section>
+                                  Open in WordPress Admin
+                                </a>
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

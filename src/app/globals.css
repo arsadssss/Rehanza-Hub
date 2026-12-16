@@ -854,7 +854,7 @@ body > * {
    black cards, pill navigation. Dark Glass (.dark) keeps
    the dark variant above; blue theme untouched.
    ========================================================= */
-.theme-classic:not(.dark) .dashboard-shell { background: #f4f4f5; }
+.theme-classic:not(.dark) .dashboard-shell { background: #e9e9eb; }
 .theme-classic:not(.dark) .glass-panel,
 .theme-classic:not(.dark) .glass-panel-soft,
 .theme-classic:not(.dark) .seller-card {
@@ -998,3 +998,22 @@ body > * {
 .finexy-card-black h2, .finexy-card-orange h2,
 .finexy-card-black p, .finexy-card-orange p { color: #ffffff !important; }
 .finexy-card-black .finexy-sub, .finexy-card-orange .finexy-sub { color: rgba(255,255,255,0.72) !important; }
+
+/* Dashboard card entrance motion (Finexy reference) */
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-card-in {
+  opacity: 0;
+  animation: card-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes progress-grow {
+  from { width: 0; }
+}
+.animate-progress-grow {
+  animation: progress-grow 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-card-in, .animate-progress-grow { animation: none; opacity: 1; }
+}

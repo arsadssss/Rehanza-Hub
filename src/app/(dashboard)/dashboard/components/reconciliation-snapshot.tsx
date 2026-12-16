@@ -26,6 +26,8 @@ interface ReconciliationSnapshotProps {
   periodLabel: string;
   error?: string | null;
   onRetry?: () => void;
+  /** Reference bottom-left progress-card layout (dashboard grid). */
+  compact?: boolean;
 }
 
 export function ReconciliationSnapshot({
@@ -34,8 +36,23 @@ export function ReconciliationSnapshot({
   periodLabel,
   error,
   onRetry,
+  compact = false,
 }: ReconciliationSnapshotProps) {
   // 1. Loading State -> Skeletons
+  if (loading && compact) {
+    return (
+      <Card className="p-6 space-y-4">
+        <Skeleton className="h-5 w-40 bg-muted" />
+        <Skeleton className="h-2.5 w-full rounded-full bg-muted" />
+        <Skeleton className="h-4 w-56 bg-muted/60" />
+        <div className="grid grid-cols-3 gap-3 pt-1">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-14 w-full rounded-2xl bg-muted/60" />
+          ))}
+        </div>
+      </Card>
+    );
+  }
   if (loading) {
     return (
       <div className="space-y-3">
@@ -69,6 +86,26 @@ export function ReconciliationSnapshot({
   }
 
   // 2. Error or Missing Data State (when not loading) -> Polished Error Card, NEVER infinite skeleton
+  if ((error || !summary) && compact) {
+    return (
+      <Card className="p-6 text-center">
+        <div className="flex flex-col items-center justify-center space-y-2.5">
+          <div className="rounded-2xl bg-rose-500/10 p-3 text-rose-500">
+            <AlertTriangle className="h-6 w-6" />
+          </div>
+          <h3 className="font-headline text-base font-black text-foreground">Reconciliation</h3>
+          <p className="text-xs text-muted-foreground">
+            {error || `Unable to load reconciliation snapshot for ${periodLabel}.`}
+          </p>
+          {onRetry && (
+            <Button onClick={onRetry} variant="outline" size="sm" className="mt-1 text-xs font-bold">
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Retry Loading
+            </Button>
+          )}
+        </div>
+      </Card>
+    );
+  }
   if (error || !summary) {
     return (
       <div className="space-y-3">
@@ -116,6 +153,19 @@ export function ReconciliationSnapshot({
   }
 
   // 3. Empty Data State (0 total orders)
+  if (summary.orders.totalOrders === 0 && compact) {
+    return (
+      <Card className="p-6 text-center">
+        <h3 className="font-headline text-base font-black text-foreground">Reconciliation</h3>
+        <p className="mt-2 text-sm font-bold text-foreground">
+          No reconciliation data recorded for {periodLabel}.
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Upload Meesho Orders and Payments CSV files in Reconciliation Center to populate.
+        </p>
+      </Card>
+    );
+  }
   if (summary.orders.totalOrders === 0) {
     return (
       <div className="space-y-3">
@@ -161,6 +211,70 @@ export function ReconciliationSnapshot({
   // Profit calculations
   const netProfit = summary.finalPayoutNetProfit;
   const isLoss = netProfit < 0;
+
+
+  // Compact reference layout: settlement progress bar + metric rows
+  if (compact) {
+    const settlementPct = summary.totalSalesInvoice > 0
+      ? Math.min(100, Math.max(0, (summary.settlementAmount / summary.totalSalesInvoice) * 100))
+      : 0;
+    return (
+      <Card className="relative h-full overflow-hidden p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(16,16,16,0.10)]">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-headline text-base font-black tracking-tight text-foreground">
+              Settlement Progress
+            </h3>
+            <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+              Reconciliation · {periodLabel}
+            </p>
+          </div>
+          <Link
+            href="/finance?tab=reconciliation#settlement-profit"
+            className="flex shrink-0 items-center gap-1 text-[11px] font-black text-primary transition-colors hover:opacity-80"
+          >
+            Recon Center <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-5 h-2.5 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            className="animate-progress-grow h-full rounded-full bg-gradient-to-r from-[#ff6a2b] to-[#ff4d0d]"
+            style={{ width: `${settlementPct}%` }}
+          />
+        </div>
+        <div className="mt-2.5 flex items-center justify-between text-xs">
+          <span className="font-black text-foreground">
+            {formatINRWithDecimals(summary.settlementAmount)}{' '}
+            <span className="font-semibold text-muted-foreground">settled</span>
+          </span>
+          <span className="font-semibold text-muted-foreground">
+            {settlementPct.toFixed(1)}% of {formatINRWithDecimals(summary.totalSalesInvoice)}
+          </span>
+        </div>
+
+        <div className="mt-5 grid grid-cols-3 gap-3">
+          <Link href="/finance?tab=reconciliation#returns-rto" className="rounded-2xl bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:bg-amber-500/10">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Returns & RTO</p>
+            <p className="mt-1 text-lg font-black leading-none text-amber-700">{combinedReturnRtoRate}%</p>
+            <p className="mt-1 text-[11px] font-semibold text-muted-foreground">{totalReturnAndRto} units</p>
+          </Link>
+          <Link href="/finance?tab=reconciliation#order-performance" className="rounded-2xl bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:bg-emerald-500/10">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Delivered</p>
+            <p className="mt-1 text-lg font-black leading-none text-foreground">{orders.deliveredOrders}</p>
+            <p className="mt-1 text-[11px] font-semibold text-emerald-600">{orders.deliveredRate}% of {orders.totalOrders}</p>
+          </Link>
+          <Link href="/finance?tab=reconciliation#settlement-profit" className={cn('rounded-2xl p-3 transition-all hover:-translate-y-0.5', isLoss ? 'bg-rose-500/10' : 'bg-emerald-500/10')}>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{isLoss ? 'Net Loss' : 'Net Profit'}</p>
+            <p className={cn('mt-1 truncate text-lg font-black leading-none', isLoss ? 'text-rose-600' : 'text-emerald-600')}>
+              {formatINRWithDecimals(netProfit)}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold text-muted-foreground">Net {orders.netOrders} orders</p>
+          </Link>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-3">

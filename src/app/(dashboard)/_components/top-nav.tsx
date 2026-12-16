@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
-import { useSession } from 'next-auth/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { signOut, useSession } from 'next-auth/react';
 import {
   LayoutDashboard,
   Package,
@@ -21,9 +21,11 @@ import {
   ChevronDown,
   Check,
   Plus,
+  RefreshCw,
+  CircleHelp,
+  LogOut,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,6 +35,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { LogoutButton } from '@/components/logout-button';
+import { MobileHeader } from './mobile-header';
+import { MobileBottomNav } from './mobile-bottom-nav';
 import { apiFetch } from '@/lib/apiFetch';
 import { cn } from '@/lib/utils';
 import { useAiChat } from '@/components/ai/ai-chat-context';
@@ -58,19 +62,25 @@ export const navItems = [
 ];
 
 /**
- * Finexy top pill navigation (desktop). Replaces the old left sidebar +
- * top navbar; all logic is preserved: sidebar_config visibility + pinned
- * items + 'sidebar-config-updated', active-route detection, account
- * switcher, global search, AI Copilot trigger, sign-out.
+ * Finexy app shell (reference-matched): the whole app sits in ONE white
+ * rounded container on a gray canvas. Header: logo + brand left, text pill
+ * nav center (active = black pill), right = Copilot, account pill, circle
+ * icon group (search / refresh / bell) and the profile chip. Left: narrow
+ * icon rail (active = black circle), help + logout at the bottom.
+ * All logic preserved: sidebar_config visibility + pinned items +
+ * 'sidebar-config-updated', active-route detection, account switcher,
+ * global search, AI Copilot trigger, profile photo, sign-out.
  */
-export function TopNav() {
+export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = useSession();
   const { isOpen: isAiOpen, toggleChat: toggleAiChat } = useAiChat();
 
   const [sidebarConfig, setSidebarConfig] = useState<Record<string, boolean>>({});
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [activeAccount, setActiveAccount] = useState<{ id: string; name: string }>({
     id: '',
     name: 'Rehanza',
@@ -153,6 +163,10 @@ export function TopNav() {
     return () => window.removeEventListener(ACTIVE_ACCOUNT_CHANGED_EVENT, handleAccountChange);
   }, []);
 
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchQuery.trim();
@@ -161,6 +175,7 @@ export function TopNav() {
   };
 
   const userName = session?.user?.name ?? 'User';
+  const userEmail = session?.user?.email ?? '';
   const userRole = (session?.user as { role?: string } | undefined)?.role || 'Member';
   const firstLetter = userName.charAt(0).toUpperCase();
   const currentPath = pathname ?? '';
@@ -192,210 +207,320 @@ export function TopNav() {
   );
   const primaryNavItems = visibleNavItems.filter((item) => item.group !== 'SECONDARY');
   const secondaryNavItems = visibleNavItems.filter((item) => item.group === 'SECONDARY');
+  // Rail: primary items + Reports + Settings (Profile lives in the header chip).
+  const railItems = visibleNavItems.filter((item) => item.href !== '/profile');
+
+  const railButtonClass = (isActive: boolean) =>
+    cn(
+      'flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200',
+      isActive
+        ? 'bg-foreground text-background shadow-sm'
+        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+    );
 
   return (
-    <header className="sticky top-0 z-40 hidden md:block px-4 pt-4 lg:px-8">
-      <div className="mx-auto flex max-w-[1600px] items-center gap-3 rounded-full border border-border bg-card/95 py-2 pl-4 pr-2 shadow-[0_1px_2px_rgba(16,16,16,0.04),0_12px_32px_rgba(16,16,16,0.06)] backdrop-blur-xl">
-        {/* Logo */}
-        <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5" title="Rehanza Hub">
-          <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary/10">
-            <Image src="/images/favicon.png" alt="Rehanza Hub" width={36} height={36} className="h-full w-full object-contain p-1" />
-          </span>
-          <span className="hidden font-headline text-base font-black tracking-tight text-foreground xl:block">
-            Rehanza
-          </span>
-          <span className="hidden h-2 w-2 rounded-full bg-emerald-500 animate-pulse xl:block" title="Live Sync: Online" />
-        </Link>
-
-        {/* Pill navigation */}
-        <nav className="mx-auto flex items-center gap-1 rounded-full bg-muted/70 p-1" aria-label="Primary">
-          {primaryNavItems.map((item) => {
-            const isActive = isItemActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                title={item.label}
-                className={cn(
-                  'flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-bold transition-all duration-200 lg:px-4',
-                  isActive
-                    ? 'bg-foreground text-background shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                <item.icon className="h-4 w-4 shrink-0 lg:hidden 2xl:block" />
-                <span className="hidden lg:inline">{item.label}</span>
-                <span className="lg:hidden">{item.label.split(' ')[0]}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Search */}
-        <form onSubmit={handleSearchSubmit} className="relative hidden shrink-0 2xl:block">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search orders..."
-            className="seller-input h-10 w-44 rounded-full pl-10 pr-4 text-xs font-medium"
-          />
-        </form>
-
-        {/* AI Copilot */}
-        <button
-          type="button"
-          onClick={toggleAiChat}
-          title="Open Rehanza AI Business Copilot"
-          aria-label="Open Rehanza AI Business Copilot"
-          aria-expanded={isAiOpen}
-          className={cn(
-            'flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-black uppercase tracking-wider transition-all active:scale-95',
-            isAiOpen
-              ? 'bg-primary text-primary-foreground shadow-[0_8px_20px_rgba(255,90,31,0.35)]'
-              : 'bg-primary/10 text-primary hover:bg-primary/15'
-          )}
-        >
-          <Sparkles className="h-4 w-4" />
-          <span className="hidden xl:inline">Copilot</span>
-        </button>
-
-        {/* Notifications -> Tasks */}
-        <button
-          type="button"
-          onClick={() => router.push('/tasks')}
-          title="Notifications & Tasks"
-          className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <Bell className="h-[18px] w-[18px]" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
-        </button>
-
-        {/* Secondary: Reports / Profile / Settings */}
-        {secondaryNavItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            title={item.label}
-            aria-label={item.label}
-            className={cn(
-              'hidden h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors lg:flex',
-              isItemActive(item.href)
-                ? 'bg-foreground text-background'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-            )}
-          >
-            <item.icon className="h-[18px] w-[18px]" />
+    <div className="dashboard-shell flex min-h-screen w-full flex-col bg-[#e9e9eb] dark:bg-background md:h-dvh md:overflow-hidden md:p-4 lg:p-5">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col md:min-h-0">
+        {/* ===== Header: one white rounded-full pill bar (reference) ===== */}
+        <header className="mb-4 hidden shrink-0 items-center gap-3 rounded-full bg-card py-2 pl-4 pr-2 shadow-[0_1px_2px_rgba(16,16,16,0.04),0_16px_40px_rgba(16,16,16,0.08)] md:flex lg:pl-5">
+          {/* Logo + brand */}
+          <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5" title="Rehanza Hub">
+            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary">
+              <Image src="/images/favicon.png" alt="Rehanza Hub" width={36} height={36} className="h-full w-full object-contain p-1 brightness-0 invert" />
+            </span>
+            <span className="font-headline text-[17px] font-black tracking-tight text-foreground">
+              Rehanza
+            </span>
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" title="Live Sync: Online" />
           </Link>
-        ))}
 
-        {/* Account switcher */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-10 shrink-0 gap-1.5 rounded-full bg-muted/70 px-3 text-xs font-bold hover:bg-muted">
-              <Store className="h-3.5 w-3.5 text-primary" />
-              <span className="max-w-[110px] truncate">{activeAccount.name}</span>
-              <ChevronDown className="h-3 w-3 text-muted-foreground" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1">
-            <DropdownMenuLabel className="px-2 py-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Switch Account
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {availableAccounts.length > 0 ? (
-              availableAccounts.map((acc) => {
-                const isSelected = acc.id === activeAccount.id;
-                return (
-                  <DropdownMenuItem
-                    key={acc.id}
-                    onClick={() => {
-                      setStoredAccount(acc);
-                      setActiveAccount(acc);
-                    }}
-                    className={cn(
-                      'flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-xs',
-                      isSelected ? 'bg-primary/10 font-bold text-primary' : 'text-foreground'
-                    )}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Store className="h-3.5 w-3.5 text-muted-foreground" />
-                      {acc.name}
-                    </span>
-                    {isSelected && <Check className="h-3.5 w-3.5 text-primary" />}
-                  </DropdownMenuItem>
-                );
-              })
-            ) : (
-              <DropdownMenuItem
-                onClick={() => {
-                  const def = { id: '1323beea-04db-4d44-a1ca-3ab7a1556f09', name: 'Rehanza' };
-                  setStoredAccount(def);
-                  setActiveAccount(def);
-                }}
-                className="rounded-xl bg-primary/10 px-2.5 py-2 text-xs font-bold text-primary"
-              >
-                <span>Rehanza (Primary)</span>
-                <Check className="ml-auto h-3.5 w-3.5" />
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        {/* New Order */}
-        <Link
-          href="/website"
-          title="Open Rehanza Store orders"
-          className="hidden h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-black text-primary-foreground shadow-[0_8px_20px_rgba(255,90,31,0.30)] transition-all hover:bg-primary/90 active:scale-95 xl:flex"
-        >
-          <Plus className="h-4 w-4" />
-          New Order
-        </Link>
-
-        {/* User menu */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button type="button" className="flex shrink-0 items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-muted" title={userName}>
-              <Avatar className="h-9 w-9">
-                {profilePhoto ? (
-                  <AvatarImage src={profilePhoto} alt={userName} className="object-cover" />
-                ) : null}
-                <AvatarFallback className="bg-foreground text-xs font-black text-background">
-                  {firstLetter}
-                </AvatarFallback>
-              </Avatar>
-              <span className="hidden max-w-[120px] flex-col text-left leading-tight 2xl:flex">
-                <span className="truncate text-xs font-black text-foreground">{userName}</span>
-                <span className="truncate text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  {userRole}
-                </span>
-              </span>
-              <ChevronDown className="hidden h-3.5 w-3.5 text-muted-foreground 2xl:block" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52 rounded-2xl p-1">
-            <DropdownMenuLabel className="px-2 py-1.5">
-              <span className="block truncate text-sm font-black text-foreground">{userName}</span>
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {userRole}
-              </span>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {secondaryNavItems.map((item) => (
-              <DropdownMenuItem key={item.href} asChild className="cursor-pointer rounded-xl px-2.5 py-2 text-xs font-bold lg:hidden">
-                <Link href={item.href} className="flex items-center gap-2">
-                  <item.icon className="h-3.5 w-3.5 text-muted-foreground" />
-                  {item.label}
+          {/* Center text pill nav — active = black pill (reference) */}
+          <nav className="mx-auto flex items-center gap-0.5" aria-label="Primary">
+            {primaryNavItems.map((item) => {
+              const isActive = isItemActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  title={item.label}
+                  className={cn(
+                    'whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-all duration-200 lg:px-4',
+                    isActive
+                      ? 'bg-foreground text-background shadow-sm'
+                      : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+                  )}
+                >
+                  <span className="hidden lg:inline">{item.label}</span>
+                  <span className="lg:hidden">{item.label.split(' ')[0]}</span>
                 </Link>
-              </DropdownMenuItem>
-            ))}
-            <div className="px-1 py-0.5">
-              <LogoutButton />
+              );
+            })}
+          </nav>
+
+          {/* Right cluster */}
+          <div className="flex shrink-0 items-center gap-2">
+            {/* New Order */}
+            <Link
+              href="/website"
+              title="Open Rehanza Store orders"
+              className="hidden h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-black text-primary-foreground shadow-[0_8px_20px_rgba(255,90,31,0.30)] transition-all hover:bg-primary/90 active:scale-95 2xl:flex"
+            >
+              <Plus className="h-4 w-4" />
+              New Order
+            </Link>
+
+            {/* AI Copilot */}
+            <button
+              type="button"
+              onClick={toggleAiChat}
+              title="Open Rehanza AI Business Copilot"
+              aria-label="Open Rehanza AI Business Copilot"
+              aria-expanded={isAiOpen}
+              className={cn(
+                'flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-black uppercase tracking-wider transition-all active:scale-95',
+                isAiOpen
+                  ? 'bg-primary text-primary-foreground shadow-[0_8px_20px_rgba(255,90,31,0.35)]'
+                  : 'bg-primary/10 text-primary hover:bg-primary/15'
+              )}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span className="hidden xl:inline">Copilot</span>
+            </button>
+
+            {/* Account switcher — compact pill, always visible */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  title="Switch account"
+                  className="flex h-10 items-center gap-1.5 rounded-full bg-muted/50 px-3 text-xs font-bold text-foreground transition-colors hover:bg-muted"
+                >
+                  <Store className="h-3.5 w-3.5 text-primary" />
+                  <span className="hidden max-w-[110px] truncate xl:inline">{activeAccount.name}</span>
+                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1">
+                <DropdownMenuLabel className="px-2 py-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Switch Account
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {availableAccounts.length > 0 ? (
+                  availableAccounts.map((acc) => {
+                    const isSelected = acc.id === activeAccount.id;
+                    return (
+                      <DropdownMenuItem
+                        key={acc.id}
+                        onClick={() => {
+                          setStoredAccount(acc);
+                          setActiveAccount(acc);
+                        }}
+                        className={cn(
+                          'flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-xs',
+                          isSelected ? 'bg-primary/10 font-bold text-primary' : 'text-foreground'
+                        )}
+                      >
+                        <span className="flex items-center gap-2">
+                          <Store className="h-3.5 w-3.5 text-muted-foreground" />
+                          {acc.name}
+                        </span>
+                        {isSelected && <Check className="h-3.5 w-3.5 text-primary" />}
+                      </DropdownMenuItem>
+                    );
+                  })
+                ) : (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      const def = { id: '1323beea-04db-4d44-a1ca-3ab7a1556f09', name: 'Rehanza' };
+                      setStoredAccount(def);
+                      setActiveAccount(def);
+                    }}
+                    className="rounded-xl bg-primary/10 px-2.5 py-2 text-xs font-bold text-primary"
+                  >
+                    <span>Rehanza (Primary)</span>
+                    <Check className="ml-auto h-3.5 w-3.5" />
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Plain icons: search / refresh / bell (reference) */}
+            <div className="flex items-center gap-0.5">
+              {searchOpen ? (
+                <form onSubmit={handleSearchSubmit} className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onBlur={() => {
+                      if (!searchQuery.trim()) setSearchOpen(false);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setSearchOpen(false);
+                    }}
+                    placeholder="Search orders..."
+                    className="h-9 w-44 rounded-full bg-muted/60 pl-9 pr-3 text-xs font-medium text-foreground outline-none ring-primary/40 focus:ring-2"
+                  />
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  title="Search orders"
+                  aria-label="Search orders"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Search className="h-[18px] w-[18px]" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => router.refresh()}
+                title="Refresh"
+                aria-label="Refresh"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <RefreshCw className="h-[18px] w-[18px]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push('/tasks')}
+                title="Notifications & Tasks"
+                aria-label="Notifications and tasks"
+                className="relative flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Bell className="h-[18px] w-[18px]" />
+                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
+              </button>
             </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
+
+            {/* Profile chip (reference): avatar + name + email + chevron */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  title={userName}
+                  className="flex items-center gap-2.5 rounded-full bg-muted/50 py-1 pl-1 pr-3 transition-colors hover:bg-muted"
+                >
+                  <Avatar className="h-9 w-9">
+                    {profilePhoto ? (
+                      <AvatarImage src={profilePhoto} alt={userName} className="object-cover" />
+                    ) : null}
+                    <AvatarFallback className="bg-foreground text-xs font-black text-background">
+                      {firstLetter}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="hidden max-w-[150px] flex-col text-left leading-tight xl:flex">
+                    <span className="truncate text-[13px] font-bold text-foreground">{userName}</span>
+                    <span className="truncate text-[11px] font-medium text-muted-foreground">
+                      {userEmail || userRole}
+                    </span>
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1">
+                <DropdownMenuLabel className="px-2 py-1.5">
+                  <span className="block truncate text-sm font-black text-foreground">{userName}</span>
+                  <span className="block truncate text-[11px] font-medium text-muted-foreground">
+                    {userEmail || userRole}
+                  </span>
+                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {userRole}
+                  </span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {secondaryNavItems.map((item) => (
+                  <DropdownMenuItem key={item.href} asChild className="cursor-pointer rounded-xl px-2.5 py-2 text-xs font-bold">
+                    <Link href={item.href} className="flex items-center gap-2">
+                      <item.icon className="h-3.5 w-3.5 text-muted-foreground" />
+                      {item.label}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-2.5 py-2 text-xs font-bold 2xl:hidden">
+                  <Link href="/website" className="flex items-center gap-2">
+                    <Plus className="h-3.5 w-3.5 text-muted-foreground" />
+                    New Order
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <div className="px-1 py-0.5">
+                  <LogoutButton />
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
+
+        {/* Mobile header (unchanged behavior) */}
+        <MobileHeader />
+
+        {/* ===== Rail + content ===== */}
+        <div className="flex min-h-0 flex-1 gap-4">
+          {/* Left rail: floating white pill bar + separate bottom pill (reference) */}
+          <aside
+            className="hidden shrink-0 flex-col items-center md:flex"
+            aria-label="Quick navigation"
+          >
+            <div className="flex flex-col items-center gap-1 rounded-full bg-card p-1.5 shadow-[0_1px_2px_rgba(16,16,16,0.04),0_16px_40px_rgba(16,16,16,0.08)]">
+              {railItems.map((item) => {
+                const isActive = isItemActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={item.label}
+                    aria-label={item.label}
+                    className={cn('group relative', railButtonClass(isActive))}
+                  >
+                    <item.icon className="h-[18px] w-[18px]" />
+                    <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-4 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 lg:block">
+                      {item.label}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Separate bottom pill: help + logout */}
+            <div className="mt-auto flex flex-col items-center gap-1 rounded-full bg-card p-1.5 shadow-[0_1px_2px_rgba(16,16,16,0.04),0_16px_40px_rgba(16,16,16,0.08)]">
+              <Link
+                href="/settings"
+                title="Help & Settings"
+                aria-label="Help and settings"
+                className={cn('group relative', railButtonClass(false))}
+              >
+                <CircleHelp className="h-[18px] w-[18px]" />
+                <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-4 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 lg:block">
+                  Help
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => signOut({ callbackUrl: '/login' })}
+                title="Logout"
+                aria-label="Logout"
+                className="group relative flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-all duration-200 hover:bg-destructive/10 hover:text-destructive"
+              >
+                <LogOut className="h-[18px] w-[18px]" />
+                <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-4 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 lg:block">
+                  Logout
+                </span>
+              </button>
+            </div>
+          </aside>
+
+          {/* Content on the gray canvas; cards provide the white surfaces */}
+          <main className="relative flex min-w-0 flex-1 flex-col md:overflow-y-auto md:pr-1 [scrollbar-width:thin]">
+            <div className="w-full flex-1 pb-20 md:pb-2">{children}</div>
+          </main>
+        </div>
+
+        <MobileBottomNav />
       </div>
-    </header>
+    </div>
   );
 }

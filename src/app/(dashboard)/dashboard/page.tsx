@@ -7,19 +7,22 @@ import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { formatINR } from '@/lib/format';
 import { Skeleton } from '@/components/ui/skeleton';
-import { 
-  Wallet, 
-  TrendingUp, 
-  TrendingDown, 
+import {
+  Wallet,
+  TrendingUp,
+  TrendingDown,
   Zap,
   Target,
   AlertCircle,
   Undo2,
   RefreshCw,
   ArrowUpRight,
+  ArrowRightLeft,
+  ReceiptText,
+  ChevronDown,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/apiFetch';
-import { resolveActiveAccount, getStoredAccountId, ACTIVE_ACCOUNT_CHANGED_EVENT } from '@/lib/account';
+import { resolveActiveAccount, getStoredAccountId, ACTIVE_ACCOUNT_CHANGED_EVENT, ACTIVE_ACCOUNT_NAME_STORAGE_KEY } from '@/lib/account';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -58,13 +61,16 @@ const AnimatedValue = ({
   useEffect(() => {
     let start = 0;
     const end = value;
-    if (start === end) return;
+    if (start === end) {
+      setDisplayValue(end);
+      return;
+    }
     const totalDuration = 1000;
     const increment = end / (totalDuration / 16);
 
     const timer = setInterval(() => {
       start += increment;
-      if (start >= end) {
+      if ((increment > 0 && start >= end) || (increment < 0 && start <= end)) {
         setDisplayValue(end);
         clearInterval(timer);
       } else {
@@ -84,7 +90,123 @@ const AnimatedValue = ({
   );
 };
 
-interface KpiCardProps {
+/** Staggered card entrance wrapper (fade + rise), reference motion. */
+const CardIn = ({ delay = 0, className, children }: { delay?: number; className?: string; children: React.ReactNode }) => (
+  <div className={cn('animate-card-in', className)} style={{ animationDelay: `${delay}ms` }}>
+    {children}
+  </div>
+);
+
+interface PlatformWallet {
+  platform: string;
+  total: number;
+  count: number;
+}
+
+const PLATFORM_ORDER = ['Meesho', 'Amazon', 'Flipkart', 'Myntra'];
+
+/** Left big balance card (reference Total Balance + Wallets row). */
+const BalanceCard = ({
+  value,
+  loading,
+  accountName,
+  wallets,
+}: {
+  value: number;
+  loading: boolean;
+  accountName: string;
+  wallets: PlatformWallet[];
+}) => {
+  const cells = PLATFORM_ORDER.map((name) => {
+    const found = wallets.find((w) => w.platform?.toLowerCase() === name.toLowerCase());
+    return { name, total: found?.total ?? 0, active: !!found && found.count > 0 };
+  });
+
+  return (
+    <Card className="h-full transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(16,16,16,0.10)]">
+      <CardContent className="flex h-full flex-col p-6">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-sm font-semibold text-muted-foreground">Total Payment Received</p>
+          <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 text-[11px] font-bold text-foreground">
+            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-black text-white">
+              {accountName.charAt(0).toUpperCase()}
+            </span>
+            <span className="max-w-[110px] truncate">{accountName}</span>
+            <ChevronDown className="h-3 w-3 text-muted-foreground" />
+          </span>
+        </div>
+
+        {loading ? (
+          <Skeleton className="mt-3 h-11 w-44 bg-muted" />
+        ) : (
+          <h2 className="mt-2 font-headline text-4xl font-black leading-none tracking-tight text-foreground">
+            <AnimatedValue value={value} isCurrency />
+          </h2>
+        )}
+        <p className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+          <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-black text-emerald-600">
+            <TrendingUp className="h-3 w-3" /> Live
+          </span>
+          Received payouts, all platforms
+        </p>
+
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <Link
+            href="/finance?tab=payouts"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#111111] px-4 py-3 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(16,16,16,0.25)]"
+          >
+            <ArrowRightLeft className="h-4 w-4" /> View Payouts
+          </Link>
+          <Link
+            href="/finance?tab=expenses"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-muted/60 px-4 py-3 text-sm font-bold text-foreground transition-all hover:-translate-y-0.5 hover:bg-muted"
+          >
+            <ReceiptText className="h-4 w-4" /> Expenses
+          </Link>
+        </div>
+
+        <div className="mt-auto pt-6">
+          <div className="border-t border-border pt-4">
+            <p className="text-xs font-bold text-muted-foreground">
+              Platform Wallets <span className="font-medium">| {cells.filter((c) => c.active).length} active</span>
+            </p>
+            <div className="mt-3 grid grid-cols-4 gap-2">
+              {cells.map((cell) => (
+                <Link
+                  key={cell.name}
+                  href="/finance?tab=payouts"
+                  className="group rounded-2xl bg-muted/40 px-2.5 py-3 transition-all hover:-translate-y-0.5 hover:bg-primary/5"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <span className={cn(
+                      'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-white',
+                      cell.active ? 'bg-primary' : 'bg-zinc-300'
+                    )}>
+                      {cell.name.charAt(0)}
+                    </span>
+                    <span className="truncate text-[11px] font-bold text-foreground">{cell.name}</span>
+                  </span>
+                  <span className="mt-2 block truncate text-[13px] font-black text-foreground">
+                    {loading ? '—' : formatINR(cell.total)}
+                  </span>
+                  <span className={cn(
+                    'mt-0.5 flex items-center gap-1 text-[10px] font-bold',
+                    cell.active ? 'text-emerald-600' : 'text-muted-foreground'
+                  )}>
+                    <span className={cn('h-1.5 w-1.5 rounded-full', cell.active ? 'bg-emerald-500' : 'bg-zinc-300')} />
+                    {cell.active ? 'Active' : 'Inactive'}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+interface SmallCardProps {
   title: string;
   value: number;
   icon: React.ComponentType<{ className?: string }>;
@@ -92,13 +214,12 @@ interface KpiCardProps {
   variant?: 'black' | 'orange' | 'white';
   loading?: boolean;
   isCurrency?: boolean;
-  trend?: number;
   suffix?: string;
-  periodLabel?: string;
   href?: string;
 }
 
-const KpiCard = ({
+/** Middle 2x2 small cards (reference Total Earnings / Spending / Income / Revenue). */
+const SmallCard = ({
   title,
   value,
   icon: Icon,
@@ -106,71 +227,51 @@ const KpiCard = ({
   variant = 'white',
   loading = false,
   isCurrency = false,
-  trend,
-  suffix = "",
-  periodLabel,
+  suffix = '',
   href,
-}: KpiCardProps) => {
+}: SmallCardProps) => {
   const isDark = variant !== 'white';
-  const cardContent = (
+  const content = (
     <Card className={cn(
-      "relative h-full overflow-hidden transition-all duration-300 group",
-      variant === 'black' && "finexy-card-black",
-      variant === 'orange' && "finexy-card-orange",
-      href && "cursor-pointer hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(16,16,16,0.12)]"
+      'group relative h-full overflow-hidden transition-all duration-300',
+      variant === 'black' && 'finexy-card-black',
+      variant === 'orange' && 'finexy-card-orange',
+      href && 'cursor-pointer hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(16,16,16,0.12)]'
     )}>
-      <CardContent className="p-6 relative z-10">
-        <div className="flex items-start justify-between gap-3">
-          <p className={cn("text-[11px] font-black uppercase tracking-[0.14em]", isDark ? "finexy-sub" : "text-muted-foreground")}>{title}</p>
-          <div className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform group-hover:scale-105",
-            isDark ? "bg-white/15 text-white" : "bg-primary/10 text-primary"
+      <CardContent className="flex h-full flex-col p-5">
+        <div className="flex items-start justify-between gap-2">
+          <p className={cn('text-[13px] font-semibold', isDark ? 'finexy-sub' : 'text-muted-foreground')}>{title}</p>
+          <span className={cn(
+            'flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-transform group-hover:scale-110',
+            isDark ? 'bg-white/15 text-white' : 'bg-muted/70 text-foreground'
           )}>
-            <Icon className="h-[18px] w-[18px]" />
-          </div>
+            <Icon className="h-3.5 w-3.5" />
+          </span>
         </div>
-        {loading ? <Skeleton className={cn("h-9 w-28 mt-3", isDark ? "bg-white/20" : "bg-muted")} /> : (
-          <div>
-            <h2 className={cn("text-[28px] sm:text-[32px] font-black font-headline tracking-tight leading-none mt-2", isDark ? "text-white" : "text-foreground")}>
-              <AnimatedValue value={value} isCurrency={isCurrency} suffix={suffix} />
-            </h2>
-            {periodLabel && (
-              <p className={cn("text-xs font-semibold mt-1.5", isDark ? "finexy-sub" : "text-muted-foreground")}>
-                {periodLabel}
-              </p>
-            )}
-          </div>
+        {loading ? (
+          <Skeleton className={cn('mt-3 h-8 w-24', isDark ? 'bg-white/20' : 'bg-muted')} />
+        ) : (
+          <h3 className={cn('mt-1.5 font-headline text-[26px] font-black leading-none tracking-tight', isDark ? 'text-white' : 'text-foreground')}>
+            <AnimatedValue value={value} isCurrency={isCurrency} suffix={suffix} />
+          </h3>
         )}
-        <div className="mt-4 flex items-center gap-2">
-          {trend !== undefined && trend !== null && (
-            <div className={cn(
-              "flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-black",
-              isDark
-                ? "bg-white/15 text-white"
-                : trend > 0 ? "bg-emerald-500/10 text-emerald-600" : "bg-rose-500/10 text-rose-600"
-            )}>
-              {trend > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-              {Math.abs(trend)}%
-            </div>
-          )}
-          <p className={cn("text-[11px] font-bold", isDark ? "finexy-sub" : "text-muted-foreground")}>{description}</p>
-          {href && (
-            <ArrowUpRight className={cn("ml-auto h-4 w-4 shrink-0 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5", isDark ? "text-white/70" : "text-muted-foreground")} />
-          )}
-        </div>
+        <p className={cn('mt-auto flex items-center gap-1.5 pt-3 text-[11px] font-semibold', isDark ? 'finexy-sub' : 'text-muted-foreground')}>
+          <span className={cn(
+            'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-black',
+            isDark ? 'bg-white/15 text-white' : 'bg-emerald-500/10 text-emerald-600'
+          )}>
+            <TrendingUp className="h-2.5 w-2.5" />
+          </span>
+          {description}
+          {href && <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 opacity-60 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />}
+        </p>
       </CardContent>
     </Card>
   );
-
   if (href) {
-    return (
-      <Link href={href} className="block h-full focus:outline-none">
-        {cardContent}
-      </Link>
-    );
+    return <Link href={href} className="block h-full focus:outline-none">{content}</Link>;
   }
-
-  return cardContent;
+  return content;
 };
 
 // --- Main Dashboard Page ---
@@ -183,6 +284,7 @@ export default function DashboardPage() {
   const greetingHour = new Date().getHours();
   const greeting = greetingHour < 12 ? 'Good morning' : greetingHour < 17 ? 'Good afternoon' : 'Good evening';
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
+  const [accountName, setAccountName] = useState<string>('Rehanza');
   const [isMounted, setIsMounted] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -191,6 +293,7 @@ export default function DashboardPage() {
   const [activeTasks, setActiveTasks] = useState(0);
   const [totalPaymentReceived, setTotalPaymentReceived] = useState(0);
   const [netCashFlow, setNetCashFlow] = useState(0);
+  const [platformWallets, setPlatformWallets] = useState<PlatformWallet[]>([]);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   // Reconciliation Intelligence States
@@ -216,9 +319,15 @@ export default function DashboardPage() {
     if (!targetAccountId) {
       const resolved = await resolveActiveAccount();
       targetAccountId = resolved?.id || null;
+      if (resolved?.name) setAccountName(resolved.name);
       if (resolved?.id && resolved.id !== activeAccountId) {
         setActiveAccountId(resolved.id);
       }
+    } else {
+      const storedName = typeof window !== 'undefined'
+        ? sessionStorage.getItem(ACTIVE_ACCOUNT_NAME_STORAGE_KEY)
+        : null;
+      if (storedName) setAccountName(storedName);
     }
 
     if (!targetAccountId) {
@@ -244,11 +353,12 @@ export default function DashboardPage() {
       if (currentFilter.endDate) params.set('endDate', currentFilter.endDate);
       const qs = params.toString() ? `?${params.toString()}` : '';
 
-      // Execute all 5 server-side endpoints concurrently in parallel via allSettled for resilience
-      const [dashRes, finRes, dailyRes] = await Promise.allSettled([
+      // Execute endpoints concurrently via allSettled for resilience
+      const [dashRes, finRes, dailyRes, walletsRes] = await Promise.allSettled([
         apiFetch('/api/dashboard', { headers }),
         apiFetch(`/api/reconciliation/financials${qs}`, { headers }),
         apiFetch(`/api/reconciliation/daily-analytics${qs}`, { headers }),
+        apiFetch('/api/payments-summary', { headers }),
       ]);
 
       // 1. Process Operational Dashboard API response
@@ -302,6 +412,18 @@ export default function DashboardPage() {
         }
       }
 
+      // 4. Platform wallets (balance card mini-row)
+      if (walletsRes.status === 'fulfilled' && walletsRes.value.ok) {
+        try {
+          const w = await walletsRes.value.json();
+          if (w.success && Array.isArray(w.by_platform)) {
+            setPlatformWallets(w.by_platform);
+          }
+        } catch (e) {
+          console.error('Error parsing payments summary response:', e);
+        }
+      }
+
     } catch (error: any) {
       console.error('Failed to load dashboard data:', error);
       setFetchError(error.message || 'Failed to load dashboard data');
@@ -322,6 +444,7 @@ export default function DashboardPage() {
       const resolved = await resolveActiveAccount();
       if (resolved?.id) {
         setActiveAccountId(resolved.id);
+        if (resolved.name) setAccountName(resolved.name);
         fetchAllData(resolved.id);
       } else {
         setLoading(false);
@@ -331,6 +454,7 @@ export default function DashboardPage() {
 
     const handleAccountInit = (e: any) => {
       const freshId = e?.detail?.id || getStoredAccountId();
+      if (e?.detail?.name) setAccountName(e.detail.name);
       if (freshId && freshId !== activeAccountId) {
         setActiveAccountId(freshId);
         fetchAllData(freshId);
@@ -351,41 +475,43 @@ export default function DashboardPage() {
   if (!isMounted) return null;
 
   return (
-    <div className="relative mx-auto min-h-screen w-full max-w-[1600px] space-y-6 p-4 font-body sm:p-6 lg:px-8 lg:py-6">
-      {/* 1. Greeting header (Finexy) */}
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-        <div>
-          <h1 className="font-headline text-3xl font-black leading-none tracking-tight text-foreground md:text-4xl">
-            {greeting}, {firstName}
-          </h1>
-          <p className="mt-2 text-sm font-medium text-muted-foreground">
-            {format(new Date(), 'EEEE, d MMMM yyyy')} · Stay on top of your store, monitor progress, and track status.
-          </p>
-        </div>
+    <div className="relative mx-auto w-full max-w-[1600px] space-y-5 p-4 font-body sm:p-6 lg:px-8 lg:py-6">
+      {/* Greeting header (Finexy reference) */}
+      <CardIn>
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div>
+            <h1 className="font-headline text-3xl font-black leading-none tracking-tight text-foreground md:text-4xl">
+              {greeting}, {firstName}
+            </h1>
+            <p className="mt-2 text-sm font-medium text-muted-foreground">
+              {format(new Date(), 'EEEE, d MMMM yyyy')} · Stay on top of your store, monitor progress, and track status.
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <AiAssistButton
-            isOpen={isAiCopilotOpen}
-            onClick={toggleAiCopilot}
-          />
-          <Badge
-            variant="outline"
-            className="h-11 rounded-full px-4 text-xs font-black uppercase tracking-widest"
-          >
-            <span className="mr-2 h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            Live Sync
-          </Badge>
-          <Button
-            onClick={() => fetchAllData()}
-            variant="outline"
-            size="icon"
-            className="h-11 w-11"
-            title="Refresh dashboard"
-          >
-            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <AiAssistButton
+              isOpen={isAiCopilotOpen}
+              onClick={toggleAiCopilot}
+            />
+            <Badge
+              variant="outline"
+              className="h-11 rounded-full px-4 text-xs font-black uppercase tracking-widest"
+            >
+              <span className="mr-2 h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              Live Sync
+            </Badge>
+            <Button
+              onClick={() => fetchAllData()}
+              variant="outline"
+              size="icon"
+              className="h-11 w-11"
+              title="Refresh dashboard"
+            >
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+            </Button>
+          </div>
         </div>
-      </div>
+      </CardIn>
 
       {fetchError && (
         <div className="flex items-center justify-between rounded-[1.5rem] border border-amber-500/30 bg-amber-500/10 p-4 text-amber-700 dark:text-amber-200">
@@ -400,119 +526,103 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* 2. Top KPI Row */}
-      <section className="space-y-3">
-        <h2 className="font-headline text-lg font-black tracking-tight text-foreground">Key Metrics</h2>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard
-            title="Total Payment Received"
+      {/* Reference mixed grid: 4 + 4 (2x2) + 4 chart / 4 + 8 activities */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
+        {/* LEFT big balance card */}
+        <CardIn delay={60} className="md:col-span-1 xl:col-span-4">
+          <BalanceCard
             value={totalPaymentReceived}
-            icon={Wallet}
-            description="Received Payouts"
-            variant="black"
             loading={loading}
-            isCurrency
-            href="/finance?tab=payouts"
+            accountName={accountName}
+            wallets={platformWallets}
           />
-          <KpiCard
-            title="Net Cash Flow"
-            value={netCashFlow}
-            icon={TrendingUp}
-            description="Cash Position"
-            variant="orange"
+        </CardIn>
+
+        {/* MIDDLE 2x2 small cards */}
+        <div className="grid grid-cols-2 gap-4 md:col-span-1 xl:col-span-4">
+          <CardIn delay={120} className="h-full">
+            <SmallCard
+              title="Net Cash Flow"
+              value={netCashFlow}
+              icon={TrendingUp}
+              description="Cash position"
+              variant="orange"
+              loading={loading}
+              isCurrency
+              href="/finance?tab=expenses"
+            />
+          </CardIn>
+          <CardIn delay={180} className="h-full">
+            <SmallCard
+              title="Net Profit"
+              value={reconciliationSummary ? reconciliationSummary.finalPayoutNetProfit : (summary?.net_profit || 0)}
+              icon={Target}
+              description={netProfitPeriodLabel}
+              variant="white"
+              loading={loading}
+              isCurrency
+              href="/finance?tab=reconciliation"
+            />
+          </CardIn>
+          <CardIn delay={240} className="h-full">
+            <SmallCard
+              title="Returns & RTO"
+              value={returnsRtoUnits}
+              icon={Undo2}
+              description={`${returnsRtoRate}% return + RTO`}
+              variant="white"
+              loading={loading}
+              suffix=" units"
+              href="/finance?tab=reconciliation"
+            />
+          </CardIn>
+          <CardIn delay={300} className="h-full">
+            <SmallCard
+              title="Active Tasks"
+              value={activeTasks}
+              icon={Zap}
+              description="Pending execution"
+              variant="black"
+              loading={loading}
+              href="/tasks?status=Pending"
+            />
+          </CardIn>
+        </div>
+
+        {/* RIGHT chart card */}
+        <CardIn delay={360} className="md:col-span-2 xl:col-span-4">
+          <DailyFinancialTrends
+            dailyTrends={reconciliationDailyTrends}
             loading={loading}
-            isCurrency
-            href="/finance?tab=expenses"
-          />
-          <KpiCard
-            title="Net Profit"
-            value={reconciliationSummary ? reconciliationSummary.finalPayoutNetProfit : (summary?.net_profit || 0)}
-            icon={Target}
-            description="Post-Cost Ledger"
-            variant="white"
-            loading={loading}
-            isCurrency
-            trend={(reconciliationSummary?.finalPayoutNetProfit ?? summary?.net_profit ?? 0) >= 0 ? 5 : -5}
-            periodLabel={netProfitPeriodLabel}
-            href="/finance?tab=reconciliation"
-          />
-          <KpiCard
-            title="Returns & RTO"
-            value={returnsRtoUnits}
-            icon={Undo2}
-            description={`${returnsRtoRate}% Return + RTO`}
-            variant="white"
-            loading={loading}
-            suffix=" units"
             periodLabel={periodLabel}
-            href="/finance?tab=reconciliation"
           />
+        </CardIn>
+
+        {/* BOTTOM LEFT: reconciliation progress + quick actions */}
+        <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-4">
+          <CardIn delay={420}>
+            <ReconciliationSnapshot
+              compact
+              summary={reconciliationSummary}
+              loading={loading}
+              periodLabel={periodLabel}
+              error={financialsError}
+              onRetry={() => fetchAllData()}
+            />
+          </CardIn>
+          <CardIn delay={480} className="flex-1">
+            <QuickActions
+              onSync={() => fetchAllData()}
+              syncing={loading}
+            />
+          </CardIn>
         </div>
-      </section>
 
-      {/* 4. Analytics & Operational Deep Dive */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-headline text-lg font-black tracking-tight text-foreground">Analytics</h2>
-          <Link
-            href="/finance?tab=reconciliation#order-performance"
-            className="flex items-center gap-1 text-xs font-black text-primary transition-colors hover:opacity-80"
-          >
-            <span>Deep Analytics</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        <DailyFinancialTrends
-          dailyTrends={reconciliationDailyTrends}
-          loading={loading}
-          periodLabel={periodLabel}
-        />
-      </section>
-
-      {/* 3. Reconciliation Snapshot: Returns & RTO, Order Performance, Settlement & Profit */}
-      <section>
-        <ReconciliationSnapshot
-          summary={reconciliationSummary}
-          loading={loading}
-          periodLabel={periodLabel}
-          error={financialsError}
-          onRetry={() => fetchAllData()}
-        />
-      </section>
-
-      {/* 4b. Rehanza Store — live website orders from the REHANZA API */}
-      <WebsiteOrdersPanel />
-
-      {/* 5. Tasks count + Quick Actions */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-headline text-lg font-black tracking-tight text-foreground">Tasks & Quick Actions</h2>
-          <Link
-            href="/tasks"
-            className="flex items-center gap-1 text-xs font-black text-primary transition-colors hover:opacity-80"
-          >
-            <span>View Tasks</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
-          <KpiCard
-            title="Active Tasks"
-            value={activeTasks}
-            icon={Zap}
-            description="Pending Execution"
-            variant="black"
-            loading={loading}
-            href="/tasks?status=Pending"
-          />
-          <QuickActions
-            onSync={() => fetchAllData()}
-            syncing={loading}
-          />
-        </div>
-      </section>
+        {/* BOTTOM RIGHT: recent activities (website orders) */}
+        <CardIn delay={540} className="md:col-span-2 xl:col-span-8">
+          <WebsiteOrdersPanel />
+        </CardIn>
+      </div>
     </div>
   );
 }
