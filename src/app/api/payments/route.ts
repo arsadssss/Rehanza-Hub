@@ -125,6 +125,16 @@ export async function POST(request: Request) {
     if (!accountId) return NextResponse.json({ message: "Account not selected" }, { status: 400 });
     if (!platform || !amount || !payout_date) return NextResponse.json({ message: "Missing required fields" }, { status: 400 });
 
+    // Duplicate check: same account + platform + date + amount dobara add nahi hoga.
+    const dup = await sql`
+      SELECT id FROM platform_payouts
+      WHERE account_id = ${accountId} AND platform = ${platform}
+        AND payout_date = ${payout_date} AND amount = ${amount} AND is_deleted = false
+      LIMIT 1`;
+    if (dup.length) {
+      return NextResponse.json({ success: false, duplicate: true, message: "Ye payment pehle se add hai (duplicate)" }, { status: 409 });
+    }
+
     const result = await sql`
       INSERT INTO platform_payouts (gst_account, platform, amount, payout_date, reference, account_id)
       VALUES (${gst_account}, ${platform}, ${amount}, ${payout_date}, ${reference}, ${accountId})
