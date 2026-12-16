@@ -1,7 +1,9 @@
 import OpenAI from "openai";
 
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/";
-const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+// Lite first: gemini-3.8-flash was accepted live but too slow (Vercel 60s
+// timeout, 16 Dec 2026); flash-lite answers much faster for Copilot.
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_LEGACY_BASE_URL = "https://api.xkiro.com/v1";
 const DEFAULT_LEGACY_MODEL = "openai/gpt-5.3-codex-spark";
 
@@ -49,8 +51,8 @@ export function getAiModel(): string {
  * model — GEMINI_MODEL env override or the default — is always first.
  */
 export const GEMINI_MODEL_FALLBACKS = [
-  "gemini-3.8-flash",
   "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
 ] as const;
 
 /**

@@ -40,12 +40,69 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { PlusCircle, Pencil, Trash2, Wallet, Store, ShoppingBag, Check } from 'lucide-react';
+import { PlusCircle, Pencil, Trash2, Wallet, Store, ShoppingBag, Check, CalendarRange, X } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AddPayoutModal } from '@/app/(dashboard)/payments/components/add-payout-modal';
 import { AnimatedINR } from '@/components/finance/animated-inr';
 import { apiFetch } from '@/lib/apiFetch';
 
 const PLATFORMS = ['Meesho', 'Amazon', 'Flipkart', 'Myntra'] as const;
+
+type RangePreset = 'all' | 'this-month' | 'last-month' | '7d' | '30d' | 'month' | 'custom';
+
+const PRESETS: { key: RangePreset; label: string }[] = [
+  { key: 'all', label: 'All Time' },
+  { key: 'this-month', label: 'This Month' },
+  { key: 'last-month', label: 'Last Month' },
+  { key: '7d', label: 'Last 7 Days' },
+  { key: '30d', label: 'Last 30 Days' },
+];
+
+/** Local YYYY-MM-DD (no timezone shift). */
+function toISODate(d: Date) {
+  return format(d, 'yyyy-MM-dd');
+}
+
+function presetRange(preset: RangePreset): { from: string; to: string } {
+  const now = new Date();
+  const today = toISODate(now);
+  switch (preset) {
+    case 'this-month':
+      return { from: toISODate(new Date(now.getFullYear(), now.getMonth(), 1)), to: today };
+    case 'last-month':
+      return {
+        from: toISODate(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
+        to: toISODate(new Date(now.getFullYear(), now.getMonth(), 0)),
+      };
+    case '7d': {
+      const d = new Date(now); d.setDate(d.getDate() - 6);
+      return { from: toISODate(d), to: today };
+    }
+    case '30d': {
+      const d = new Date(now); d.setDate(d.getDate() - 29);
+      return { from: toISODate(d), to: today };
+    }
+    default:
+      return { from: '', to: '' };
+  }
+}
+
+/** Last 12 calendar months, newest first: value "yyyy-MM", label "December 2026". */
+function last12Months() {
+  const now = new Date();
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    return { value: format(d, 'yyyy-MM'), label: format(d, 'MMMM yyyy') };
+  });
+}
+
+function monthRange(value: string): { from: string; to: string } {
+  const [y, m] = value.split('-').map(Number);
+  return {
+    from: toISODate(new Date(y, m - 1, 1)),
+    to: toISODate(new Date(y, m, 0)),
+  };
+}
 
 /**
  * Owner's shops. Account records carry only id + name (no email column),
@@ -108,8 +165,18 @@ export function PayoutsContent() {
   const [pageSize] = useState(10);
   const [totalRows, setTotalRows] = useState(0);
   const [platformFilter, setPlatformFilter] = useState('all');
+  // Applied date range driving the table fetch ('' = unbounded).
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [preset, setPreset] = useState<RangePreset>('all');
+  const [selectedMonth, setSelectedMonth] = useState('');
+  // Draft custom-range inputs; applied only on Apply.
+  const [draftFrom, setDraftFrom] = useState('');
+  const [draftTo, setDraftTo] = useState('');
+  // Per-platform totals for the applied range (active shop only).
+  const [rangeSummary, setRangeSummary] = useState<{ total: number; byPlatform: PlatformTotal[] } | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const months = useMemo(last12Months, []);
 
   const [activeAccountType] = useState<"Fashion">("Fashion");
 
@@ -236,19 +303,108 @@ export function PayoutsContent() {
     setPage(1);
   }, [platformFilter, dateFrom, dateTo, activeAccountId]);
 
+  // Platform totals for the selected range (wallet cards stay all-time).
+  useEffect(() => {
+    if (!activeAccountId || (!dateFrom && !dateTo)) {
+      setRangeSummary(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const params = new URLSearchParams();
+        if (dateFrom) params.set('fromDate', dateFrom);
+        if (dateTo) params.set('toDate', dateTo);
+        const r = await apiFetch(`/api/payments-summary?${params.toString()}`, {
+          headers: { 'x-account-id': activeAccountId },
+        });
+        const d = await r.json();
+        if (!cancelled) {
+          setRangeSummary({
+            total: Number(d.total_received) || 0,
+            byPlatform: (Array.isArray(d.by_platform) ? d.by_platform : []) as PlatformTotal[],
+          });
+        }
+      } catch {
+        if (!cancelled) setRangeSummary(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [activeAccountId, dateFrom, dateTo, refreshTick]);
+
   const activeShop = useMemo(
     () => shops.find((s) => s.accountId === activeAccountId) || null,
     [shops, activeAccountId]
   );
   const grandTotal = useMemo(() => shops.reduce((sum, s) => sum + s.total, 0), [shops]);
 
+  const rangeActive = Boolean(dateFrom || dateTo);
+
   const platformTotal = useCallback(
-    (platform: string) =>
-      activeShop?.byPlatform.find(
+    (platform: string) => {
+      const source = rangeActive && rangeSummary ? rangeSummary.byPlatform : activeShop?.byPlatform;
+      return source?.find(
         (p) => p.platform?.toLowerCase() === platform.toLowerCase()
-      )?.total || 0,
-    [activeShop]
+      )?.total || 0;
+    },
+    [activeShop, rangeActive, rangeSummary]
   );
+
+  const rangeLabel = useMemo(() => {
+    switch (preset) {
+      case 'this-month': return format(new Date(), 'MMMM yyyy');
+      case 'last-month': {
+        const d = new Date(); d.setMonth(d.getMonth() - 1);
+        return format(d, 'MMMM yyyy');
+      }
+      case '7d': return 'Last 7 Days';
+      case '30d': return 'Last 30 Days';
+      case 'month':
+        return months.find((m) => m.value === selectedMonth)?.label || 'Selected Month';
+      case 'custom': {
+        const f = dateFrom ? format(new Date(`${dateFrom}T00:00:00`), 'dd MMM yyyy') : '…';
+        const t = dateTo ? format(new Date(`${dateTo}T00:00:00`), 'dd MMM yyyy') : '…';
+        return `${f} – ${t}`;
+      }
+      default: return 'All Time';
+    }
+  }, [preset, selectedMonth, months, dateFrom, dateTo]);
+
+  const applyPreset = (key: RangePreset) => {
+    setPreset(key);
+    if (key !== 'month') setSelectedMonth('');
+    const { from, to } = presetRange(key);
+    setDateFrom(from);
+    setDateTo(to);
+    setDraftFrom(from);
+    setDraftTo(to);
+  };
+
+  const applyMonth = (value: string) => {
+    setSelectedMonth(value);
+    setPreset('month');
+    const { from, to } = monthRange(value);
+    setDateFrom(from);
+    setDateTo(to);
+    setDraftFrom(from);
+    setDraftTo(to);
+  };
+
+  const applyCustomRange = () => {
+    if (!draftFrom && !draftTo) return;
+    // Swap if entered backwards so the range still makes sense.
+    const [from, to] = draftFrom && draftTo && draftFrom > draftTo
+      ? [draftTo, draftFrom]
+      : [draftFrom, draftTo];
+    setPreset('custom');
+    setSelectedMonth('');
+    setDateFrom(from);
+    setDateTo(to);
+    setDraftFrom(from);
+    setDraftTo(to);
+  };
+
+  const clearRange = () => applyPreset('all');
 
   // All platform tabs (All/Meesho/Amazon/Flipkart/Myntra) always show for
   // every shop; a platform with no entries shows the empty state instead
@@ -265,6 +421,7 @@ export function PayoutsContent() {
   const refreshAll = useCallback(() => {
     fetchData();
     fetchShops();
+    setRefreshTick((t) => t + 1);
   }, [fetchData, fetchShops]);
 
   const handleConfirmDelete = async () => {
@@ -286,8 +443,7 @@ export function PayoutsContent() {
 
   const resetFilters = () => {
     setPlatformFilter('all');
-    setDateFrom('');
-    setDateTo('');
+    applyPreset('all');
   };
 
   if (!isMounted) {
@@ -380,7 +536,7 @@ export function PayoutsContent() {
                   </div>
 
                   <p className={cn("tracking-[0.14em] uppercase text-[10px] font-black mt-5", dark ? "finexy-sub" : "text-muted-foreground")}>
-                    In-Hand Total
+                    In-Hand Total · All Time
                   </p>
                   <AnimatedINR
                     value={shop.total}
@@ -420,7 +576,7 @@ export function PayoutsContent() {
                   </div>
                   <div>
                     <p className="text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">
-                      {shops.length === 2 ? 'Both Shops Combined' : 'All Shops Combined'}
+                      {shops.length === 2 ? 'Both Shops Combined · All Time' : 'All Shops Combined · All Time'}
                     </p>
                     <p className="text-xs font-semibold text-muted-foreground">
                       {shops.map((s) => s.label).join(' + ')}
@@ -445,7 +601,9 @@ export function PayoutsContent() {
             </CardTitle>
             {filtersActive && !loading && (
               <p className="text-xs font-semibold text-muted-foreground mt-1">
-                Filtered total: <span className="text-foreground font-black">{formatINR(totalReceived)}</span>
+                {rangeActive ? `${rangeLabel}${platformFilter !== 'all' ? ` · ${platformFilter}` : ''} total` : 'Filtered total'}:{' '}
+                <span className="text-foreground font-black">{formatINR(totalReceived)}</span>
+                {' '}· {totalRows} payout{totalRows === 1 ? '' : 's'}
               </p>
             )}
           </div>
@@ -454,7 +612,7 @@ export function PayoutsContent() {
         <CardContent>
           {/* Platform pill tabs */}
           <div className="flex flex-wrap items-center gap-2 mb-4">
-            {[{ key: 'all', label: 'All', total: activeShop?.total || 0 },
+            {[{ key: 'all', label: 'All', total: rangeActive && rangeSummary ? rangeSummary.total : activeShop?.total || 0 },
               ...PLATFORMS.map((p) => ({ key: p, label: p, total: platformTotal(p) }))
             ].map((tab) => {
               const selected = platformFilter === tab.key;
@@ -480,15 +638,110 @@ export function PayoutsContent() {
             })}
           </div>
 
-          {/* Date filters */}
-          <div className="flex flex-col sm:flex-row gap-3 mb-6">
-            <div className="flex-1 min-w-0">
-              <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} aria-label="From date" />
+          {/* Date range: presets + month + custom */}
+          <div className="mb-4 space-y-3">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <CalendarRange className="h-4 w-4 shrink-0 text-muted-foreground" />
+              {PRESETS.map((p) => {
+                const selected = preset === p.key;
+                return (
+                  <button
+                    key={p.key}
+                    type="button"
+                    onClick={() => applyPreset(p.key)}
+                    aria-pressed={selected}
+                    className={cn(
+                      "shrink-0 rounded-full px-3.5 sm:px-4 py-2 text-xs font-black transition-all duration-300",
+                      selected
+                        ? "bg-[#111111] text-white shadow-lg shadow-black/15 scale-[1.03]"
+                        : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+              <Select value={selectedMonth || undefined} onValueChange={applyMonth}>
+                <SelectTrigger
+                  aria-label="Select month"
+                  className={cn(
+                    "h-9 w-[170px] shrink-0 rounded-full border-0 text-xs font-black shadow-none focus:ring-0",
+                    preset === 'month'
+                      ? "bg-[#111111] text-white [&>span]:text-white"
+                      : "bg-muted text-muted-foreground"
+                  )}
+                >
+                  <SelectValue placeholder="Month wise…" />
+                </SelectTrigger>
+                <SelectContent className="rounded-[1rem]">
+                  {months.map((m) => (
+                    <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <div className="flex-1 min-w-0">
-              <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} aria-label="To date" />
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
+                <Input
+                  type="date"
+                  value={draftFrom}
+                  max={draftTo || undefined}
+                  onChange={(e) => setDraftFrom(e.target.value)}
+                  aria-label="From date"
+                  className="min-w-0"
+                />
+                <span className="text-xs font-black text-muted-foreground shrink-0">to</span>
+                <Input
+                  type="date"
+                  value={draftTo}
+                  min={draftFrom || undefined}
+                  onChange={(e) => setDraftTo(e.target.value)}
+                  aria-label="To date"
+                  className="min-w-0"
+                />
+              </div>
+              <div className="flex gap-2 shrink-0">
+                <Button
+                  className="flex-1 sm:flex-none"
+                  onClick={applyCustomRange}
+                  disabled={!draftFrom && !draftTo}
+                >
+                  Apply
+                </Button>
+                {filtersActive && (
+                  <Button variant="outline" className="flex-1 sm:flex-none" onClick={resetFilters}>
+                    <X className="mr-1 h-4 w-4" /> Clear
+                  </Button>
+                )}
+              </div>
             </div>
-            <Button variant="outline" className="shrink-0" onClick={resetFilters}>Reset</Button>
+
+            {/* Selected-period total strip (wallet cards above stay all-time) */}
+            {rangeActive && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[1.25rem] bg-muted/60 px-4 py-3">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  <span className="font-black text-foreground">{rangeLabel}</span>
+                  {platformFilter !== 'all' ? ` · ${platformFilter}` : ''} total:{' '}
+                  <span className="font-black text-foreground">{formatINR(totalReceived)}</span>
+                  {' '}· {totalRows} payout{totalRows === 1 ? '' : 's'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {PLATFORMS.map((pl) => (
+                    <span key={pl} className="rounded-full bg-card px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+                      {pl} · {formatINR(platformTotal(pl))}
+                    </span>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={clearRange}
+                  className="ml-auto text-[11px] font-black text-[#ff5a1f] hover:underline shrink-0"
+                >
+                  All Time dekhein
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card max-w-full">
@@ -529,12 +782,16 @@ export function PayoutsContent() {
                     <TableCell colSpan={6} className="h-28 text-center">
                       <Wallet className="mx-auto h-6 w-6 text-muted-foreground/60 mb-2" />
                       <p className="text-sm font-semibold text-foreground">
-                        {platformFilter !== 'all'
-                          ? `No ${platformFilter} payouts yet${activeShop ? ` for ${activeShop.label}` : ''}.`
-                          : 'No payout records found.'}
+                        {rangeActive
+                          ? `No ${platformFilter !== 'all' ? `${platformFilter} ` : ''}payouts in ${rangeLabel}${activeShop ? ` for ${activeShop.label}` : ''}.`
+                          : platformFilter !== 'all'
+                            ? `No ${platformFilter} payouts yet${activeShop ? ` for ${activeShop.label}` : ''}.`
+                            : 'No payout records found.'}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Settlement aane par "Add Payout" se entry karein.
+                        {rangeActive
+                          ? 'Doosra month ya date range select karke dekhein.'
+                          : 'Settlement aane par "Add Payout" se entry karein.'}
                       </p>
                     </TableCell>
                   </TableRow>

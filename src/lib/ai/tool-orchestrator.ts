@@ -215,7 +215,7 @@ export interface OrchestratorResult {
  * Gemini native-REST variant of the tool loop (generateContent).
  * Same allowlist / sources / sanitize guarantees as the OpenAI-compat loop;
  * only the transport and message format differ. Model fallback on 404:
- * configured model → gemini-2.0-flash → gemini-2.0-flash-lite. 429 quota
+ * configured model (flash-lite default) → gemini-3.8-flash. 429 quota
  * errors propagate unchanged for the route's Hindi quota message.
  */
 async function runGeminiNativeOrchestrator(
@@ -235,8 +235,16 @@ async function runGeminiNativeOrchestrator(
   let finalAnswer = "";
   let turn = 0;
 
+  // Overall budget inside the route's 60s maxDuration: each attempt gets
+  // at most 25s, and never more than the time left, so a slow model can
+  // still fall back instead of eating the whole function timeout.
+  const deadline = Date.now() + 55_000;
   const callWithFallback = async (withTools: boolean) => {
     for (;;) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs < 3_000) {
+        throw new Error("AI response timed out. Please try again.");
+      }
       try {
         return await callGeminiNative({
           apiKey,
@@ -245,12 +253,16 @@ async function runGeminiNativeOrchestrator(
           contents,
           tools: withTools ? tools : undefined,
           temperature: 0.2,
+          timeoutMs: Math.min(25_000, remainingMs),
         });
       } catch (apiErr: any) {
         failedModels.add(activeModel);
-        const nextModel = isModelNotFoundError(apiErr)
-          ? modelCandidates.find((candidate) => !failedModels.has(candidate))
-          : undefined;
+        const isTimeout =
+          apiErr?.name === "TimeoutError" || apiErr?.name === "AbortError";
+        const nextModel =
+          isModelNotFoundError(apiErr) || isTimeout
+            ? modelCandidates.find((candidate) => !failedModels.has(candidate))
+            : undefined;
         if (!nextModel) {
           throw apiErr;
         }

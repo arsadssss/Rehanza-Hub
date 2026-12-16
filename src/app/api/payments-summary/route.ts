@@ -10,11 +10,22 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: false, message: "Account not selected" }, { status: 400 });
     }
 
+    // Optional date range (additive, backward compatible): when both
+    // fromDate/toDate are valid YYYY-MM-DD, totals cover only that range.
+    const { searchParams } = new URL(request.url);
+    const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+    const fromRaw = searchParams.get('fromDate');
+    const toRaw = searchParams.get('toDate');
+    const fromDate = fromRaw && dateRe.test(fromRaw) ? fromRaw : null;
+    const toDate = toRaw && dateRe.test(toRaw) ? toRaw : null;
+
     const [result, byPlatform] = await Promise.all([
       sql`
         SELECT COALESCE(SUM(amount), 0) as total_received
         FROM platform_payouts
         WHERE is_deleted = false AND account_id = ${accountId}
+          AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
+          AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
       `,
       sql`
         SELECT platform,
@@ -22,6 +33,8 @@ export async function GET(request: Request) {
                COUNT(*)::int as count
         FROM platform_payouts
         WHERE is_deleted = false AND account_id = ${accountId}
+          AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
+          AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
         GROUP BY platform
         ORDER BY total DESC
       `,

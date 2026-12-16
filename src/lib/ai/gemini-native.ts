@@ -17,7 +17,12 @@ import type {
  */
 
 const GEMINI_NATIVE_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
-const REQUEST_TIMEOUT_MS = 60_000;
+// Per-attempt cap so a slow model leaves room for the fallback model
+// inside the route's 60s maxDuration.
+const REQUEST_TIMEOUT_MS = 25_000;
+const MAX_OUTPUT_TOKENS = 2048;
+// Low thinking budget: Copilot answers should be fast, not deep-reasoned.
+const THINKING_BUDGET = 512;
 
 export interface GeminiPart {
   text?: string;
@@ -181,7 +186,8 @@ export function toGeminiTools(tools: ChatCompletionTool[] | undefined) {
     .filter((tool) => tool.type === "function")
     .map((tool: any) => ({
       name: tool.function.name,
-      description: tool.function.description || "",
+      // Trim payload: first ~160 chars carry the routing signal.
+      description: String(tool.function.description || "").slice(0, 160),
       parameters: sanitizeSchema(
         tool.function.parameters || { type: "object", properties: {} }
       ),
@@ -196,6 +202,8 @@ export interface GeminiCallOptions {
   contents: GeminiContent[];
   tools?: ChatCompletionTool[];
   temperature?: number;
+  /** Per-attempt timeout override (orchestrator deadline budgeting). */
+  timeoutMs?: number;
   /** Injectable for stub tests. */
   fetchImpl?: typeof fetch;
 }
@@ -210,14 +218,17 @@ export async function callGeminiNative(options: GeminiCallOptions): Promise<Gemi
   const { apiKey, model, systemInstruction, contents, tools, temperature = 0.2 } = options;
   const fetchImpl = options.fetchImpl || fetch;
   const url = `${GEMINI_NATIVE_BASE_URL}/${encodeURIComponent(model)}:generateContent`;
+  const timeoutMs = Math.max(1_000, options.timeoutMs ?? REQUEST_TIMEOUT_MS);
+  // thinkingConfig is a Gemini 3.x field; older/other models may 400 on it,
+  // so it is only sent for 3.x and dropped on a 400 retry (below).
+  const supportsThinking = /^gemini-3/.test(model);
 
   console.log(
     `[AI_CHAT] Calling AI provider (gemini-native, model=${model}, key ${describeApiKey(apiKey)})`
   );
 
-  let response: Response;
-  try {
-    response = await fetchImpl(url, {
+  const attempt = (includeThinking: boolean) =>
+    fetchImpl(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -227,10 +238,28 @@ export async function callGeminiNative(options: GeminiCallOptions): Promise<Gemi
         ...(systemInstruction ? { systemInstruction } : {}),
         contents,
         ...(toGeminiTools(tools) ? { tools: toGeminiTools(tools) } : {}),
-        generationConfig: { temperature },
+        generationConfig: {
+          temperature,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          ...(includeThinking
+            ? { thinkingConfig: { thinkingBudget: THINKING_BUDGET } }
+            : {}),
+        },
       }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
+
+  let response: Response;
+  try {
+    response = await attempt(supportsThinking);
+    if (response.status === 400 && supportsThinking) {
+      // Possibly thinkingConfig rejected — retry once without it.
+      console.warn(
+        `[AI_CHAT] Model "${model}" returned 400 with thinkingConfig; retrying without it...`
+      );
+      await response.text().catch(() => "");
+      response = await attempt(false);
+    }
   } catch (networkErr: any) {
     console.error(
       "[AI_CHAT_ERROR]",
