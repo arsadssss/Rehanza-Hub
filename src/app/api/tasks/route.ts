@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     const dataQuery = `
         SELECT 
             t.*, 
-            cu.name AS created_by_name, 
+            cu.name AS created_by_name, cu.photo AS created_by_photo,
             uu.name AS updated_by_name 
         FROM tasks t 
         LEFT JOIN users cu ON t.created_by = cu.id 
@@ -64,24 +64,40 @@ export async function GET(request: Request) {
     `;
     const countQuery = `SELECT COUNT(*) FROM tasks t ${whereString}`;
     const progressQuery = `SELECT status, task_group FROM tasks WHERE is_deleted = false AND task_group = 'Fashion'`;
+    // Today queue must cover every page, not just the current paginated slice.
+    const todayQuery = `
+        SELECT
+            t.*,
+            cu.name AS created_by_name, cu.photo AS created_by_photo,
+            uu.name AS updated_by_name
+        FROM tasks t
+        LEFT JOIN users cu ON t.created_by = cu.id
+        LEFT JOIN users uu ON t.updated_by = uu.id
+        ${whereString} AND t.is_today = true
+        ORDER BY t.task_date DESC, t.created_at DESC
+        LIMIT 200
+    `;
 
-    const [data, countResult, progressResult] = await Promise.all([
+    const [data, countResult, progressResult, todayData] = await Promise.all([
         sql(dataQuery, params),
         sql(countQuery, params),
-        sql(progressQuery)
+        sql(progressQuery),
+        sql(todayQuery, params)
     ]);
-    
-    const progress = calculateProgress(progressResult);
 
-    return NextResponse.json({ 
-        data: (data || []).map((t: any) => ({
-            ...t,
-            is_today: !!t.is_today,
-            is_listing_task: !!t.is_listing_task,
-            listing_steps: t.listing_steps || null
-        })), 
-        count: Number(countResult[0]?.count || 0), 
-        progress 
+    const progress = calculateProgress(progressResult);
+    const mapTask = (t: any) => ({
+        ...t,
+        is_today: !!t.is_today,
+        is_listing_task: !!t.is_listing_task,
+        listing_steps: t.listing_steps || null
+    });
+
+    return NextResponse.json({
+        data: (data || []).map(mapTask),
+        todayData: (todayData || []).map(mapTask),
+        count: Number(countResult[0]?.count || 0),
+        progress
     });
 
   } catch (error: any) {

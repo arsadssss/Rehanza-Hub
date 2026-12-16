@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 
@@ -225,6 +225,7 @@ export default function TasksPage() {
     const [isMounted, setIsMounted] = useState(false);
 
     const [tasks, setTasks] = useState<Task[]>([]);
+    const [todayTasksAll, setTodayTasksAll] = useState<Task[]>([]);
     const [users, setUsers] = useState<{id: string, name: string}[]>([]);
     const [progressStats, setProgressStats] = useState({
         fashion: { total: 0, completed: 0, percentage: 0 },
@@ -283,6 +284,7 @@ export default function TasksPage() {
 
             const json = await res.json();
             setTasks(Array.isArray(json?.data) ? json.data : []);
+            setTodayTasksAll(Array.isArray(json?.todayData) ? json.todayData : []);
             setTotalRows(Number(json?.count) || 0);
             setProgressStats({
                 fashion: {
@@ -333,6 +335,7 @@ export default function TasksPage() {
     const updateTaskStatus = async (id: string, newStatus: Task['status']) => {
         const originalTasks = [...tasks];
         setTasks(prev => prev.map(t => t.id === id ? { ...t, status: newStatus } : t));
+        setTodayTasksAll(prev => prev.map(t => t.id === id ? { ...t, status: newStatus } : t));
         
         try {
             const res = await apiFetch('/api/tasks', {
@@ -348,13 +351,13 @@ export default function TasksPage() {
     };
 
     const updateListingStep = async (id: string, step: keyof NonNullable<Task['listing_steps']>, val: boolean) => {
-        const task = tasks.find(t => t.id === id);
+        const task = tasks.find(t => t.id === id) || todayTasksAll.find(t => t.id === id);
         if (!task || !task.listing_steps) return;
 
         const newSteps = { ...task.listing_steps, [step]: val };
         
         const originalTasks = [...tasks];
-        setTasks(prev => prev.map(t => {
+        const applyStep = (prev: Task[]) => prev.map(t => {
             if (t.id === id) {
                 const completed = Object.values(newSteps).filter(Boolean).length;
                 const total = Object.values(newSteps).length;
@@ -362,7 +365,9 @@ export default function TasksPage() {
                 return { ...t, listing_steps: newSteps, status };
             }
             return t;
-        }));
+        });
+        setTasks(applyStep);
+        setTodayTasksAll(applyStep);
 
         try {
             const res = await apiFetch('/api/tasks', {
@@ -377,11 +382,12 @@ export default function TasksPage() {
     };
 
     const handleUpdateOwner = async (taskId: string, newOwnerId: string, newOwnerName: string) => {
-        const task = tasks.find(t => t.id === taskId);
+        const task = tasks.find(t => t.id === taskId) || todayTasksAll.find(t => t.id === taskId);
         if (!task || task.created_by === newOwnerId) return;
 
         const originalTasks = [...tasks];
         setTasks(prev => prev.map(t => t.id === taskId ? { ...t, created_by: newOwnerId, created_by_name: newOwnerName } : t));
+        setTodayTasksAll(prev => prev.map(t => t.id === taskId ? { ...t, created_by: newOwnerId, created_by_name: newOwnerName } : t));
 
         try {
             const payload = { ...task, created_by: newOwnerId };
@@ -407,6 +413,7 @@ export default function TasksPage() {
             if (!res.ok) throw new Error('Failed to update task');
             
             setTasks(prev => prev.map(t => t.id === task.id ? { ...t, is_today: isToday } : t));
+            setTodayTasksAll(prev => isToday ? (prev.some(t => t.id === task.id) ? prev : [{ ...task, is_today: true }, ...prev]) : prev.filter(t => t.id !== task.id));
             toast({ 
                 title: isToday ? "Moved to Today" : "Removed from Today", 
                 description: isToday ? "Task added to your priority queue." : "Task removed from priority queue."
@@ -433,7 +440,7 @@ export default function TasksPage() {
         }
     };
 
-    const todayTasks = useMemo(() => tasks.filter(t => t.is_today), [tasks]);
+    const todayTasks = todayTasksAll;
 
     if (!isMounted) {
         return <div className="p-6 space-y-6"><Skeleton className="h-32 w-full" /><Skeleton className="h-64 w-full" /></div>;
@@ -467,7 +474,7 @@ export default function TasksPage() {
                 task.is_today ? "border-l-primary bg-primary/[0.02]" : "border-l-transparent",
                 task.status === 'Completed' && "opacity-60"
             )}>
-                <TableCell className="px-6 py-4">
+                <TableCell className="px-4 sm:px-6 py-4 sticky left-0 z-10 bg-card min-w-[180px] max-w-[220px] sm:max-w-none shadow-[8px_0_12px_-8px_rgba(0,0,0,0.25)] sm:shadow-none">
                     <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2">
                             <span className={cn(
@@ -482,7 +489,7 @@ export default function TasksPage() {
                                 </Button>
                             )}
                         </div>
-                        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">
+                        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/90">
                             <span>{task.task_group}</span>
                             <span className="h-1 w-1 rounded-full bg-border" />
                             <span className={cn(task.is_listing_task && "text-primary")}>
@@ -508,7 +515,7 @@ export default function TasksPage() {
                                             "w-10 h-10 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center rounded-full transition-all duration-300 hover:-translate-y-0.5 active:scale-95 border border-transparent",
                                             isActive 
                                               ? cn(step.activeBg, step.iconColor, "shadow-md scale-105") 
-                                              : "bg-muted/50 text-muted-foreground/40 opacity-40 hover:opacity-100"
+                                              : "bg-muted text-muted-foreground/80 opacity-80 hover:opacity-100"
                                           )}
                                         >
                                           <Icon className="h-4 w-4" />
@@ -527,7 +534,7 @@ export default function TasksPage() {
                             </div>
                         </div>
                     ) : (
-                        <span className="text-[10px] font-bold text-muted-foreground/40 italic">N/A</span>
+                        <span className="text-[10px] font-bold text-muted-foreground/80 italic">N/A</span>
                     )}
                 </TableCell>
 
@@ -551,14 +558,19 @@ export default function TasksPage() {
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <button className="flex items-center gap-2 hover:bg-muted/50 p-1.5 pr-3 rounded-xl transition-all group/owner outline-none border border-transparent hover:border-border">
-                                <div className="h-7 w-7 rounded-full bg-foreground border-2 border-card flex items-center justify-center text-[10px] font-black text-white shadow-sm transition-transform group-hover/owner:scale-110">
-                                    {(task.created_by_name || "S").charAt(0).toUpperCase()}
-                                </div>
+                                {task.created_by_photo ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={task.created_by_photo} alt={task.created_by_name || "Assignee"} className="h-7 w-7 rounded-full border-2 border-card object-cover shadow-sm transition-transform group-hover/owner:scale-110" />
+                                ) : (
+                                    <div className="h-7 w-7 rounded-full bg-foreground border-2 border-card flex items-center justify-center text-[10px] font-black text-white shadow-sm transition-transform group-hover/owner:scale-110">
+                                        {(task.created_by_name || "S").charAt(0).toUpperCase()}
+                                    </div>
+                                )}
                                 <div className="flex flex-col items-start overflow-hidden">
                                     <span className="text-xs font-bold text-foreground/70 group-hover/owner:text-primary transition-colors truncate max-w-[80px]">
                                         {task.created_by_name || "System"}
                                     </span>
-                                    <span className="text-[8px] font-black text-muted-foreground/40 uppercase tracking-[0.1em]">Assignee</span>
+                                    <span className="text-[8px] font-black text-muted-foreground/80 uppercase tracking-[0.1em]">Assignee</span>
                                 </div>
                                 <ChevronDown className="h-3 w-3 text-muted-foreground/30 ml-1 opacity-0 group-hover/owner:opacity-100 transition-opacity" />
                             </button>
@@ -572,9 +584,14 @@ export default function TasksPage() {
                                     onClick={() => handleUpdateOwner(task.id, u.id, u.name)}
                                     className="flex items-center gap-3 py-2.5 px-3 rounded-xl cursor-pointer transition-colors focus:bg-primary/5 group/item"
                                 >
-                                    <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-[10px] font-black text-primary transition-transform group-focus/item:scale-110">
-                                        {(u.name || '?').charAt(0).toUpperCase()}
-                                    </div>
+                                    {u.photo ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img src={u.photo} alt={u.name || "User"} className="h-7 w-7 rounded-lg object-cover transition-transform group-focus/item:scale-110" />
+                                    ) : (
+                                        <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-[10px] font-black text-primary transition-transform group-focus/item:scale-110">
+                                            {(u.name || '?').charAt(0).toUpperCase()}
+                                        </div>
+                                    )}
                                     <span className={cn(
                                         "text-xs font-bold tracking-tight",
                                         u.id === task.created_by ? "text-primary" : "text-foreground/70 group-hover/item:text-foreground"
@@ -719,11 +736,12 @@ export default function TasksPage() {
                         </TabsList>
 
                         <TabsContent value="today" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                            <p className="sm:hidden text-[10px] font-bold uppercase tracking-widest text-muted-foreground/90 mb-2">Table side scroll hota hai — task name left me fixed rahega</p>
                             <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
                                 <Table className="min-w-[760px]">
                                     <TableHeader className="bg-muted/30">
                                         <TableRow className="h-14 border-border hover:bg-transparent">
-                                            <TableHead className="px-6 font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Task Overview</TableHead>
+                                            <TableHead className="px-4 sm:px-6 font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground sticky left-0 z-10 bg-card shadow-[8px_0_12px_-8px_rgba(0,0,0,0.25)] sm:shadow-none">Task Overview</TableHead>
                                             <TableHead className="font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Workflow Steps</TableHead>
                                             <TableHead className="w-[140px] font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Live Status</TableHead>
                                             <TableHead className="w-[160px] font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Assignee</TableHead>
@@ -757,11 +775,12 @@ export default function TasksPage() {
                         </TabsContent>
 
                         <TabsContent value="all" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                            <p className="sm:hidden text-[10px] font-bold uppercase tracking-widest text-muted-foreground/90 mb-2">Table side scroll hota hai — task name left me fixed rahega</p>
                             <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
                                 <Table className="min-w-[760px]">
                                     <TableHeader className="bg-muted/30">
                                         <TableRow className="h-14 border-border hover:bg-transparent">
-                                            <TableHead className="px-6 font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Task Overview</TableHead>
+                                            <TableHead className="px-4 sm:px-6 font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground sticky left-0 z-10 bg-card shadow-[8px_0_12px_-8px_rgba(0,0,0,0.25)] sm:shadow-none">Task Overview</TableHead>
                                             <TableHead className="font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Workflow Steps</TableHead>
                                             <TableHead className="w-[140px] font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Live Status</TableHead>
                                             <TableHead className="w-[160px] font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Assignee</TableHead>
