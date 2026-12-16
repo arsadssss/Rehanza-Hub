@@ -229,7 +229,11 @@ export async function runToolOrchestrator(
       });
       console.log("[AI_CHAT] AI provider response received");
     } catch (apiErr: any) {
-      const isModelError = apiErr?.status === 404 || apiErr?.status === 403;
+      // Mistral fallback sirf legacy provider ke liye hai — Gemini endpoint par
+      // ye model exist nahi karta, fallback asli error ko chhupa dega.
+      const isModelError =
+        (apiErr?.status === 404 || apiErr?.status === 403) &&
+        !activeModel.startsWith("gemini");
       if (isModelError && activeModel !== "mistralai/mistral-large-2512") {
         console.warn(
           `[AI_CHAT] Model "${activeModel}" failed with status ${apiErr.status} (${apiErr.message}). Engaging resilient fallback to "mistralai/mistral-large-2512"...`

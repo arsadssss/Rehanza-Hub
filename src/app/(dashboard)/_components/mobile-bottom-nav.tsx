@@ -1,31 +1,50 @@
-
 'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { 
+import {
   LayoutDashboard,
-  Package, 
-  BarChart2, 
-  User 
+  Store,
+  Package,
+  Wallet
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const bottomNavItems = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Home' },
+  { href: '/marketplace', icon: Store, label: 'Sales' },
   { href: '/products', icon: Package, label: 'Products' },
-  { href: '/analytics', icon: BarChart2, label: 'Report' },
-  { href: '/profile', icon: User, label: 'Profile' },
+  { href: '/payments', icon: Wallet, label: 'Finance' },
 ];
 
 export function MobileBottomNav() {
   const pathname = usePathname();
+  const currentPath = pathname ?? '';
+
+  // Sales covers the Store pages; Finance covers its tab pages.
+  const isItemActive = (href: string) => {
+    if (href === '/dashboard') return currentPath === '/dashboard';
+    if (href === '/marketplace') {
+      return (
+        currentPath === '/marketplace' ||
+        currentPath.startsWith('/marketplace/') ||
+        currentPath === '/website' ||
+        currentPath.startsWith('/website/')
+      );
+    }
+    if (href === '/payments') {
+      return ['/payments', '/expenses', '/reconciliation', '/wholesale-pricing'].some(
+        (p) => currentPath === p || currentPath.startsWith(p + '/')
+      );
+    }
+    return currentPath === href || currentPath.startsWith(href + '/');
+  };
 
   return (
     <nav className="glass-panel fixed bottom-0 left-0 right-0 z-50 h-16 border-t border-white/10 bg-slate-950/25 backdrop-blur-xl flex items-center justify-around px-2 md:hidden">
       {bottomNavItems.map((item) => {
-        const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
-        
+        const isActive = isItemActive(item.href);
+
         return (
           <Link
             key={item.href}

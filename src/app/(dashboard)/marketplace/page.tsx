@@ -38,6 +38,7 @@ import { UnscheduledPaymentsTab } from "./_components/unscheduled-payments-tab";
 import { CompletedPaymentsTab } from "./_components/completed-payments-tab";
 import { PaymentsGraphTab } from "./_components/payments-graph-tab";
 import { MeeshoPaymentsDTO } from "@/lib/meesho/types";
+import { WebsiteStoreContent } from "../_components/website-store-content";
 
 interface MarketplaceAccount {
   accountId: string;
@@ -53,6 +54,13 @@ interface MarketplaceAccount {
 
 export default function MarketplacePage() {
   const { toast } = useToast();
+
+  const [activeChannelTab, setActiveChannelTab] = useState<'meesho' | 'store'>('meesho');
+
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'store') setActiveChannelTab('store');
+  }, []);
 
   const [accounts, setAccounts] = useState<MarketplaceAccount[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
@@ -205,6 +213,23 @@ export default function MarketplacePage() {
   };
 
   return (
+    <Tabs
+      value={activeChannelTab}
+      onValueChange={(v) => setActiveChannelTab(v as 'meesho' | 'store')}
+      className="flex-1"
+    >
+      <div className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 max-w-7xl mx-auto">
+        <TabsList className="grid grid-cols-2 w-full max-w-sm h-auto p-1 bg-muted/60">
+          <TabsTrigger value="meesho" className="text-xs py-2">
+            Meesho
+          </TabsTrigger>
+          <TabsTrigger value="store" className="text-xs py-2">
+            Store
+          </TabsTrigger>
+        </TabsList>
+      </div>
+
+      <TabsContent value="meesho">
     <div className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
       {/* Page Header with Multi-Account Selector */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/60 pb-4">
@@ -214,7 +239,7 @@ export default function MarketplacePage() {
               <Store className="w-6 h-6" />
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Marketplace
+              Meesho
             </h1>
           </div>
         </div>
@@ -450,6 +475,12 @@ export default function MarketplacePage() {
         onAccountCreated={handleAccountCreated}
       />
     </div>
+      </TabsContent>
+
+      <TabsContent value="store">
+        <WebsiteStoreContent />
+      </TabsContent>
+    </Tabs>
   );
 }
 

@@ -17,7 +17,7 @@ export default async function DashboardLayout({
 }) {
   const cookieStore = await cookies();
   const sidebarState = cookieStore.get("sidebar_state")?.value;
-  
+
   const defaultOpen = sidebarState === undefined ? true : sidebarState === "true";
 
   return (

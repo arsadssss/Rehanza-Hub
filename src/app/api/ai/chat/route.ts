@@ -56,7 +56,7 @@ export async function POST(request: Request) {
         "[AI_CHAT_ERROR]",
         JSON.stringify({
           stage: "ai_provider",
-          message: "AI_API_KEY is not configured in environment",
+          message: "AI API key is not configured in environment (GEMINI_API_KEY preferred)",
         })
       );
       return NextResponse.json(
@@ -155,7 +155,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           success: false,
-          error: "AI service configuration error. Please ensure AI_API_KEY is configured in Vercel.",
+          error: "AI service configuration error. Please ensure GEMINI_API_KEY is configured in Vercel.",
         },
         { status: 500 }
       );
@@ -217,6 +217,25 @@ export async function POST(request: Request) {
         message: error?.message || "Unexpected failure in AI chat route",
       })
     );
+
+    // Gemini free-tier quota / rate limit: saaf message, taaki user ko
+    // disconnect jaisa na lage — quota kal reset ho jata hai.
+    const status = error?.status ?? error?.response?.status;
+    const errorText = String(error?.message || "");
+    const isQuotaError =
+      status === 429 ||
+      /quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(errorText);
+
+    if (isQuotaError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "AI ka aaj ka free quota khatam ho gaya hai. Kal dobara try karein.",
+        },
+        { status: 429 }
+      );
+    }
+
     return NextResponse.json(
       {
         success: false,

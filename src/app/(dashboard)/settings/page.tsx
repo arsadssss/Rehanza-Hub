@@ -119,7 +119,14 @@ export default function SettingsPage() {
         if (!res.ok) throw new Error('Failed to fetch settings');
         const loadedSettings = await res.json();
         
-        const mergedSettings = { ...DEFAULT_SETTINGS, ...loadedSettings };
+        const mergedSettings = {
+          ...DEFAULT_SETTINGS,
+          ...loadedSettings,
+          sidebar_config: {
+            ...DEFAULT_SETTINGS.sidebar_config,
+            ...(loadedSettings.sidebar_config || {}),
+          },
+        };
         setSettings(mergedSettings);
 
       } catch (error: any) {
@@ -455,7 +462,7 @@ export default function SettingsPage() {
             render={({ form }) => (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {navItems.map((item) => {
-                  if (item.href === '/dashboard' || item.href === '/settings' || item.href === '/profile') return null;
+                  if (item.pinned) return null;
                   
                   return (
                     <FormField

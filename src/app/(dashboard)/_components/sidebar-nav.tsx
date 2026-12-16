@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from 'next/image';
@@ -20,19 +19,13 @@ import {
   LayoutDashboard,
   Package,
   Warehouse,
-  Building,
   BarChart2,
   Settings,
-  CreditCard,
   ListTodo,
   User,
-  Tag,
   Wallet,
   ChevronLeft,
   ChevronRight,
-  Zap,
-  Database,
-  Globe,
   Store,
   Sparkles,
 } from 'lucide-react';
@@ -45,20 +38,15 @@ import { Button } from '@/components/ui/button';
 import { useAiChat } from '@/components/ai/ai-chat-context';
 
 export const navItems = [
-  { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', group: 'MAIN' },
-  { href: '/marketplace', icon: Store, label: 'Marketplace', group: 'OPERATIONS' },
-  { href: '/website', icon: Globe, label: 'Rehanza Store', group: 'OPERATIONS', badge: 'New' },
-  { href: '/tasks', icon: ListTodo, label: 'Tasks', group: 'OPERATIONS' },
-  { href: '/products', icon: Package, label: 'Products', group: 'CATALOG' },
-  { href: '/inventory', icon: Warehouse, label: 'Inventory', group: 'CATALOG' },
-  { href: '/vendors', icon: Building, label: 'Vendors', group: 'CATALOG' },
-  { href: '/expenses', icon: CreditCard, label: 'Expenses', group: 'FINANCE' },
-  { href: '/payments', icon: Wallet, label: 'Payments', group: 'FINANCE' },
-  { href: '/wholesale-pricing', icon: Tag, label: 'Wholesale', group: 'FINANCE' },
-  { href: '/reconciliation', icon: Database, label: 'Reconciliation', group: 'FINANCE' },
-  { href: '/analytics', icon: BarChart2, label: 'Report', group: 'INSIGHTS' },
-  { href: '/profile', icon: User, label: 'Profile', group: 'SYSTEM' },
-  { href: '/settings', icon: Settings, label: 'Settings', group: 'SYSTEM' },
+  { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', group: 'MAIN', pinned: true },
+  { href: '/marketplace', icon: Store, label: 'Sales Channels', group: 'OPERATIONS', pinned: true },
+  { href: '/tasks', icon: ListTodo, label: 'Tasks', group: 'OPERATIONS', pinned: false },
+  { href: '/products', icon: Package, label: 'Products', group: 'CATALOG', pinned: false },
+  { href: '/inventory', icon: Warehouse, label: 'Inventory', group: 'CATALOG', pinned: false },
+  { href: '/payments', icon: Wallet, label: 'Finance', group: 'FINANCE', pinned: false },
+  { href: '/analytics', icon: BarChart2, label: 'Reports', group: 'SECONDARY', pinned: false },
+  { href: '/profile', icon: User, label: 'Profile', group: 'SECONDARY', pinned: true },
+  { href: '/settings', icon: Settings, label: 'Settings', group: 'SECONDARY', pinned: true },
 ];
 
 export function SidebarNav() {
@@ -67,7 +55,7 @@ export function SidebarNav() {
   const { state, isMobile, toggleSidebar } = useSidebar();
   const isCollapsed = state === 'collapsed';
   const { isOpen: isAiOpen, toggleChat: toggleAiChat } = useAiChat();
-  
+
   const [sidebarConfig, setSidebarConfig] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -96,23 +84,45 @@ export function SidebarNav() {
   const userName = session?.user?.name ?? 'User';
   const firstLetter = userName.charAt(0).toUpperCase();
 
-  const visibleNavItems = navItems.filter(item => {
-    if (item.href === '/dashboard' || item.href === '/marketplace' || item.href === '/settings' || item.href === '/profile') return true;
-    return sidebarConfig[item.href] !== false;
-  });
+  const currentPath = pathname ?? '';
+
+  // Sales Channels covers the Store pages; Finance covers its tab pages.
+  const isItemActive = (href: string) => {
+    if (href === '/dashboard') return currentPath === '/dashboard';
+    if (href === '/marketplace') {
+      return (
+        currentPath === '/marketplace' ||
+        currentPath.startsWith('/marketplace/') ||
+        currentPath === '/website' ||
+        currentPath.startsWith('/website/')
+      );
+    }
+    if (href === '/payments') {
+      return ['/payments', '/expenses', '/reconciliation', '/wholesale-pricing'].some(
+        (p) => currentPath === p || currentPath.startsWith(p + '/')
+      );
+    }
+    return currentPath === href || currentPath.startsWith(href + '/');
+  };
+
+  const visibleNavItems = navItems.filter(
+    (item) => item.pinned || sidebarConfig[item.href] !== false
+  );
+  const primaryNavItems = visibleNavItems.filter((item) => item.group !== 'SECONDARY');
+  const secondaryNavItems = visibleNavItems.filter((item) => item.group === 'SECONDARY');
 
   const groupedItems = useMemo(() => {
     const groups: Record<string, typeof navItems> = {};
-    visibleNavItems.forEach(item => {
+    primaryNavItems.forEach(item => {
       if (!groups[item.group]) groups[item.group] = [];
       groups[item.group].push(item);
     });
     return groups;
-  }, [visibleNavItems]);
+  }, [primaryNavItems]);
 
   return (
-    <Sidebar 
-      collapsible="icon" 
+    <Sidebar
+      collapsible="icon"
       className="glass-panel border-r border-white/10 bg-[#060b20]/70 backdrop-blur-2xl transition-all duration-300 rounded-r-[28px] shadow-[0_24px_80px_rgba(2,6,23,0.22)]"
     >
       <SidebarHeader className="p-4 pt-6">
@@ -142,7 +152,7 @@ export function SidebarNav() {
               </div>
             )}
           </div>
-          
+
           {!isMobile && (
             <Button
               variant="ghost"
@@ -170,8 +180,8 @@ export function SidebarNav() {
               )}
               <SidebarMenu className="gap-1">
                 {items.map((item) => {
-                  const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
-                  
+                  const isActive = isItemActive(item.href);
+
                   return (
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton
@@ -180,8 +190,8 @@ export function SidebarNav() {
                         tooltip={item.label}
                         className={cn(
                           "h-11 w-full transition-all duration-300 group flex items-center gap-3 px-4 rounded-2xl relative overflow-hidden",
-                          isActive 
-                            ? "seller-nav-active glass-pill text-white font-black" 
+                          isActive
+                            ? "seller-nav-active glass-pill text-white font-black"
                             : "text-slate-200/90 hover:bg-white/6 hover:text-white hover:border hover:border-white/10 hover:translate-x-1"
                         )}
                       >
@@ -190,21 +200,15 @@ export function SidebarNav() {
                           {isActive && (
                             <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-white rounded-r-full shadow-[0_0_10px_white]" />
                           )}
-                          
+
                           <item.icon className={cn(
                             "h-4 w-4 shrink-0 transition-all duration-300",
                             isActive ? "text-white scale-110" : "text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 group-hover:scale-110"
                           )} />
-                          
+
                           {!isCollapsed && (
                             <span className="text-[11px] font-bold uppercase tracking-wider truncate">
                               {item.label}
-                            </span>
-                          )}
-
-                          {!isCollapsed && 'badge' in item && (item as { badge?: string }).badge && (
-                            <span className="seller-badge-new ml-auto rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider shrink-0">
-                              {(item as { badge?: string }).badge}
                             </span>
                           )}
 
@@ -244,8 +248,38 @@ export function SidebarNav() {
           )}
         </button>
 
+        {/* Secondary navigation */}
+        {secondaryNavItems.length > 0 && (
+          <div className="space-y-1">
+            {secondaryNavItems.map((item) => {
+              const isActive = isItemActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  title={item.label}
+                  className={cn(
+                    "h-9 w-full flex items-center gap-3 px-3 rounded-xl transition-all duration-200",
+                    isCollapsed && "justify-center px-0",
+                    isActive
+                      ? "seller-nav-active glass-pill text-white font-black"
+                      : "text-slate-300 hover:bg-white/5 hover:text-white"
+                  )}
+                >
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  {!isCollapsed && (
+                    <span className="text-[11px] font-bold uppercase tracking-wider truncate">
+                      {item.label}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+
         <Separator className="bg-black/5 dark:bg-white/5 mx-2" />
-        
+
         <div className={cn(
           "flex items-center gap-3 px-2 transition-all duration-300 relative group/profile",
           isCollapsed ? "justify-center" : "justify-start"
@@ -258,7 +292,7 @@ export function SidebarNav() {
             </Avatar>
             <div className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-slate-800 bg-emerald-500" />
           </div>
-          
+
           {!isCollapsed && (
             <div className="flex flex-col overflow-hidden animate-in fade-in slide-in-from-left-2">
               <span className="text-[11px] font-black text-white truncate leading-tight tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)]">
@@ -283,7 +317,7 @@ export function SidebarNav() {
           `}</style>
           <LogoutButton />
         </div>
-        
+
         {!isCollapsed && (
           <div className="text-center pb-2">
             <p className="text-[7px] text-slate-300/60 font-black uppercase tracking-[0.4em]">Engine v2.5.0</p>
