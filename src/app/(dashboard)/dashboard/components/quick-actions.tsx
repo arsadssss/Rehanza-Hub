@@ -48,7 +48,7 @@ export function QuickActions({ onSync, syncing = false }: QuickActionsProps) {
         </div>
 
         {/* Black + orange mini cards (reference My Cards) */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
           <Link
             href="/website"
             className="finexy-card-black group relative overflow-hidden rounded-[1.25rem] p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(16,16,16,0.30)]"

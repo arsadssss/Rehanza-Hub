@@ -44,6 +44,53 @@ export function getAiModel(): string {
 }
 
 /**
+ * Gemini models tried, in order, when the configured model 404s
+ * (model not found / not available for this API key). The configured
+ * model — GEMINI_MODEL env override or the default — is always first.
+ */
+export const GEMINI_MODEL_FALLBACKS = [
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+  "gemini-1.5-flash",
+] as const;
+
+/**
+ * Ordered model candidates for one request: the configured model first,
+ * then the Gemini fallback chain (Gemini provider only — the legacy
+ * provider keeps its existing single-model behaviour). Duplicates removed,
+ * so an env override equal to a fallback model is only tried once.
+ */
+export function getAiModelCandidates(primaryModel: string = getAiModel()): string[] {
+  const isGemini = Boolean(getGeminiApiKey()) || primaryModel.startsWith("gemini");
+  if (!isGemini) {
+    return [primaryModel];
+  }
+  return Array.from(new Set([primaryModel, ...GEMINI_MODEL_FALLBACKS]));
+}
+
+/**
+ * True only for "model not found" style provider errors (HTTP 404 or an
+ * explicit model-not-found code/message). Quota/rate-limit (429) and all
+ * other errors return false so they propagate unchanged — no fallback
+ * loop on 429.
+ */
+export function isModelNotFoundError(error: any): boolean {
+  const status = error?.status ?? error?.response?.status;
+  if (status === 429) {
+    return false;
+  }
+  if (status === 404) {
+    return true;
+  }
+  const code = String(error?.code || error?.error?.code || "");
+  if (/model_not_found|NOT_FOUND/i.test(code)) {
+    return true;
+  }
+  const message = String(error?.message || "");
+  return /model[^.]*not found|not found[^.]*model/i.test(message);
+}
+
+/**
  * Returns the active AI provider name.
  */
 export function getAiProvider(): string {

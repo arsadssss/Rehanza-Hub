@@ -78,7 +78,7 @@ export function SettlementIntelligenceCard({ intelligence, loading }: Settlement
               Cash Realization Rate
             </span>
             <div className="text-xl font-black font-headline text-emerald-600">
-              {settlementEfficiencyRate}%
+              {settlementEfficiencyRate.toFixed(1)}%
             </div>
             <p className="text-[10px] text-muted-foreground">
               Direct cash yield from every ₹100 of gross sales

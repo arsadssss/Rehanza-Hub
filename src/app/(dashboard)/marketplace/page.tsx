@@ -216,9 +216,9 @@ export default function MarketplacePage() {
     <Tabs
       value={activeChannelTab}
       onValueChange={(v) => setActiveChannelTab(v as 'meesho' | 'store')}
-      className="flex-1"
+      className="flex-1 min-w-0 w-full"
     >
-      <div className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 max-w-7xl mx-auto">
+      <div className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 max-w-7xl mx-auto w-full min-w-0">
         <TabsList className="grid grid-cols-2 w-full max-w-sm h-auto">
           <TabsTrigger value="meesho" className="text-xs py-2">
             Meesho
@@ -230,7 +230,7 @@ export default function MarketplacePage() {
       </div>
 
       <TabsContent value="meesho">
-    <div className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="flex-1 min-w-0 w-full space-y-6 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
       {/* Page Header with Multi-Account Selector */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border pb-4">
         <div>
@@ -248,7 +248,7 @@ export default function MarketplacePage() {
         </div>
 
         {/* Account Selector & Add Account Button */}
-        <div className="flex items-center gap-2.5 self-start md:self-center">
+        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-center max-w-full">
           {loadingAccounts ? (
             <Skeleton className="h-10 w-48 rounded-full" />
           ) : (
@@ -342,7 +342,7 @@ export default function MarketplacePage() {
       />
 
       {/* Payments Section mirroring official Meesho Supplier Hub */}
-      <div className="space-y-4 pt-2">
+      <div className="space-y-4 pt-2 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-primary" />
@@ -355,33 +355,33 @@ export default function MarketplacePage() {
           )}
         </div>
 
-        <Tabs defaultValue="upcoming" className="space-y-4">
-          <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full h-auto">
-            <TabsTrigger value="upcoming" className="text-xs py-2 gap-1.5">
-              <CalendarDays className="w-3.5 h-3.5" />
-              Upcoming Payments
+        <Tabs defaultValue="upcoming" className="space-y-4 min-w-0">
+          <TabsList className="flex w-full max-w-full justify-start gap-1 overflow-x-auto h-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-4 sm:overflow-visible">
+            <TabsTrigger value="upcoming" className="shrink-0 min-w-0 px-3 lg:px-4 text-xs py-2 gap-1.5">
+              <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Upcoming Payments</span>
             </TabsTrigger>
-            <TabsTrigger value="unscheduled" className="text-xs py-2 gap-1.5">
-              <Clock className="w-3.5 h-3.5" />
-              Unscheduled Payments
+            <TabsTrigger value="unscheduled" className="shrink-0 min-w-0 px-3 lg:px-4 text-xs py-2 gap-1.5">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Unscheduled Payments</span>
               {payments?.unscheduled?.count ? (
-                <Badge variant="secondary" className="ml-1 text-[10px] px-1.5 py-0 h-4 bg-muted-foreground/15">
+                <Badge variant="secondary" className="ml-1 shrink-0 text-[10px] px-1.5 py-0 h-4 bg-muted-foreground/15">
                   {payments.unscheduled.count}
                 </Badge>
               ) : null}
             </TabsTrigger>
-            <TabsTrigger value="completed" className="text-xs py-2 gap-1.5">
-              <Wallet className="w-3.5 h-3.5" />
-              Completed Payments
+            <TabsTrigger value="completed" className="shrink-0 min-w-0 px-3 lg:px-4 text-xs py-2 gap-1.5">
+              <Wallet className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Completed Payments</span>
             </TabsTrigger>
-            <TabsTrigger value="graph" className="text-xs py-2 gap-1.5">
-              <BarChart3 className="w-3.5 h-3.5" />
-              Payments Over Time
+            <TabsTrigger value="graph" className="shrink-0 min-w-0 px-3 lg:px-4 text-xs py-2 gap-1.5">
+              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Payments Over Time</span>
             </TabsTrigger>
           </TabsList>
 
           {/* Tab 1: Upcoming Payments */}
-          <TabsContent value="upcoming">
+          <TabsContent value="upcoming" className="min-w-0">
             {loadingData ? (
               <div className="space-y-3">
                 <Skeleton className="h-16 rounded-[1.5rem]" />
@@ -407,7 +407,7 @@ export default function MarketplacePage() {
           </TabsContent>
 
           {/* Tab 2: Unscheduled Payments */}
-          <TabsContent value="unscheduled">
+          <TabsContent value="unscheduled" className="min-w-0">
             {loadingData ? (
               <div className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -438,7 +438,7 @@ export default function MarketplacePage() {
           </TabsContent>
 
           {/* Tab 3: Completed Payments */}
-          <TabsContent value="completed">
+          <TabsContent value="completed" className="min-w-0">
             {loadingData ? (
               <Skeleton className="h-64 rounded-[1.5rem]" />
             ) : (
@@ -461,7 +461,7 @@ export default function MarketplacePage() {
           </TabsContent>
 
           {/* Tab 4: Payments Over Time */}
-          <TabsContent value="graph">
+          <TabsContent value="graph" className="min-w-0">
             {loadingData ? (
               <Skeleton className="h-80 rounded-[1.5rem]" />
             ) : (

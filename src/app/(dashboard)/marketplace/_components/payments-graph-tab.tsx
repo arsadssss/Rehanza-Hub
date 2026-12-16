@@ -90,10 +90,10 @@ export function PaymentsGraphTab({ graph }: PaymentsGraphTabProps) {
   };
 
   return (
-    <Card className="border-border shadow-sm overflow-hidden">
+    <Card className="border-border shadow-sm overflow-hidden min-w-0">
       <CardHeader className="border-b border-border pb-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+          <div className="min-w-0">
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-primary" />
               Settlements Timeline
@@ -109,7 +109,7 @@ export function PaymentsGraphTab({ graph }: PaymentsGraphTabProps) {
         </div>
       </CardHeader>
 
-      <CardContent className="p-5 pt-6">
+      <CardContent className="p-4 pt-5 sm:p-5 sm:pt-6 min-w-0">
         {chartData.length === 0 ? (
           <div className="h-64 flex flex-col items-center justify-center text-center space-y-2">
             <BarChart3 className="w-10 h-10 text-muted-foreground opacity-50" />
@@ -118,7 +118,7 @@ export function PaymentsGraphTab({ graph }: PaymentsGraphTabProps) {
             </p>
           </div>
         ) : (
-          <div className="h-80 w-full">
+          <div className="h-72 sm:h-80 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
@@ -133,12 +133,15 @@ export function PaymentsGraphTab({ graph }: PaymentsGraphTabProps) {
                   tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                   tickLine={false}
                   axisLine={{ stroke: "hsl(var(--border))" }}
+                  interval="preserveStartEnd"
+                  minTickGap={24}
                 />
                 <YAxis
                   tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                   tickLine={false}
                   axisLine={{ stroke: "hsl(var(--border))" }}
                   tickFormatter={(val) => `₹${val}`}
+                  width={52}
                 />
                 <Tooltip content={<CustomTooltip />} />
                 <Area isAnimationActive animationDuration={1100} animationEasing="ease-out"

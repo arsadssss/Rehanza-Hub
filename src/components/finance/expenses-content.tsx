@@ -279,7 +279,7 @@ export function ExpensesContent() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px] w-full mt-4">
+            <div className="h-[300px] w-full min-w-0 mt-4">
               {loadingTrend ? <Skeleton className="h-full w-full rounded-[1.5rem]" /> : (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={trendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -442,7 +442,7 @@ export function ExpensesContent() {
                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Showing <span className="text-foreground">{(page - 1) * 10 + 1}</span> to <span className="text-foreground">{Math.min(page * 10, totalRows)}</span> of <span className="text-foreground">{totalRows}</span> expenses
                   </p>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-center gap-2 max-w-full">
                     <Button 
                       variant="outline" 
                       size="sm" 
@@ -452,7 +452,7 @@ export function ExpensesContent() {
                     >
                       <ChevronLeft className="mr-1 h-3 w-3" /> Previous
                     </Button>
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center justify-center gap-1">
                       {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
                         <Button
                           key={pageNum}

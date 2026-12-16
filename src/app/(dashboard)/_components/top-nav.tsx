@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { LogoutButton } from '@/components/logout-button';
 import { MobileHeader } from './mobile-header';
+import { isNavItemActive } from './nav-active';
 import { MobileBottomNav } from './mobile-bottom-nav';
 import { apiFetch } from '@/lib/apiFetch';
 import { cn } from '@/lib/utils';
@@ -180,24 +181,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const firstLetter = userName.charAt(0).toUpperCase();
   const currentPath = pathname ?? '';
 
-  // Sales Channels covers the Store pages; Finance covers its tab pages.
-  const isItemActive = (href: string) => {
-    if (href === '/dashboard') return currentPath === '/dashboard';
-    if (href === '/marketplace') {
-      return (
-        currentPath === '/marketplace' ||
-        currentPath.startsWith('/marketplace/') ||
-        currentPath === '/website' ||
-        currentPath.startsWith('/website/')
-      );
-    }
-    if (href === '/finance') {
-      return ['/finance', '/payments', '/expenses', '/reconciliation', '/wholesale-pricing'].some(
-        (p) => currentPath === p || currentPath.startsWith(p + '/')
-      );
-    }
-    return currentPath === href || currentPath.startsWith(href + '/');
-  };
+  // Shared matcher (nav-active.ts): Sales Channels covers the Store pages,
+  // Finance covers its tab pages, everything else exact-or-nested.
+  const isItemActive = (href: string) => isNavItemActive(href, currentPath);
+  const isProfileActive = isItemActive('/profile');
 
   const visibleNavItems = navItems.filter(
     (item) =>
@@ -243,6 +230,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   title={item.label}
+                  aria-current={isActive ? 'page' : undefined}
                   className={cn(
                     'whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-all duration-200 lg:px-4',
                     isActive
@@ -402,7 +390,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   title={userName}
-                  className="flex items-center gap-2.5 rounded-full bg-muted/50 py-1 pl-1 pr-3 transition-colors hover:bg-muted"
+                  aria-current={isProfileActive ? 'page' : undefined}
+                  className={cn(
+                    'flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 transition-colors',
+                    isProfileActive
+                      ? 'bg-foreground text-background shadow-sm'
+                      : 'bg-muted/50 hover:bg-muted'
+                  )}
                 >
                   <Avatar className="h-9 w-9">
                     {profilePhoto ? (
@@ -413,12 +407,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </AvatarFallback>
                   </Avatar>
                   <span className="hidden max-w-[150px] flex-col text-left leading-tight xl:flex">
-                    <span className="truncate text-[13px] font-bold text-foreground">{userName}</span>
-                    <span className="truncate text-[11px] font-medium text-muted-foreground">
+                    <span
+                      className={cn(
+                        'truncate text-[13px] font-bold',
+                        isProfileActive ? 'text-background' : 'text-foreground'
+                      )}
+                    >
+                      {userName}
+                    </span>
+                    <span
+                      className={cn(
+                        'truncate text-[11px] font-medium',
+                        isProfileActive ? 'text-background/70' : 'text-muted-foreground'
+                      )}
+                    >
                       {userEmail || userRole}
                     </span>
                   </span>
-                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                  <ChevronDown
+                    className={cn(
+                      'h-3.5 w-3.5',
+                      isProfileActive ? 'text-background/70' : 'text-muted-foreground'
+                    )}
+                  />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1">
@@ -432,14 +443,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {secondaryNavItems.map((item) => (
-                  <DropdownMenuItem key={item.href} asChild className="cursor-pointer rounded-xl px-2.5 py-2 text-xs font-bold">
-                    <Link href={item.href} className="flex items-center gap-2">
-                      <item.icon className="h-3.5 w-3.5 text-muted-foreground" />
-                      {item.label}
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
+                {secondaryNavItems.map((item) => {
+                  const isActive = isItemActive(item.href);
+                  return (
+                    <DropdownMenuItem
+                      key={item.href}
+                      asChild
+                      className={cn(
+                        'cursor-pointer rounded-xl px-2.5 py-2 text-xs font-bold',
+                        isActive && 'bg-primary/10 text-primary'
+                      )}
+                    >
+                      <Link
+                        href={item.href}
+                        aria-current={isActive ? 'page' : undefined}
+                        className="flex items-center gap-2"
+                      >
+                        <item.icon
+                          className={cn('h-3.5 w-3.5', isActive ? 'text-primary' : 'text-muted-foreground')}
+                        />
+                        {item.label}
+                      </Link>
+                    </DropdownMenuItem>
+                  );
+                })}
                 <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-2.5 py-2 text-xs font-bold 2xl:hidden">
                   <Link href="/website" className="flex items-center gap-2">
                     <Plus className="h-3.5 w-3.5 text-muted-foreground" />
@@ -474,6 +501,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     href={item.href}
                     title={item.label}
                     aria-label={item.label}
+                    aria-current={isActive ? 'page' : undefined}
                     className={cn('group relative', railButtonClass(isActive))}
                   >
                     <item.icon className="h-[18px] w-[18px]" />

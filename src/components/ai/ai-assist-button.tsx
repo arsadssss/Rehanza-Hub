@@ -37,8 +37,8 @@ export function AiAssistButton({ isOpen, onClick, className }: AiAssistButtonPro
           )}
         />
         <span className="absolute -top-0.5 -right-0.5 hidden">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
-          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-indigo-300" />
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-500 opacity-75" />
+          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-orange-400" />
         </span>
       </div>
 

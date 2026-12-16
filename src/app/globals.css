@@ -994,10 +994,84 @@ body > * {
 /* Finexy feature cards — black / orange wallet cards (both themes) */
 .finexy-card-black { background: #111111 !important; border-color: #111111 !important; color: #ffffff; }
 .finexy-card-orange { background: linear-gradient(135deg, #ff6a2b, #ff4d0d) !important; border-color: #ff5a1f !important; color: #ffffff; }
-.finexy-card-black .text-white, .finexy-card-orange .text-white,
-.finexy-card-black h2, .finexy-card-orange h2,
-.finexy-card-black p, .finexy-card-orange p { color: #ffffff !important; }
-.finexy-card-black .finexy-sub, .finexy-card-orange .finexy-sub { color: rgba(255,255,255,0.72) !important; }
+
+/*
+  Contrast guard (QA 16 Dec 2026) — black-on-black amounts.
+  Root cause: the legacy light remap above forces dark ink with !important at
+  specificity up to 0-3-4 (e.g. `.theme-classic:not(.dark) main
+  span.text-white:not(button *):not(a *)`, `main h3.text-white`), beating the
+  old `.finexy-card-black .text-white` (0-2-0) rule — so h3/p/div/span amounts
+  on black/orange cards rendered #141414 on #111111. The rules below are
+  theme-prefixed to outrank that remap in classic-light and blue themes (dark
+  theme has no remap; the plain selector covers it and non-main surfaces).
+  Nested light surfaces (e.g. a bg-white pill with text-black inside a black
+  card) are excluded via :where() so the exclusion adds no specificity.
+*/
+html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *, .text-black)),
+html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *, .text-black)),
+:is(.finexy-card-black, .finexy-card-orange) :is(h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *, .text-black)) {
+  color: #ffffff !important;
+}
+/* Secondary text on black/orange cards: muted white, not full white */
+html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.finexy-sub, .text-muted-foreground, .text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/80, .text-white\/90),
+html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.finexy-sub, .text-muted-foreground, .text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/80, .text-white\/90),
+:is(.finexy-card-black, .finexy-card-orange) :is(.finexy-sub, .text-muted-foreground, .text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/80, .text-white\/90) {
+  color: rgba(255, 255, 255, 0.74) !important;
+}
+/* Translucent chips/borders inside black/orange cards: the legacy remap turns
+   bg-white/5|/10 into near-white #f6f6f7 and border-white/* into #ececee,
+   which hides white icons/text on the chip. Restore translucency. */
+html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.02\], .bg-white\/\[0\.03\], .bg-primary\/10, .bg-slate-800, .bg-slate-900, .bg-slate-950),
+html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.02\], .bg-white\/\[0\.03\], .bg-primary\/10, .bg-slate-800, .bg-slate-900, .bg-slate-950),
+:is(.finexy-card-black, .finexy-card-orange) :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.02\], .bg-white\/\[0\.03\], .bg-primary\/10) {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+}
+html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20, .border-white\/30),
+html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20, .border-white\/30),
+:is(.finexy-card-black, .finexy-card-orange) :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20, .border-white\/30) {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+/* Orange-on-orange icon chips (text-primary on the orange card) */
+:is(.finexy-card-black, .finexy-card-orange) .text-primary { color: #ffffff !important; }
+
+/*
+  Solid black/orange/coloured surfaces app-wide (active filter pills, badges,
+  icon tiles, chat bubbles): same remap forced dark ink onto them — e.g.
+  span.bg-[#111111].text-white, div.bg-foreground.text-white (waterfall step
+  number), div.bg-neutral-900.text-white, span.bg-primary.text-white.
+  Only known broken text classes are overridden so accent colours survive;
+  nested light surfaces are excluded as above.
+*/
+html.theme-classic:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
+html.theme-blue:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
+:is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
+html.theme-classic:not(.dark) body main :is(button, a):is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
+html.theme-blue:not(.dark) body main :is(button, a):is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
+:is(button, a):is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
+html.theme-classic:not(.dark) body main .bg-foreground.text-white,
+html.theme-blue:not(.dark) body main .bg-foreground.text-white,
+.bg-foreground.text-white {
+  color: #ffffff !important;
+}
+html.theme-classic:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)),
+html.theme-blue:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)),
+:is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)) {
+  color: #ffffff !important;
+}
+
+/* Disabled buttons: ui/button disabled:opacity-50 washes the orange primary
+   to pale peach with white text. Keep solid buttons opaque but desaturated
+   (white label stays readable); other disabled buttons fade less. */
+button:disabled { opacity: 0.65 !important; }
+button:disabled:is(.bg-primary, .bg-destructive, .bg-\[\#111111\], .bg-\[\#ff5a1f\], .seller-btn-gradient) {
+  opacity: 1 !important;
+  filter: saturate(0.45) brightness(1.06);
+  color: #ffffff !important;
+}
+
+/* Settlement bars are black on the light card; flip to near-white in dark
+   glass so they stay visible there too (dashboard Financial Trends). */
+.dark .finexy-bar-settlement .recharts-bar-rectangle { fill: #f4f4f5; }
 
 /* Dashboard card entrance motion (Finexy reference) */
 @keyframes card-in {

@@ -48,17 +48,20 @@ import { apiFetch } from '@/lib/apiFetch';
 const PLATFORMS = ['Meesho', 'Amazon', 'Flipkart', 'Myntra'] as const;
 
 /**
- * Owner's two shops. Account records carry only id + name (no email column),
- * so shops are matched to accounts by name keywords; the email label is
- * shown only on a keyword match. Unmatched accounts still get a wallet
- * card under their real name so no money is hidden.
+ * Owner's shops. Account records carry only id + name (no email column),
+ * so shops are matched to accounts by name; the email label is shown only
+ * on a match. The main shop account is named exactly "Rehanza" (no "Shop"
+ * keyword), so it is matched by exact name as well as the shop keyword.
+ * Every other account (e.g. "Rehanza Cosmetics") still gets its own white
+ * wallet card under its real name, with no invented email, so no account
+ * or money is hidden.
  */
 const SHOP_DEFS = [
   {
     key: 'shop',
     label: 'Rehanza Shop',
     email: 'rehanza.shop@gmail.com',
-    match: /shop/i,
+    match: /^\s*rehanza\s*$|shop/i,
     tone: 'black' as const,
     icon: Store,
   },
@@ -157,7 +160,7 @@ export function PayoutsContent() {
         });
       }
 
-      // Any remaining accounts (incl. name-mismatch fallback) as white cards.
+      // Any remaining accounts as their own white cards, real name kept.
       accounts.forEach((acc, idx) => {
         if (used.has(acc.id)) return;
         wallets.push({
@@ -165,7 +168,7 @@ export function PayoutsContent() {
           accountName: acc.name,
           label: acc.name,
           email: null,
-          tone: wallets.length === 0 ? 'black' : wallets.length === 1 ? 'orange' : 'white',
+          tone: 'white',
           icon: Wallet,
           total: summaries[idx].total,
           byPlatform: summaries[idx].byPlatform,
@@ -247,17 +250,9 @@ export function PayoutsContent() {
     [activeShop]
   );
 
-  // Myntra pill only when this shop sells there (Rehanza Shop) or has entries.
-  const visiblePlatforms = PLATFORMS.filter(
-    (p) => p !== 'Myntra' || !activeShop || activeShop.email === 'rehanza.shop@gmail.com' || platformTotal('Myntra') > 0
-  );
-
-  useEffect(() => {
-    if (platformFilter !== 'all' && !visiblePlatforms.includes(platformFilter as any)) {
-      setPlatformFilter('all');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeAccountId, shops]);
+  // All platform tabs (All/Meesho/Amazon/Flipkart/Myntra) always show for
+  // every shop; a platform with no entries shows the empty state instead
+  // of disappearing.
 
   const selectShop = (shop: ShopWallet) => {
     if (shop.accountId === activeAccountId) return;
@@ -336,7 +331,7 @@ export function PayoutsContent() {
         </div>
       ) : (
         <>
-          <div className={cn("grid grid-cols-1 gap-4 sm:gap-6", shops.length > 1 ? "md:grid-cols-2" : "")}>
+          <div className={cn("grid grid-cols-1 gap-4 sm:gap-6", shops.length === 2 ? "md:grid-cols-2" : shops.length > 2 ? "md:grid-cols-2 xl:grid-cols-3" : "")}>
             {shops.map((shop) => {
               const Icon = shop.icon;
               const selected = shop.accountId === activeAccountId;
@@ -348,7 +343,7 @@ export function PayoutsContent() {
                   onClick={() => selectShop(shop)}
                   aria-pressed={selected}
                   className={cn(
-                    "text-left rounded-[1.5rem] p-6 transition-all duration-300 hover:-translate-y-0.5",
+                    "text-left rounded-[1.5rem] p-5 sm:p-6 min-w-0 transition-all duration-300 hover:-translate-y-0.5",
                     shop.tone === 'black' && "finexy-card-black shadow-xl shadow-black/10",
                     shop.tone === 'orange' && "finexy-card-orange shadow-xl shadow-[#ff5a1f]/20",
                     shop.tone === 'white' && "bg-card border border-border shadow-sm",
@@ -370,7 +365,7 @@ export function PayoutsContent() {
                           {shop.label}
                         </p>
                         <p className={cn("text-[11px] font-semibold truncate", dark ? "finexy-sub" : "text-muted-foreground")}>
-                          {shop.email || shop.accountName}
+                          {shop.email || 'Payout wallet'}
                         </p>
                       </div>
                     </div>
@@ -389,13 +384,11 @@ export function PayoutsContent() {
                   </p>
                   <AnimatedINR
                     value={shop.total}
-                    className={cn("block text-3xl sm:text-4xl font-black font-headline tracking-tight mt-1", dark ? "text-white" : "text-foreground")}
+                    className={cn("block text-[28px] leading-tight sm:text-4xl font-black font-headline tracking-tight mt-1 break-words", dark ? "!text-white" : "text-foreground")}
                   />
 
                   <div className="flex flex-wrap gap-1.5 mt-4">
-                    {PLATFORMS.filter(
-                      (p) => p !== 'Myntra' || shop.email === 'rehanza.shop@gmail.com' || (shop.byPlatform.find((x) => x.platform?.toLowerCase() === 'myntra')?.total || 0) > 0
-                    ).map((p) => {
+                    {PLATFORMS.map((p) => {
                       const total = shop.byPlatform.find(
                         (x) => x.platform?.toLowerCase() === p.toLowerCase()
                       )?.total || 0;
@@ -420,14 +413,14 @@ export function PayoutsContent() {
           {/* Combined grand total */}
           {shops.length > 1 && (
             <Card className="overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-4">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
                     <Wallet className="h-5 w-5" />
                   </div>
                   <div>
                     <p className="text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">
-                      Both Shops Combined
+                      {shops.length === 2 ? 'Both Shops Combined' : 'All Shops Combined'}
                     </p>
                     <p className="text-xs font-semibold text-muted-foreground">
                       {shops.map((s) => s.label).join(' + ')}
@@ -436,7 +429,7 @@ export function PayoutsContent() {
                 </div>
                 <AnimatedINR
                   value={grandTotal}
-                  className="text-2xl sm:text-3xl font-black font-headline tracking-tight text-foreground"
+                  className="text-2xl sm:text-3xl font-black font-headline tracking-tight text-foreground break-words min-w-0"
                 />
               </div>
             </Card>
@@ -456,13 +449,13 @@ export function PayoutsContent() {
               </p>
             )}
           </div>
-          <Button onClick={() => setIsAddPayoutOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Payout</Button>
+          <Button className="w-full sm:w-auto shrink-0" onClick={() => setIsAddPayoutOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Payout</Button>
         </CardHeader>
         <CardContent>
           {/* Platform pill tabs */}
           <div className="flex flex-wrap items-center gap-2 mb-4">
             {[{ key: 'all', label: 'All', total: activeShop?.total || 0 },
-              ...visiblePlatforms.map((p) => ({ key: p, label: p, total: platformTotal(p) }))
+              ...PLATFORMS.map((p) => ({ key: p, label: p, total: platformTotal(p) }))
             ].map((tab) => {
               const selected = platformFilter === tab.key;
               return (
@@ -472,7 +465,7 @@ export function PayoutsContent() {
                   onClick={() => setPlatformFilter(tab.key)}
                   aria-pressed={selected}
                   className={cn(
-                    "rounded-full px-4 py-2 text-xs font-black transition-all duration-300",
+                    "max-w-full rounded-full px-3.5 sm:px-4 py-2 text-xs font-black transition-all duration-300",
                     selected
                       ? "bg-[#111111] text-white shadow-lg shadow-black/15 scale-[1.03]"
                       : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
@@ -489,17 +482,17 @@ export function PayoutsContent() {
 
           {/* Date filters */}
           <div className="flex flex-col sm:flex-row gap-3 mb-6">
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} aria-label="From date" />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} aria-label="To date" />
             </div>
-            <Button variant="outline" onClick={resetFilters}>Reset</Button>
+            <Button variant="outline" className="shrink-0" onClick={resetFilters}>Reset</Button>
           </div>
 
-          <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
-            <Table>
+          <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card max-w-full">
+            <Table className="min-w-[640px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
@@ -521,8 +514,8 @@ export function PayoutsContent() {
                       <TableCell>{format(new Date(p.payout_date), 'dd MMM yyyy')}</TableCell>
                       <TableCell><Badge variant="outline">{p.platform}</Badge></TableCell>
                       <TableCell><Badge variant="secondary">{p.account_name}</Badge></TableCell>
-                      <TableCell className="font-mono text-xs">{p.reference || 'N/A'}</TableCell>
-                      <TableCell className="text-right font-bold text-emerald-600">{formatINR(p.amount)}</TableCell>
+                      <TableCell className="font-mono text-xs break-all max-w-[180px]">{p.reference || 'N/A'}</TableCell>
+                      <TableCell className="text-right font-bold text-emerald-600 whitespace-nowrap">{formatINR(p.amount)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
                           <Button variant="ghost" size="icon" onClick={() => setPayoutToEdit(p)}><Pencil className="h-4 w-4" /></Button>
@@ -551,7 +544,7 @@ export function PayoutsContent() {
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-end space-x-2 py-4">
+          <div className="flex flex-wrap items-center justify-end gap-2 py-4">
             <span className="text-sm text-muted-foreground">
               {totalRows > 0 ? `Page ${page} of ${Math.ceil(totalRows / pageSize)}` : 'Page 0 of 0'}
             </span>

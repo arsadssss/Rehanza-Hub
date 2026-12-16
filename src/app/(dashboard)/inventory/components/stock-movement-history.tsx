@@ -115,8 +115,8 @@ export function StockMovementHistory() {
     <div className="space-y-4">
       {/* Controls Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-[1.5rem] bg-card border border-border shadow-sm">
-        <div className="flex flex-1 items-center gap-3">
-          <div className="relative flex-1 max-w-sm">
+        <div className="flex flex-1 flex-wrap items-center gap-3 min-w-0">
+          <div className="relative flex-1 min-w-[180px] max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search by Main SKU..."

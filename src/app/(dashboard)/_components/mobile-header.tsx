@@ -3,11 +3,15 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Settings, Sparkles } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { isNavItemActive } from './nav-active';
 import { useAiChat } from '@/components/ai/ai-chat-context';
 import { cn } from '@/lib/utils';
 
 export function MobileHeader() {
   const { isOpen, toggleChat } = useAiChat();
+  const pathname = usePathname();
+  const isSettingsActive = isNavItemActive('/settings', pathname);
 
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur-xl md:hidden">
@@ -46,7 +50,13 @@ export function MobileHeader() {
         <Link
           href="/settings"
           aria-label="Settings"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          aria-current={isSettingsActive ? 'page' : undefined}
+          className={cn(
+            'flex h-9 w-9 items-center justify-center rounded-full transition-colors',
+            isSettingsActive
+              ? 'bg-foreground text-background shadow-sm'
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+          )}
         >
           <Settings className="h-[18px] w-[18px]" />
         </Link>

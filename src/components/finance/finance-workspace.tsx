@@ -46,17 +46,17 @@ export function FinanceWorkspace() {
             </p>
           </div>
         </div>
-        <TabsList className="grid grid-cols-4 w-full max-w-xl h-auto">
-          <TabsTrigger value="overview" className="text-xs sm:text-sm py-2">
+        <TabsList className="flex w-full max-w-full justify-start gap-1 overflow-x-auto h-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-4 sm:max-w-xl sm:overflow-visible">
+          <TabsTrigger value="overview" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
             Overview
           </TabsTrigger>
-          <TabsTrigger value="expenses" className="text-xs sm:text-sm py-2">
+          <TabsTrigger value="expenses" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
             Expenses
           </TabsTrigger>
-          <TabsTrigger value="payouts" className="text-xs sm:text-sm py-2">
+          <TabsTrigger value="payouts" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
             Payouts
           </TabsTrigger>
-          <TabsTrigger value="reconciliation" className="text-xs sm:text-sm py-2">
+          <TabsTrigger value="reconciliation" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
             Reconciliation
           </TabsTrigger>
         </TabsList>

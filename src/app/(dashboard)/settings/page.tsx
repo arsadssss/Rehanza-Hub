@@ -205,12 +205,12 @@ export default function SettingsPage() {
         <p className="text-sm text-muted-foreground">Business, channels, finance rules and workspace preferences.</p>
       </div>
       <Tabs defaultValue="business_config" className="w-full">
-        <TabsList className="mb-2 flex h-auto w-full flex-wrap justify-start">
-          <TabsTrigger value="business_config" className="px-4 py-2 text-xs font-semibold sm:text-sm">Business</TabsTrigger>
-          <TabsTrigger value="channels" className="px-4 py-2 text-xs font-semibold sm:text-sm">Channels</TabsTrigger>
-          <TabsTrigger value="finance_rules" className="px-4 py-2 text-xs font-semibold sm:text-sm">Finance Rules</TabsTrigger>
-          <TabsTrigger value="inventory_settings" className="px-4 py-2 text-xs font-semibold sm:text-sm">Inventory</TabsTrigger>
-          <TabsTrigger value="preferences" className="px-4 py-2 text-xs font-semibold sm:text-sm">Preferences</TabsTrigger>
+        <TabsList className="mb-2 flex h-auto w-full max-w-full flex-nowrap justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <TabsTrigger value="business_config" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Business</TabsTrigger>
+          <TabsTrigger value="channels" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Channels</TabsTrigger>
+          <TabsTrigger value="finance_rules" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Finance Rules</TabsTrigger>
+          <TabsTrigger value="inventory_settings" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Inventory</TabsTrigger>
+          <TabsTrigger value="preferences" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Preferences</TabsTrigger>
         </TabsList>
         
         <TabsContent value="business_config">
@@ -611,8 +611,8 @@ export default function SettingsPage() {
                         control={form.control}
                         name="notifications"
                         render={({ field }) => (
-                            <FormItem className="flex flex-row items-center justify-between rounded-[1.5rem] border border-border p-5 bg-muted/50">
-                                <div className="space-y-0.5">
+                            <FormItem className="flex flex-row items-center justify-between gap-4 rounded-[1.5rem] border border-border p-5 bg-muted/50">
+                                <div className="space-y-0.5 min-w-0">
                                     <FormLabel className="text-sm font-bold">In-App Notifications</FormLabel>
                                     <FormDescription className="text-xs">Receive toast alerts for critical system events.</FormDescription>
                                 </div>
@@ -649,8 +649,8 @@ export default function SettingsPage() {
                       control={form.control}
                       name={item.href}
                       render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-2xl border border-border bg-card p-4 hover:bg-muted/50 transition-colors">
-                          <div className="flex items-center gap-3">
+                        <FormItem className="flex flex-row items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 hover:bg-muted/50 transition-colors">
+                          <div className="flex items-center gap-3 min-w-0">
                             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
                               <item.icon className="h-4 w-4" />
                             </div>

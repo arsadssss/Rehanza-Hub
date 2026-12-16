@@ -30,24 +30,24 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     const headers = parseCells(headerRow);
 
     blocks.push(
-      <div key={`table-${blockKey++}`} className="my-3 overflow-x-auto rounded-xl border border-white/10 bg-slate-950/40">
+      <div key={`table-${blockKey++}`} className="my-3 overflow-x-auto max-w-full rounded-xl border border-neutral-300 bg-white">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b border-white/10 bg-white/5">
+            <tr className="border-b border-neutral-300 bg-neutral-200">
               {headers.map((h, i) => (
-                <th key={i} className="py-2 px-3 font-bold text-slate-300">
+                <th key={i} className="py-2 px-3 font-bold text-neutral-900">
                   {renderInlineFormatting(h)}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-y divide-neutral-200">
             {dataRows.map((row, rIdx) => {
               const cells = parseCells(row);
               return (
-                <tr key={rIdx} className="hover:bg-white/[0.02]">
+                <tr key={rIdx} className="hover:bg-neutral-50">
                   {cells.map((c, cIdx) => (
-                    <td key={cIdx} className="py-2 px-3 text-slate-300">
+                    <td key={cIdx} className="py-2 px-3 text-neutral-800">
                       {renderInlineFormatting(c)}
                     </td>
                   ))}
@@ -83,7 +83,7 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     // Headers
     if (trimmed.startsWith("### ")) {
       blocks.push(
-        <h4 key={blockKey++} className="text-sm font-bold text-indigo-200 mt-3 mb-1.5 flex items-center gap-1.5">
+        <h4 key={blockKey++} className="text-sm font-bold text-orange-700 mt-3 mb-1.5 flex items-center gap-1.5">
           {renderInlineFormatting(trimmed.slice(4))}
         </h4>
       );
@@ -91,7 +91,7 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     }
     if (trimmed.startsWith("## ")) {
       blocks.push(
-        <h3 key={blockKey++} className="text-base font-black text-white mt-4 mb-2 pb-1 border-b border-white/10">
+        <h3 key={blockKey++} className="text-base font-black text-neutral-900 mt-4 mb-2 pb-1 border-b border-neutral-300">
           {renderInlineFormatting(trimmed.slice(3))}
         </h3>
       );
@@ -99,7 +99,7 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     }
     if (trimmed.startsWith("# ")) {
       blocks.push(
-        <h2 key={blockKey++} className="text-lg font-black text-white mt-4 mb-2">
+        <h2 key={blockKey++} className="text-lg font-black text-neutral-900 mt-4 mb-2">
           {renderInlineFormatting(trimmed.slice(2))}
         </h2>
       );
@@ -109,7 +109,7 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     // Blockquotes
     if (trimmed.startsWith("> ")) {
       blocks.push(
-        <blockquote key={blockKey++} className="my-2 pl-3 border-l-2 border-indigo-400/60 bg-indigo-500/10 py-1.5 pr-2 rounded-r-lg text-xs italic text-indigo-200">
+        <blockquote key={blockKey++} className="my-2 pl-3 border-l-2 border-orange-500 bg-orange-50 py-1.5 pr-2 rounded-r-lg text-xs italic text-neutral-800">
           {renderInlineFormatting(trimmed.slice(2))}
         </blockquote>
       );
@@ -119,8 +119,8 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     // Bullet points
     if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
       blocks.push(
-        <div key={blockKey++} className="flex items-start gap-2 my-1 text-xs text-slate-300 pl-1">
-          <span className="h-1.5 w-1.5 rounded-full bg-indigo-400 mt-1.5 shrink-0" />
+        <div key={blockKey++} className="flex items-start gap-2 my-1 text-xs text-neutral-800 pl-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-orange-500 mt-1.5 shrink-0" />
           <div className="flex-1">{renderInlineFormatting(trimmed.slice(2))}</div>
         </div>
       );
@@ -131,8 +131,8 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     const numMatch = trimmed.match(/^(\d+)\.\s+(.*)$/);
     if (numMatch) {
       blocks.push(
-        <div key={blockKey++} className="flex items-start gap-2 my-1 text-xs text-slate-300 pl-1">
-          <span className="font-bold text-indigo-400 shrink-0">{numMatch[1]}.</span>
+        <div key={blockKey++} className="flex items-start gap-2 my-1 text-xs text-neutral-800 pl-1">
+          <span className="font-bold text-orange-700 shrink-0">{numMatch[1]}.</span>
           <div className="flex-1">{renderInlineFormatting(numMatch[2])}</div>
         </div>
       );
@@ -141,7 +141,7 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
 
     // Standard paragraph
     blocks.push(
-      <p key={blockKey++} className="text-xs text-slate-300 leading-relaxed my-2">
+      <p key={blockKey++} className="text-xs text-neutral-800 leading-relaxed my-2">
         {renderInlineFormatting(trimmed)}
       </p>
     );
@@ -151,7 +151,7 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     flushTable();
   }
 
-  return <div className="space-y-1 font-body">{blocks}</div>;
+  return <div className="space-y-1 font-body min-w-0 max-w-full">{blocks}</div>;
 }
 
 /**
@@ -171,13 +171,13 @@ function renderInlineFormatting(text: string): React.ReactNode {
     const token = match[0];
     if (token.startsWith("**") && token.endsWith("**")) {
       parts.push(
-        <strong key={match.index} className="font-bold text-white">
+        <strong key={match.index} className="font-bold text-neutral-900">
           {highlightMetrics(token.slice(2, -2))}
         </strong>
       );
     } else if (token.startsWith("`") && token.endsWith("`")) {
       parts.push(
-        <code key={match.index} className="px-1.5 py-0.5 rounded bg-white/10 text-indigo-300 text-[11px] font-mono">
+        <code key={match.index} className="px-1.5 py-0.5 rounded bg-orange-100 text-orange-900 text-[11px] font-mono">
           {token.slice(1, -1)}
         </code>
       );
@@ -195,7 +195,7 @@ function renderInlineFormatting(text: string): React.ReactNode {
 function highlightMetrics(str: string): React.ReactNode {
   // Check for negative rupees like -₹67,628
   if (str.includes("-₹") || str.includes("- ₹")) {
-    return <span className="text-rose-400 font-semibold">{str}</span>;
+    return <span className="text-red-700 font-semibold">{str}</span>;
   }
   return str;
 }

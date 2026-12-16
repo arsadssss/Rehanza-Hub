@@ -209,13 +209,13 @@ export default function AnalyticsReportsPage() {
 
         {/* Action Buttons & Period Pills */}
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto justify-start lg:justify-end">
-          {/* Period Selector Pills */}
-          <div className="flex items-center p-1 rounded-full bg-card border border-border">
+          {/* Period Selector Pills (scrolls horizontally on mobile) */}
+          <div className="flex max-w-full items-center overflow-x-auto p-1 rounded-full bg-card border border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => handleRangeSelect('all')}
               className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all',
+                'shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all',
                 filter.range === 'all'
                 ? 'bg-foreground text-background shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
@@ -227,7 +227,7 @@ export default function AnalyticsReportsPage() {
               type="button"
               onClick={() => handleRangeSelect('30d')}
               className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all',
+                'shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all',
                 filter.range === '30d'
                 ? 'bg-foreground text-background shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
@@ -239,7 +239,7 @@ export default function AnalyticsReportsPage() {
               type="button"
               onClick={() => handleRangeSelect('90d')}
               className={cn(
-                'px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all',
+                'shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all',
                 filter.range === '90d'
                 ? 'bg-foreground text-background shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
@@ -348,6 +348,14 @@ export default function AnalyticsReportsPage() {
         <div className="space-y-6 w-full max-w-full min-w-0">
           {/* Business Intelligence (moved from Dashboard, Phase 2) */}
           <section className="space-y-3 w-full max-w-full min-w-0">
+            <div className="space-y-0.5">
+              <h2 className="font-headline text-xl font-black tracking-tight text-foreground">
+                Business Intelligence
+              </h2>
+              <p className="text-xs font-medium text-muted-foreground">
+                SKU opportunities, risks and profitability for the selected period.
+              </p>
+            </div>
             <BusinessIntelligence
               decisionSummary={decisionSummary}
               topProfitSku={topProfitSku}

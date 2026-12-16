@@ -66,49 +66,41 @@ const QUICK_ACTIONS = [
     label: "Business Summary",
     icon: PieChart,
     prompt: "Give me a comprehensive executive business summary including revenue, settlement, net profit/loss, and order volume.",
-    color: "from-blue-500/20 to-indigo-500/20 text-blue-300 border-blue-500/30",
   },
   {
     label: "Profit Analysis",
     icon: Wand2,
     prompt: "Perform a detailed profit analysis: what was my net profit or loss last month, and what are the major loss drivers?",
-    color: "from-purple-500/20 to-pink-500/20 text-purple-300 border-purple-500/30",
   },
   {
     label: "Inventory Risk",
     icon: ShieldAlert,
     prompt: "What are my immediate inventory risks? Show me products out of stock or approaching critical reorder thresholds.",
-    color: "from-amber-500/20 to-orange-500/20 text-amber-300 border-amber-500/30",
   },
   {
     label: "Products to Scale",
     icon: TrendingUp,
     prompt: "Which products should I scale, and which SKUs are ready for increased ad spend?",
-    color: "from-emerald-500/20 to-teal-500/20 text-emerald-300 border-emerald-500/30",
   },
   {
     label: "Returns & RTO",
     icon: Layers,
     prompt: "Show me my returns and RTO breakdown, rates, and which SKUs are causing the highest return losses.",
-    color: "from-rose-500/20 to-red-500/20 text-rose-300 border-rose-500/30",
   },
   {
     label: "Payment Analysis",
     icon: Calendar,
     prompt: "Analyze my payment and settlement status: how much did I receive from settlements and payouts?",
-    color: "from-indigo-500/20 to-purple-500/20 text-indigo-300 border-indigo-500/30",
   },
   {
     label: "Forecast Demand",
     icon: Boxes,
     prompt: "Forecast my inventory demand for the next 30 days based on recent sales velocity and tell me what to reorder.",
-    color: "from-cyan-500/20 to-blue-500/20 text-cyan-300 border-cyan-500/30",
   },
   {
     label: "Stock Forecast",
     icon: ShieldAlert,
     prompt: "Give me a deterministic stock runout forecast: estimated days remaining for each product and upcoming stock warnings.",
-    color: "from-teal-500/20 to-emerald-500/20 text-teal-300 border-teal-500/30",
   },
 ];
 
@@ -349,7 +341,7 @@ export function AiCopilotModal({
         aria-label="Rehanza AI Business Copilot"
         style={dynamicKeyboardStyle}
         className={cn(
-          "fixed z-[60] flex flex-col font-body border border-indigo-500/30 bg-slate-950/95 backdrop-blur-2xl shadow-2xl shadow-indigo-950/70 overflow-hidden transition-all duration-200",
+          "fixed z-[60] flex flex-col font-body border border-neutral-200 bg-white text-neutral-900 shadow-2xl shadow-neutral-900/25 overflow-hidden transition-all duration-200 max-w-[calc(100vw-1.5rem)]",
           // Mobile: floating cleanly between MobileHeader and MobileBottomNav with safe side margins
           "top-[calc(4rem+env(safe-area-inset-top,0px)+0.5rem)] bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+0.5rem)] left-3 right-3 w-auto rounded-2xl",
           // Desktop (md: >= 768px): fixed right side, below top header, sensible fixed width and max height
@@ -357,18 +349,18 @@ export function AiCopilotModal({
         )}
       >
         {/* Top Header */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-white/10 bg-slate-900/80 shrink-0 pt-3">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-neutral-200 bg-white shrink-0 pt-3">
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center shadow-md shadow-indigo-500/20 border border-white/20 shrink-0">
-              <Sparkles className="h-4 w-4 text-white" />
+            <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-neutral-900 flex items-center justify-center shadow-md shrink-0">
+              <Sparkles className="h-4 w-4 text-orange-500" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-extrabold text-sm text-white font-headline tracking-tight">
+                <h3 className="font-extrabold text-sm text-neutral-900 font-headline tracking-tight">
                   Rehanza AI
                 </h3>
-                <span className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-pulse" />
                   Connected
                 </span>
               </div>
@@ -382,7 +374,7 @@ export function AiCopilotModal({
                 type="button"
                 title="Start new conversation"
                 aria-label="Start new conversation"
-                className="h-9 w-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-white/10 active:bg-white/15 transition-colors"
+                className="h-9 w-9 flex items-center justify-center rounded-xl text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 active:bg-neutral-200 transition-colors"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
@@ -392,7 +384,7 @@ export function AiCopilotModal({
               type="button"
               title="Close Rehanza AI"
               aria-label="Close Rehanza AI"
-              className="h-9 w-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-white/10 active:bg-white/15 transition-colors"
+              className="h-9 w-9 flex items-center justify-center rounded-xl text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 active:bg-neutral-200 transition-colors"
             >
               <X className="h-4 w-4" />
             </button>
@@ -405,20 +397,20 @@ export function AiCopilotModal({
             /* Welcome State */
             <div className="flex flex-col py-1 space-y-4">
               <div className="text-center space-y-1.5 pt-1">
-                <div className="mx-auto h-11 w-11 sm:h-12 sm:w-12 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-600 to-indigo-700 flex items-center justify-center shadow-xl shadow-indigo-500/30 border border-white/20">
-                  <Bot className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+                <div className="mx-auto h-11 w-11 sm:h-12 sm:w-12 rounded-2xl bg-neutral-900 flex items-center justify-center shadow-xl">
+                  <Bot className="h-5 w-5 sm:h-6 sm:w-6 text-orange-500" />
                 </div>
-                <h4 className="text-base font-black text-white font-headline tracking-tight">
+                <h4 className="text-base font-black text-neutral-900 font-headline tracking-tight">
                   Hi, I&apos;m Rehanza AI.
                 </h4>
-                <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed px-2">
+                <p className="text-xs text-neutral-600 max-w-sm mx-auto leading-relaxed px-2">
                   I can analyze your business, explain your numbers, find risks, forecast inventory and help you decide what to do next.
                 </p>
               </div>
 
               {/* Quick Action Chips */}
               <div className="space-y-2 pt-1">
-                <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 px-1">
+                <span className="text-[11px] font-bold uppercase tracking-widest text-neutral-500 px-1">
                   Quick Analysis
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -430,14 +422,13 @@ export function AiCopilotModal({
                         type="button"
                         onClick={() => handleSendMessage(action.prompt)}
                         className={cn(
-                          "flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all duration-200 group bg-slate-900/40 hover:bg-slate-900/80 hover:border-indigo-400/50 active:scale-[0.98]",
-                          action.color
+                          "flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200 text-left transition-all duration-200 group bg-neutral-50 hover:bg-orange-50 hover:border-orange-300 active:scale-[0.98] min-w-0"
                         )}
                       >
-                        <div className="p-1.5 rounded-lg bg-white/5 group-hover:bg-white/10 shrink-0">
+                        <div className="p-1.5 rounded-lg bg-orange-100 text-orange-700 group-hover:bg-orange-200 shrink-0">
                           <Icon className="h-3.5 w-3.5" />
                         </div>
-                        <span className="text-xs font-bold text-slate-200 group-hover:text-white truncate">
+                        <span className="text-xs font-bold text-neutral-800 group-hover:text-neutral-900 truncate min-w-0">
                           {action.label}
                         </span>
                       </button>
@@ -446,8 +437,8 @@ export function AiCopilotModal({
                 </div>
               </div>
 
-              <div className="p-2.5 sm:p-3 rounded-xl border border-white/5 bg-white/[0.02] text-center">
-                <p className="text-[11px] text-slate-400">
+              <div className="p-2.5 sm:p-3 rounded-xl border border-neutral-200 bg-neutral-50 text-center">
+                <p className="text-[11px] text-neutral-600">
                   💡 Answers are generated in real-time from your live reconciliation, inventory, and SKU data.
                 </p>
               </div>
@@ -465,23 +456,23 @@ export function AiCopilotModal({
                 >
                   <div
                     className={cn(
-                      "p-3 sm:p-3.5 rounded-2xl text-xs leading-relaxed max-w-[92%] sm:max-w-[85%] break-words",
+                      "p-3 sm:p-3.5 rounded-2xl text-xs leading-relaxed max-w-[92%] sm:max-w-[85%] min-w-0 break-words [overflow-wrap:anywhere]",
                       msg.role === "user"
-                        ? "bg-gradient-to-br from-indigo-600/40 to-purple-600/30 border border-indigo-500/40 text-slate-100 rounded-tr-sm shadow-md"
-                        : "bg-slate-900/75 border border-white/10 text-slate-200 rounded-tl-sm shadow-xl"
+                        ? "bg-neutral-900 border border-neutral-900 text-white rounded-tr-sm shadow-md"
+                        : "bg-neutral-100 border border-neutral-200 text-neutral-900 rounded-tl-sm shadow-sm"
                     )}
                   >
                     {/* Source Badges for Assistant */}
                     {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
-                      <div className="mb-2.5 pb-2 border-b border-white/10 flex flex-wrap gap-1.5 items-center">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-indigo-400 flex items-center gap-1">
+                      <div className="mb-2.5 pb-2 border-b border-neutral-300 flex flex-wrap gap-1.5 items-center">
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-orange-700 flex items-center gap-1">
                           <Sparkles className="h-2.5 w-2.5" />
                           Source:
                         </span>
                         {msg.sources.map((src, i) => (
                           <span
                             key={i}
-                            className="inline-flex items-center text-[10px] font-semibold text-slate-300 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full"
+                            className="inline-flex items-center text-[10px] font-semibold text-neutral-700 bg-white border border-neutral-300 px-2 py-0.5 rounded-full"
                           >
                             {src}
                           </span>
@@ -490,13 +481,13 @@ export function AiCopilotModal({
                     )}
 
                     {msg.role === "user" ? (
-                      <p className="font-medium text-slate-100 whitespace-pre-wrap">{msg.content}</p>
+                      <p className="font-medium text-white whitespace-pre-wrap">{msg.content}</p>
                     ) : (
                       <AiMarkdownMessage content={msg.content} />
                     )}
                   </div>
 
-                  <span className="text-[10px] text-slate-500 mt-1 px-1">
+                  <span className="text-[10px] text-neutral-500 mt-1 px-1">
                     {msg.timestamp}
                   </span>
                 </div>
@@ -505,13 +496,13 @@ export function AiCopilotModal({
               {/* Loading Thinking State */}
               {loading && (
                 <div className="flex items-start gap-2 max-w-[90%]">
-                  <div className="h-7 w-7 rounded-lg bg-indigo-600/30 border border-indigo-400/30 flex items-center justify-center shrink-0 mt-0.5">
-                    <Loader2 className="h-3.5 w-3.5 text-indigo-300 animate-spin" />
+                  <div className="h-7 w-7 rounded-lg bg-neutral-900 flex items-center justify-center shrink-0 mt-0.5">
+                    <Loader2 className="h-3.5 w-3.5 text-orange-500 animate-spin" />
                   </div>
-                  <div className="p-3 rounded-2xl rounded-tl-sm bg-slate-900/60 border border-white/10 text-xs text-slate-300 shadow-md">
+                  <div className="p-3 rounded-2xl rounded-tl-sm bg-neutral-100 border border-neutral-200 text-xs text-neutral-800 shadow-sm">
                     <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-indigo-400 animate-ping" />
-                      <span className="font-semibold text-indigo-200">
+                      <span className="h-2 w-2 rounded-full bg-orange-500 animate-ping" />
+                      <span className="font-semibold text-neutral-800">
                         Checking your dashboard & analyzing data...
                       </span>
                     </div>
@@ -521,11 +512,11 @@ export function AiCopilotModal({
 
               {/* Error Message */}
               {errorMessage && (
-                <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-200 flex items-start gap-2">
-                  <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+                <div className="p-3 rounded-xl border border-red-300 bg-red-50 text-xs text-red-800 flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <p className="font-bold">Error retrieving response</p>
-                    <p className="text-[11px] text-rose-300 mt-0.5">{errorMessage}</p>
+                    <p className="text-[11px] font-medium text-red-700 mt-0.5">{errorMessage}</p>
                   </div>
                 </div>
               )}
@@ -536,7 +527,7 @@ export function AiCopilotModal({
         </div>
 
         {/* Message Composer Footer */}
-        <div className="p-2.5 sm:p-3 pb-3 border-t border-white/10 bg-slate-900/80 backdrop-blur-md shrink-0">
+        <div className="p-2.5 sm:p-3 pb-3 border-t border-neutral-200 bg-white shrink-0">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -544,7 +535,7 @@ export function AiCopilotModal({
             }}
             className="flex items-end gap-2"
           >
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-0">
               <textarea
                 ref={inputRef}
                 value={inputValue}
@@ -553,14 +544,14 @@ export function AiCopilotModal({
                 rows={1}
                 placeholder="Ask Rehanza AI anything about your business..."
                 disabled={loading}
-                className="w-full resize-none rounded-xl border border-white/10 bg-slate-950/60 px-3.5 py-2.5 text-[16px] md:text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/50 disabled:opacity-50 min-h-[42px] max-h-[120px] leading-snug transition-all"
+                className="w-full resize-none rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-[16px] md:text-xs text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/50 disabled:opacity-50 min-h-[42px] max-h-[120px] leading-snug transition-all"
               />
             </div>
             <Button
               type="submit"
               size="icon"
               disabled={loading || !inputValue.trim()}
-              className="h-[42px] w-[42px] rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-md shadow-indigo-600/30 shrink-0 disabled:opacity-40 disabled:pointer-events-none transition-all active:scale-95 flex items-center justify-center"
+              className="h-[42px] w-[42px] rounded-xl bg-orange-600 hover:bg-orange-700 text-white shadow-md shadow-orange-600/30 shrink-0 disabled:opacity-40 disabled:pointer-events-none transition-all active:scale-95 flex items-center justify-center"
             >
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -570,10 +561,10 @@ export function AiCopilotModal({
             </Button>
           </form>
           <div className="flex justify-between items-center mt-1.5 px-1 text-[10px]">
-            <span className="text-slate-500 hidden sm:inline">
+            <span className="text-neutral-500 hidden sm:inline">
               Press Enter to send, Shift+Enter for new line
             </span>
-            <span className="text-indigo-400/80 font-medium ml-auto sm:ml-0">
+            <span className="text-orange-700 font-semibold ml-auto sm:ml-0">
               Live REHANZA-HUB Intelligence
             </span>
           </div>

@@ -163,12 +163,12 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
 
       {/* 3 Sub-tabs Navigation */}
       <div className="space-y-4">
-        <div className="flex items-center gap-2 border-b border-border pb-2">
+        <div className="flex items-center gap-2 border-b border-border pb-2 overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             onClick={() => setActiveSubTab("orders")}
             className={cn(
-              "px-4 py-2 text-xs font-semibold rounded-full border transition-colors cursor-pointer",
+              "shrink-0 whitespace-nowrap px-4 py-2 text-xs font-semibold rounded-full border transition-colors cursor-pointer",
               activeSubTab === "orders"
                 ? "bg-foreground text-background border-foreground shadow-sm"
                 : "bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -180,7 +180,7 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
             type="button"
             onClick={() => setActiveSubTab("recovery")}
             className={cn(
-              "px-4 py-2 text-xs font-semibold rounded-full border transition-colors cursor-pointer",
+              "shrink-0 whitespace-nowrap px-4 py-2 text-xs font-semibold rounded-full border transition-colors cursor-pointer",
               activeSubTab === "recovery"
                 ? "bg-foreground text-background border-foreground shadow-sm"
                 : "bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -192,7 +192,7 @@ export function UnscheduledPaymentsTab({ unscheduled }: UnscheduledPaymentsTabPr
             type="button"
             onClick={() => setActiveSubTab("compensation")}
             className={cn(
-              "px-4 py-2 text-xs font-semibold rounded-full border transition-colors cursor-pointer",
+              "shrink-0 whitespace-nowrap px-4 py-2 text-xs font-semibold rounded-full border transition-colors cursor-pointer",
               activeSubTab === "compensation"
                 ? "bg-foreground text-background border-foreground shadow-sm"
                 : "bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted"

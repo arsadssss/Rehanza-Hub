@@ -1,6 +1,11 @@
-import type { ChatCompletionMessageParam, ChatCompletionTool } from "openai/resources/chat/completions";
+import type {
+  ChatCompletionCreateParamsNonStreaming,
+  ChatCompletionMessageParam,
+  ChatCompletionTool,
+} from "openai/resources/chat/completions";
 import OpenAI from "openai";
 import { executeCrmTool } from "./tool-executor";
+import { getAiModelCandidates, isModelNotFoundError } from "./client";
 
 /**
  * Strict allowlist of permitted tools.
@@ -210,65 +215,81 @@ export async function runToolOrchestrator(
 ): Promise<OrchestratorResult> {
   let turn = 0;
   let finalAnswer = "";
-  let activeModel = model;
+  // Configured model first (GEMINI_MODEL override or default), then the
+  // Gemini fallback chain. `activeModel` is remembered for the whole
+  // request, so once a fallback model works, later tool-loop turns and
+  // the final synthesis keep using it instead of re-404ing.
+  const modelCandidates = getAiModelCandidates(model);
+  const failedModels = new Set<string>();
+  let activeModel = modelCandidates[0];
   const toolsExecuted: Array<{ name: string; args: any }> = [];
   const sourcesSet = new Set<string>();
 
-  while (turn < maxTurns) {
-    turn++;
+  /**
+   * One provider call with model fallback. Only 404 / model-not-found
+   * errors advance to the next candidate; every other error (incl. 429
+   * quota) is rethrown unchanged so the route's quota handling applies.
+   * Legacy (non-Gemini) provider keeps its existing Mistral fallback on
+   * 404/403 — that model does not exist on the Gemini endpoint.
+   */
+  const createCompletion = async (
+    params: Omit<ChatCompletionCreateParamsNonStreaming, "model">
+  ): Promise<any> => {
+    for (;;) {
+      console.log(`[AI_CHAT] Calling AI provider (${activeModel})`);
+      try {
+        const completion = await client.chat.completions.create({
+          ...params,
+          model: activeModel,
+        });
+        console.log("[AI_CHAT] AI provider response received");
+        return completion;
+      } catch (apiErr: any) {
+        failedModels.add(activeModel);
 
-    console.log(`[AI_CHAT] Calling AI provider (${activeModel})`);
-    let completion: any;
-    try {
-      completion = await client.chat.completions.create({
-        model: activeModel,
-        messages,
-        tools,
-        tool_choice: "auto",
-        temperature: 0.2,
-      });
-      console.log("[AI_CHAT] AI provider response received");
-    } catch (apiErr: any) {
-      // Mistral fallback sirf legacy provider ke liye hai — Gemini endpoint par
-      // ye model exist nahi karta, fallback asli error ko chhupa dega.
-      const isModelError =
-        (apiErr?.status === 404 || apiErr?.status === 403) &&
-        !activeModel.startsWith("gemini");
-      if (isModelError && activeModel !== "mistralai/mistral-large-2512") {
-        console.warn(
-          `[AI_CHAT] Model "${activeModel}" failed with status ${apiErr.status} (${apiErr.message}). Engaging resilient fallback to "mistralai/mistral-large-2512"...`
-        );
-        activeModel = "mistralai/mistral-large-2512";
-        try {
-          completion = await client.chat.completions.create({
-            model: activeModel,
-            messages,
-            tools,
-            tool_choice: "auto",
-            temperature: 0.2,
-          });
-          console.log("[AI_CHAT] Fallback AI provider response received successfully");
-        } catch (fallbackErr: any) {
+        let nextModel: string | undefined;
+        if (isModelNotFoundError(apiErr)) {
+          nextModel = modelCandidates.find((candidate) => !failedModels.has(candidate));
+          // Legacy provider has no candidate chain; keep its Mistral fallback.
+          if (!nextModel && modelCandidates.length === 1 && activeModel !== "mistralai/mistral-large-2512") {
+            nextModel = "mistralai/mistral-large-2512";
+          }
+        } else if (
+          apiErr?.status === 403 &&
+          modelCandidates.length === 1 &&
+          activeModel !== "mistralai/mistral-large-2512"
+        ) {
+          nextModel = "mistralai/mistral-large-2512";
+        }
+
+        if (!nextModel) {
           console.error(
             "[AI_CHAT_ERROR]",
             JSON.stringify({
               stage: "ai_provider",
-              message: fallbackErr?.message || "Fallback AI provider request failed",
+              message: apiErr?.message || "AI provider request failed",
             })
           );
-          throw fallbackErr;
+          throw apiErr;
         }
-      } else {
-        console.error(
-          "[AI_CHAT_ERROR]",
-          JSON.stringify({
-            stage: "ai_provider",
-            message: apiErr?.message || "AI provider request failed",
-          })
+
+        console.warn(
+          `[AI_CHAT] Model "${activeModel}" failed with status ${apiErr?.status} (${apiErr?.message}). Falling back to "${nextModel}"...`
         );
-        throw apiErr;
+        activeModel = nextModel;
       }
     }
+  };
+
+  while (turn < maxTurns) {
+    turn++;
+
+    const completion: any = await createCompletion({
+      messages,
+      tools,
+      tool_choice: "auto",
+      temperature: 0.2,
+    });
 
     const assistantMessage = completion.choices[0]?.message;
     if (!assistantMessage) {
@@ -381,25 +402,14 @@ export async function runToolOrchestrator(
 
   // Fallback: If loop reached max turns without a final textual answer, force synthesis
   if (!finalAnswer && turn >= maxTurns) {
-    console.log(`[AI_CHAT] Calling AI provider for final synthesis (${activeModel})`);
-    try {
-      const finalCompletion = await client.chat.completions.create({
-        model: activeModel,
-        messages,
-        temperature: 0.2,
-      });
-      console.log("[AI_CHAT] AI provider response received");
-      finalAnswer = sanitizeAssistantResponse(finalCompletion.choices[0]?.message?.content || "");
-    } catch (finalErr: any) {
-      console.error(
-        "[AI_CHAT_ERROR]",
-        JSON.stringify({
-          stage: "ai_provider",
-          message: finalErr?.message || "Final AI synthesis failed",
-        })
-      );
-      throw finalErr;
-    }
+    console.log("[AI_CHAT] Final synthesis after max tool turns");
+    // Same fallback-aware call: uses the remembered working model, and
+    // still falls forward if this call is the one that 404s.
+    const finalCompletion = await createCompletion({
+      messages,
+      temperature: 0.2,
+    });
+    finalAnswer = sanitizeAssistantResponse(finalCompletion.choices[0]?.message?.content || "");
   }
 
   // If answer is still empty or failed to sanitize, provide a safe fallback

@@ -1,10 +1,20 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowDownCircle, TrendingUp, Wallet } from 'lucide-react';
+import { format } from 'date-fns';
+import {
+  ArrowDownCircle,
+  ArrowRight,
+  Receipt,
+  Scale,
+  Store,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AnimatedINR } from '@/components/finance/animated-inr';
 import { apiFetch } from '@/lib/apiFetch';
 import {
   resolveActiveAccount,
@@ -13,6 +23,19 @@ import {
 } from '@/lib/account';
 import { formatINR } from '@/lib/format';
 import { cn } from '@/lib/utils';
+
+/** All platforms always shown, matching the Payouts tab. */
+const PLATFORMS = ['Meesho', 'Amazon', 'Flipkart', 'Myntra'] as const;
+
+type PlatformTotal = { platform: string; total: number; count: number };
+
+type RecentPayout = {
+  id: string;
+  payout_date: string;
+  platform: string;
+  reference: string | null;
+  amount: number;
+};
 
 type OverviewCard = {
   title: string;
@@ -26,6 +49,9 @@ export function FinanceOverview() {
   const [totalReceived, setTotalReceived] = useState<number | null>(null);
   const [netCashFlow, setNetCashFlow] = useState<number | null>(null);
   const [totalExpenses, setTotalExpenses] = useState<number | null>(null);
+  const [weeklySpend, setWeeklySpend] = useState<number | null>(null);
+  const [byPlatform, setByPlatform] = useState<PlatformTotal[]>([]);
+  const [recentPayouts, setRecentPayouts] = useState<RecentPayout[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,9 +60,14 @@ export function FinanceOverview() {
     setError(null);
     try {
       const headers = { 'x-account-id': accountId };
-      const [paymentsRes, financeRes] = await Promise.all([
+      const [paymentsRes, financeRes, recentRes] = await Promise.all([
         apiFetch('/api/payments-summary', { headers }),
         apiFetch('/api/finance-summary', { headers }),
+        // Recent payouts are additive: a failure here must not blank the
+        // whole overview, so it is handled separately below.
+        apiFetch('/api/payments?page=1&pageSize=5&platform=all', { headers }).catch(
+          () => null
+        ),
       ]);
       if (!paymentsRes.ok || !financeRes.ok) {
         throw new Error('Failed to fetch finance overview');
@@ -44,8 +75,22 @@ export function FinanceOverview() {
       const paymentsData = await paymentsRes.json();
       const financeData = await financeRes.json();
       setTotalReceived(Number(paymentsData.total_received) || 0);
+      setByPlatform(
+        Array.isArray(paymentsData.by_platform) ? paymentsData.by_platform : []
+      );
       setNetCashFlow(Number(financeData.net_cash_flow) || 0);
       setTotalExpenses(Number(financeData.total_expenses) || 0);
+      setWeeklySpend(
+        financeData.weekly_spend === undefined || financeData.weekly_spend === null
+          ? null
+          : Number(financeData.weekly_spend) || 0
+      );
+      if (recentRes && recentRes.ok) {
+        const recentData = await recentRes.json();
+        setRecentPayouts(Array.isArray(recentData.payouts) ? recentData.payouts : []);
+      } else {
+        setRecentPayouts([]);
+      }
     } catch (err: any) {
       setError(err?.message || 'Failed to fetch finance overview');
     } finally {
@@ -103,12 +148,58 @@ export function FinanceOverview() {
     },
   ];
 
+  const platformRows = useMemo(
+    () =>
+      PLATFORMS.map((platform) => {
+        const row = byPlatform.find(
+          (p) => p.platform?.toLowerCase() === platform.toLowerCase()
+        );
+        return {
+          platform,
+          total: Number(row?.total) || 0,
+          count: Number(row?.count) || 0,
+        };
+      }),
+    [byPlatform]
+  );
+  const payoutCount = platformRows.reduce((sum, r) => sum + r.count, 0);
+  const platformBase = totalReceived && totalReceived > 0 ? totalReceived : 0;
+
+  const quickLinks = [
+    {
+      title: 'Payouts',
+      description:
+        payoutCount > 0
+          ? `${payoutCount} payout${payoutCount === 1 ? '' : 's'} recorded`
+          : 'Platform settlements received',
+      icon: Wallet,
+      href: '/finance?tab=payouts',
+    },
+    {
+      title: 'Expenses',
+      description:
+        weeklySpend !== null
+          ? `This week: ${formatINR(weeklySpend)}`
+          : 'Business kharche track karein',
+      icon: Receipt,
+      href: '/finance?tab=expenses',
+    },
+    {
+      title: 'Reconciliation',
+      description: 'Payouts vs expected settlement',
+      icon: Scale,
+      href: '/finance?tab=reconciliation',
+    },
+  ];
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 sm:space-y-6 min-w-0">
       {error && <p className="text-sm text-destructive">{error}</p>}
+
+      {/* Headline cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
         {cards.map((card) => (
-          <Link key={card.title} href={card.href} className="block focus:outline-none">
+          <Link key={card.title} href={card.href} className="block min-w-0 focus:outline-none">
             <Card
               className={cn(
                 'h-full overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(16,16,16,0.12)]',
@@ -118,23 +209,193 @@ export function FinanceOverview() {
             >
               {loading ? (
                 <div className="p-6 flex items-center justify-between">
-                  <Skeleton className={cn("h-10 w-40", card.tone === 'white' ? "bg-muted" : "bg-white/20")} />
+                  <Skeleton className={cn("h-10 w-40 max-w-full", card.tone === 'white' ? "bg-muted" : "bg-white/20")} />
                 </div>
               ) : (
-                <div className="p-6 flex items-center justify-between">
-                  <div>
+                <div className="p-5 sm:p-6 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
                     <h3 className={cn("text-[11px] font-black uppercase tracking-[0.14em]", card.tone === 'white' ? "text-muted-foreground" : "finexy-sub")}>
                       {card.title}
                     </h3>
-                    <p className={cn("text-3xl sm:text-4xl font-black font-headline tracking-tight mt-2", card.tone === 'white' ? "text-foreground" : "text-white")}>
-                      {card.value === null ? '—' : formatINR(card.value)}
-                    </p>
+                    {card.value === null ? (
+                      <p className={cn("text-3xl sm:text-4xl font-black font-headline tracking-tight mt-2", card.tone === 'white' ? "text-foreground" : "!text-white")}>
+                        —
+                      </p>
+                    ) : (
+                      <AnimatedINR
+                        value={card.value}
+                        className={cn(
+                          "block text-[28px] leading-tight sm:text-4xl font-black font-headline tracking-tight mt-2 break-words",
+                          card.tone === 'white' ? "text-foreground" : "!text-white"
+                        )}
+                      />
+                    )}
                   </div>
                   <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", card.tone === 'white' ? "bg-primary/10 text-primary" : "bg-white/15 text-white")}>
                       <card.icon className="h-5 w-5" />
                     </div>
                 </div>
               )}
+            </Card>
+          </Link>
+        ))}
+      </div>
+
+      {/* Platform breakdown + recent payouts (existing APIs only) */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-6">
+        <Card className="lg:col-span-3 overflow-hidden min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 pt-5 sm:pt-6">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Store className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-black text-foreground leading-tight">
+                  Platform Breakdown
+                </h3>
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Kis platform se kitna payout aaya
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/finance?tab=payouts"
+              className="inline-flex items-center gap-1 text-xs font-black text-[#ff5a1f] hover:underline shrink-0"
+            >
+              View payouts <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-5 sm:p-6">
+            {loading
+              ? PLATFORMS.map((platform) => (
+                  <Skeleton key={platform} className="h-28 w-full rounded-[1.25rem]" />
+                ))
+              : platformRows.map((row) => {
+                  const share =
+                    platformBase > 0
+                      ? Math.min(100, Math.max(0, (row.total / platformBase) * 100))
+                      : 0;
+                  return (
+                    <Link
+                      key={row.platform}
+                      href="/finance?tab=payouts"
+                      className="block min-w-0 rounded-[1.25rem] border border-border bg-muted/40 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:bg-muted/70 focus:outline-none"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-black uppercase tracking-[0.14em] text-muted-foreground truncate">
+                          {row.platform}
+                        </span>
+                        <span className="rounded-full bg-card border border-border px-2 py-0.5 text-[10px] font-bold text-muted-foreground shrink-0">
+                          {row.count} payout{row.count === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                      <AnimatedINR
+                        value={row.total}
+                        className="block text-2xl font-black font-headline tracking-tight text-foreground mt-2 break-words"
+                      />
+                      <div className="mt-3 h-1.5 rounded-full bg-border/70 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#ff5a1f] animate-progress-grow"
+                          style={{ width: `${share}%` }}
+                        />
+                      </div>
+                      <p className="text-[11px] font-semibold text-muted-foreground mt-1.5">
+                        {platformBase > 0
+                          ? `${share.toFixed(share >= 10 || share === 0 ? 0 : 1)}% of total received`
+                          : 'Abhi koi payout nahi'}
+                      </p>
+                    </Link>
+                  );
+                })}
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-2 overflow-hidden min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 pt-5 sm:pt-6">
+            <div className="min-w-0">
+              <h3 className="text-base font-black text-foreground leading-tight">
+                Recent Payouts
+              </h3>
+              <p className="text-xs font-semibold text-muted-foreground">
+                Latest settlements, naye pehle
+              </p>
+            </div>
+            <Link
+              href="/finance?tab=payouts"
+              className="inline-flex items-center gap-1 text-xs font-black text-[#ff5a1f] hover:underline shrink-0"
+            >
+              View all <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="px-5 sm:px-6 py-4">
+            {loading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Skeleton key={i} className="h-11 w-full rounded-[1rem]" />
+                ))}
+              </div>
+            ) : recentPayouts.length > 0 ? (
+              <ul className="divide-y divide-border">
+                {recentPayouts.map((payout) => (
+                  <li
+                    key={payout.id}
+                    className="flex items-center justify-between gap-3 py-3 min-w-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-black text-foreground truncate">
+                        {payout.platform}
+                        <span className="ml-2 text-xs font-semibold text-muted-foreground">
+                          {format(new Date(payout.payout_date), 'dd MMM yyyy')}
+                        </span>
+                      </p>
+                      <p className="text-[11px] font-mono text-muted-foreground truncate">
+                        {payout.reference || 'No reference'}
+                      </p>
+                    </div>
+                    <span className="text-sm font-black text-emerald-600 whitespace-nowrap shrink-0">
+                      {formatINR(Number(payout.amount) || 0)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="py-8 text-center">
+                <Wallet className="mx-auto h-6 w-6 text-muted-foreground/60 mb-2" />
+                <p className="text-sm font-semibold text-foreground">
+                  No payout records yet.
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Settlement aane par Payouts tab se entry karein.
+                </p>
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      {/* Quick links to the other finance tabs */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+        {quickLinks.map((link) => (
+          <Link key={link.title} href={link.href} className="block min-w-0 focus:outline-none">
+            <Card className="h-full overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(16,16,16,0.12)]">
+              <div className="p-5 sm:p-6 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <link.icon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-black text-foreground leading-tight truncate">
+                      {link.title}
+                    </p>
+                    <p className="text-xs font-semibold text-muted-foreground truncate">
+                      {link.description}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#ff5a1f]" />
+              </div>
             </Card>
           </Link>
         ))}

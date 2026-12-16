@@ -95,10 +95,10 @@ export function BusinessIntelligence({
         <Card className="relative overflow-hidden rounded-[1.5rem] border border-border bg-card p-6 shadow-sm transition-all duration-300 hover:border-emerald-500/40 group flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600">
                 Top Scaling Opportunity
               </span>
-              <div className="p-2 bg-emerald-500/10 rounded-xl text-emerald-400">
+              <div className="p-2 bg-emerald-500/10 rounded-xl text-emerald-600">
                 <TrendingUp className="h-4 w-4" />
               </div>
             </div>
@@ -129,7 +129,7 @@ export function BusinessIntelligence({
                   <span className="text-xs font-black text-foreground">
                     {bestOpportunity.metrics.totalOrders} units
                   </span>
-                  <span className="text-xs font-black text-emerald-400">
+                  <span className="text-xs font-black text-emerald-600">
                     {formatINR(bestOpportunity.metrics.profit)}
                   </span>
                 </div>
@@ -156,10 +156,10 @@ export function BusinessIntelligence({
         <Card className="relative overflow-hidden rounded-[1.5rem] border border-border bg-card p-6 shadow-sm transition-all duration-300 hover:border-rose-500/40 group flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-rose-400">
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-rose-600">
                 Highest Business Risk
               </span>
-              <div className="p-2 bg-rose-500/10 rounded-xl text-rose-400">
+              <div className="p-2 bg-rose-500/10 rounded-xl text-rose-600">
                 <AlertTriangle className="h-4 w-4" />
               </div>
             </div>
@@ -183,11 +183,11 @@ export function BusinessIntelligence({
                     {highestRiskSku.decision}
                   </Badge>
                   <span className="text-xs font-bold text-foreground">
-                    Risk Score: <span className="font-black text-rose-400">{highestRiskSku.riskScore}/100</span>
+                    Risk Score: <span className="font-black text-rose-600">{highestRiskSku.riskScore}/100</span>
                   </span>
                 </div>
 
-                <p className="text-[11px] text-rose-200/90 font-medium leading-snug line-clamp-2">
+                <p className="text-[11px] text-rose-600 font-medium leading-snug line-clamp-2">
                   {highestRiskSku.primaryReason}
                 </p>
               </>
@@ -209,10 +209,10 @@ export function BusinessIntelligence({
         <Card className="relative overflow-hidden rounded-[1.5rem] border border-border bg-card p-6 shadow-sm transition-all duration-300 hover:border-amber-500/40 group flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400">
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-600">
                 Most Profitable SKU
               </span>
-              <div className="p-2 bg-amber-500/10 rounded-xl text-amber-400">
+              <div className="p-2 bg-amber-500/10 rounded-xl text-amber-600">
                 <Award className="h-4 w-4" />
               </div>
             </div>
@@ -229,7 +229,7 @@ export function BusinessIntelligence({
                 </div>
 
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-black font-headline text-emerald-400">
+                  <span className="text-xl font-black font-headline text-emerald-600">
                     {formatINRWithDecimals(displayTopProfitSku.profit)}
                   </span>
                   <Badge
@@ -257,11 +257,11 @@ export function BusinessIntelligence({
           <div className="pt-3 border-t border-border mt-3 text-[10px] text-muted-foreground font-medium flex items-center justify-between">
             <span>Verified Profitability</span>
             {isTopProfitCostConfigured ? (
-              <span className="text-emerald-400 flex items-center gap-1 font-bold">
+              <span className="text-emerald-600 flex items-center gap-1 font-bold">
                 <CheckCircle2 className="h-3 w-3" /> Configured
               </span>
             ) : (
-              <span className="text-amber-400 flex items-center gap-1 font-bold">
+              <span className="text-amber-600 flex items-center gap-1 font-bold">
                 <HelpCircle className="h-3 w-3" /> Cost Pending
               </span>
             )}
@@ -272,10 +272,10 @@ export function BusinessIntelligence({
         <Card className="relative overflow-hidden rounded-[1.5rem] border border-border bg-card p-6 shadow-sm transition-all duration-300 hover:border-rose-500/40 group flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-rose-400">
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-rose-600">
                 Largest Loss Driver
               </span>
-              <div className="p-2 bg-rose-500/10 rounded-xl text-rose-400">
+              <div className="p-2 bg-rose-500/10 rounded-xl text-rose-600">
                 <TrendingDown className="h-4 w-4" />
               </div>
             </div>
@@ -292,7 +292,7 @@ export function BusinessIntelligence({
                 </div>
 
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-black font-headline text-rose-400">
+                  <span className="text-xl font-black font-headline text-rose-600">
                     {formatINRWithDecimals(worstProfitSku.profit)}
                   </span>
                   <Badge
@@ -303,7 +303,7 @@ export function BusinessIntelligence({
                   </Badge>
                 </div>
 
-                <p className="text-[11px] text-rose-200/90 font-medium leading-snug line-clamp-2">
+                <p className="text-[11px] text-rose-600 font-medium leading-snug line-clamp-2">
                   {worstProfitSku.returnOrders} customer returns ({worstProfitSku.returnRate}%) & {worstProfitSku.rtoOrders} RTO units
                 </p>
               </>
@@ -319,18 +319,18 @@ export function BusinessIntelligence({
                 </div>
 
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-black font-headline text-rose-400">
+                  <span className="text-xl font-black font-headline text-rose-600">
                     {formatINRWithDecimals(largestLossSku.metrics.profit)}
                   </span>
                 </div>
 
-                <p className="text-[11px] text-rose-200/90 font-medium leading-snug line-clamp-2">
+                <p className="text-[11px] text-rose-600 font-medium leading-snug line-clamp-2">
                   {largestLossSku.primaryReason}
                 </p>
               </>
             ) : (
               <div className="py-6 text-center text-muted-foreground text-xs font-semibold space-y-1">
-                <p className="text-emerald-400 font-bold">Zero Loss Drivers</p>
+                <p className="text-emerald-600 font-bold">Zero Loss Drivers</p>
                 <p className="text-[11px] text-muted-foreground">
                   All analyzed SKUs generated positive net cashflow in this period.
                 </p>

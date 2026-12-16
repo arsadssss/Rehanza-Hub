@@ -47,12 +47,12 @@ const AnimatedNumber = ({ value }: { value: number }) => {
 
     useEffect(() => {
         let start = 0;
-        const end = value;
-        if (start === end) return;
+        const end = Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+        if (start === end) { setDisplayValue(end); return; }
 
         const duration = 1000;
         const increment = end > start ? 1 : -1;
-        const stepTime = Math.abs(Math.floor(duration / end));
+        const stepTime = Math.max(1, Math.abs(Math.floor(duration / end)));
         
         const timer = setInterval(() => {
             start += increment;
@@ -87,26 +87,28 @@ const SummaryMiniCard = ({ title, value, icon: Icon, colorClass, loading }: any)
     </div>
 );
 
-export function TaskPerformanceCard({ data, loading, title = "Task Performance" }: TaskPerformanceCardProps) {
+export function TaskPerformanceCard({ data: rawData, loading, title = "Task Performance" }: TaskPerformanceCardProps) {
+    const data: TrackRecordEntry[] = Array.isArray(rawData) ? rawData : [];
+    const num = (v: unknown) => Number(v) || 0;
     const [searchQuery, setSearchQuery] = useState("");
     const [sortBy, setSortBy] = useState<"total" | "completed" | "efficiency">("efficiency");
 
     const stats = useMemo(() => {
-        const total = data.reduce((acc, curr) => acc + curr.total_tasks, 0);
-        const pending = data.reduce((acc, curr) => acc + curr.pending, 0);
-        const inProgress = data.reduce((acc, curr) => acc + curr.in_progress, 0);
-        const completed = data.reduce((acc, curr) => acc + curr.completed, 0);
+        const total = data.reduce((acc, curr) => acc + num(curr?.total_tasks), 0);
+        const pending = data.reduce((acc, curr) => acc + num(curr?.pending), 0);
+        const inProgress = data.reduce((acc, curr) => acc + num(curr?.in_progress), 0);
+        const completed = data.reduce((acc, curr) => acc + num(curr?.completed), 0);
         return { total, pending, inProgress, completed };
     }, [data]);
 
     const filteredAndSortedData = useMemo(() => {
-        let result = data.filter(u => u.user_name.toLowerCase().includes(searchQuery.toLowerCase()));
-        
+        let result = data.filter(u => (u?.user_name || "").toLowerCase().includes(searchQuery.toLowerCase()));
+
         return result.sort((a, b) => {
-            if (sortBy === "total") return b.total_tasks - a.total_tasks;
-            if (sortBy === "completed") return b.completed - a.completed;
-            const rateA = a.total_tasks > 0 ? (a.completed / a.total_tasks) : 0;
-            const rateB = b.total_tasks > 0 ? (b.completed / b.total_tasks) : 0;
+            if (sortBy === "total") return num(b?.total_tasks) - num(a?.total_tasks);
+            if (sortBy === "completed") return num(b?.completed) - num(a?.completed);
+            const rateA = num(a?.total_tasks) > 0 ? (num(a?.completed) / num(a?.total_tasks)) : 0;
+            const rateB = num(b?.total_tasks) > 0 ? (num(b?.completed) / num(b?.total_tasks)) : 0;
             return rateB - rateA;
         });
     }, [data, searchQuery, sortBy]);
@@ -119,7 +121,7 @@ export function TaskPerformanceCard({ data, loading, title = "Task Performance" 
 
     return (
         <Card className="shadow-sm overflow-hidden">
-            <CardHeader className="p-6 pb-5 border-b border-border">
+            <CardHeader className="p-4 sm:p-6 pb-5 border-b border-border">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                     <div className="flex items-center gap-4">
                         <div className="p-3 bg-primary rounded-xl text-white">
@@ -156,7 +158,7 @@ export function TaskPerformanceCard({ data, loading, title = "Task Performance" 
                 </div>
 
                 {/* Summary Cards Layer */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6">
                     <SummaryMiniCard title="Total Registry" value={stats.total} icon={Zap} colorClass="text-foreground" loading={loading} />
                     <SummaryMiniCard title="Idle Stack" value={stats.pending} icon={Clock} colorClass="text-muted-foreground" loading={loading} />
                     <SummaryMiniCard title="Active Queue" value={stats.inProgress} icon={Activity} colorClass="text-primary" loading={loading} />
@@ -164,7 +166,7 @@ export function TaskPerformanceCard({ data, loading, title = "Task Performance" 
                 </div>
             </CardHeader>
 
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
                 {loading ? (
                     <div className="space-y-4">
                         {Array.from({ length: 3 }).map((_, i) => (
@@ -174,21 +176,21 @@ export function TaskPerformanceCard({ data, loading, title = "Task Performance" 
                 ) : filteredAndSortedData.length > 0 ? (
                     <div className="space-y-4">
                         {filteredAndSortedData.map((user) => {
-                            const completionRate = user.total_tasks > 0 
-                                ? Math.round((user.completed / user.total_tasks) * 100) 
+                            const completionRate = num(user?.total_tasks) > 0
+                                ? Math.min(100, Math.round((num(user?.completed) / num(user?.total_tasks)) * 100))
                                 : 0;
                             const eff = getEfficiencyLabel(completionRate);
                             
                             return (
                                 <div 
                                     key={user.created_by} 
-                                    className="group relative flex flex-col lg:flex-row items-center gap-6 p-5 rounded-[1.5rem] border border-border bg-card hover:bg-muted/50 hover:shadow-sm transition-all duration-300"
+                                    className="group relative flex flex-col lg:flex-row items-center gap-4 sm:gap-6 p-4 sm:p-5 rounded-[1.5rem] border border-border bg-card hover:bg-muted/50 hover:shadow-sm transition-all duration-300"
                                 >
                                     {/* User Info */}
-                                    <div className="flex items-center gap-4 min-w-[240px]">
+                                    <div className="flex items-center gap-4 w-full min-w-0 sm:w-auto sm:min-w-[240px]">
                                         <div className="relative">
                                             <div className="h-14 w-14 rounded-2xl bg-primary flex items-center justify-center text-white font-bold text-xl group-hover:scale-105 transition-transform duration-300">
-                                                {user.user_name.charAt(0).toUpperCase()}
+                                                {(user.user_name || '?').charAt(0).toUpperCase()}
                                             </div>
                                             <div className={cn(
                                                 "absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-2 border-card",
@@ -196,7 +198,7 @@ export function TaskPerformanceCard({ data, loading, title = "Task Performance" 
                                             )} />
                                         </div>
                                         <div>
-                                            <h4 className="font-bold text-base tracking-tight text-foreground">{user.user_name}</h4>
+                                            <h4 className="font-bold text-base tracking-tight text-foreground truncate">{user.user_name || "Unknown"}</h4>
                                             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">Execution Owner</p>
                                         </div>
                                     </div>
@@ -205,15 +207,15 @@ export function TaskPerformanceCard({ data, loading, title = "Task Performance" 
                                     <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 flex-1">
                                         <Badge variant="outline" className="h-10 px-4 rounded-full border-border bg-card font-bold text-xs gap-2">
                                             <span className="text-[10px] uppercase text-muted-foreground">TOTAL</span>
-                                            <span className="text-sm font-black">{user.total_tasks}</span>
+                                            <span className="text-sm font-black">{num(user?.total_tasks)}</span>
                                         </Badge>
                                         <Badge variant="outline" className="h-10 px-4 rounded-full border-primary/30 bg-primary/10 text-primary font-bold text-xs gap-2">
                                             <span className="text-[10px] uppercase opacity-60">ACTIVE</span>
-                                            <span className="text-sm font-black">{user.in_progress}</span>
+                                            <span className="text-sm font-black">{num(user?.in_progress)}</span>
                                         </Badge>
                                         <Badge variant="outline" className="h-10 px-4 rounded-full border-emerald-500/30 bg-emerald-500/10 text-emerald-600 font-bold text-xs gap-2">
                                             <span className="text-[10px] uppercase opacity-60">DONE</span>
-                                            <span className="text-sm font-black">{user.completed}</span>
+                                            <span className="text-sm font-black">{num(user?.completed)}</span>
                                         </Badge>
                                     </div>
 

@@ -112,7 +112,7 @@ export function UpcomingPaymentsTab({ upcoming }: UpcomingPaymentsTabProps) {
             <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Select Payout Date
             </label>
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+            <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {days.map((day, idx) => {
                 const isSelected = idx === selectedDateIndex;
                 const isNegative = day.netAmount < 0;

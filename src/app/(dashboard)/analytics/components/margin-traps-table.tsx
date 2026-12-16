@@ -57,7 +57,7 @@ export function MarginTrapsTable({ marginTraps, loading }: MarginTrapsTableProps
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto w-full max-w-full rounded-[1.25rem] border border-border overflow-hidden">
+          <div className="overflow-x-auto w-full max-w-full rounded-[1.25rem] border border-border">
             <Table>
               <TableHeader className="bg-muted/50">
                 <TableRow className="border-b border-border hover:bg-transparent">

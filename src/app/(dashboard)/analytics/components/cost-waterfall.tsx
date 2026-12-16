@@ -111,7 +111,7 @@ export function CostWaterfall({ steps, loading }: CostWaterfallProps) {
                       ? 'Starting top-line invoice'
                       : isFinal
                       ? 'Final realized ledger profit'
-                      : `${step.percentOfGross}% of gross sales`}
+                      : `${step.percentOfGross.toFixed(1)}% of gross sales`}
                   </p>
                 </div>
               </div>

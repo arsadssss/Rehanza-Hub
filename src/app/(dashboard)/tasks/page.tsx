@@ -14,9 +14,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
+import {
   Tooltip,
   TooltipContent,
+  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { 
@@ -79,7 +80,8 @@ type ProgressStats = {
     percentage: number;
 }
 
-const CircularIndicator = ({ value, colorClass }: { value: number; colorClass: string }) => {
+const CircularIndicator = ({ value: rawValue, colorClass }: { value: number; colorClass: string }) => {
+    const value = Number.isFinite(rawValue) ? Math.min(100, Math.max(0, rawValue)) : 0;
     const radius = 18;
     const circumference = 2 * Math.PI * radius;
     const offset = circumference - (value / 100) * circumference;
@@ -114,7 +116,12 @@ const CircularIndicator = ({ value, colorClass }: { value: number; colorClass: s
     );
 };
 
-const ProgressCard = ({ title, stats, gradient, loading, icon: Icon }: { title: string; stats: ProgressStats; gradient: string; loading: boolean; icon: React.ElementType }) => {
+const ProgressCard = ({ title, stats: rawStats, gradient, loading, icon: Icon }: { title: string; stats?: ProgressStats | null; gradient: string; loading: boolean; icon: React.ElementType }) => {
+    const stats: ProgressStats = {
+        total: Number(rawStats?.total) || 0,
+        completed: Number(rawStats?.completed) || 0,
+        percentage: Number.isFinite(Number(rawStats?.percentage)) ? Math.min(100, Math.max(0, Number(rawStats?.percentage))) : 0,
+    };
     const [animatedValue, setAnimatedValue] = useState(0);
     const [animatedCount, setAnimatedCount] = useState(0);
 
@@ -191,7 +198,7 @@ const ProgressCard = ({ title, stats, gradient, loading, icon: Icon }: { title: 
                                     </div>
                                 </div>
                                 
-                                <div className="flex justify-between items-center">
+                                <div className="flex flex-wrap justify-between items-center gap-2">
                                     <div className="flex items-baseline gap-1.5 bg-white/10 px-3 py-1 rounded-full">
                                         <span className="text-xl font-black tracking-tight">{animatedCount}</span>
                                         <span className="text-[9px] font-black text-white/50 uppercase tracking-widest">/ {stats.total} COMPLETED</span>
@@ -243,7 +250,7 @@ export default function TasksPage() {
     const fetchUsers = useCallback(async () => {
         try {
             const res = await apiFetch('/api/users');
-            if (res.ok) setUsers(await res.json());
+            if (res.ok) { const json = await res.json(); setUsers(Array.isArray(json) ? json : []); }
         } catch (e) { console.error("Failed to fetch users", e); }
     }, []);
 
@@ -253,7 +260,7 @@ export default function TasksPage() {
             const res = await apiFetch('/api/tasks/track-record');
             if (!res.ok) throw new Error('Failed to fetch track record');
             const json = await res.json();
-            setTrackRecord(json.data || []);
+            setTrackRecord(Array.isArray(json?.data) ? json.data : []);
         } catch (error: any) {
             console.error("Track record fetch error:", error);
         } finally {
@@ -274,10 +281,16 @@ export default function TasksPage() {
             const res = await apiFetch(`/api/tasks?${params.toString()}`);
             if (!res.ok) throw new Error('Failed to fetch tasks');
 
-            const { data, count, progress } = await res.json();
-            setTasks(data);
-            setTotalRows(count);
-            setProgressStats(progress);
+            const json = await res.json();
+            setTasks(Array.isArray(json?.data) ? json.data : []);
+            setTotalRows(Number(json?.count) || 0);
+            setProgressStats({
+                fashion: {
+                    total: Number(json?.progress?.fashion?.total) || 0,
+                    completed: Number(json?.progress?.fashion?.completed) || 0,
+                    percentage: Number(json?.progress?.fashion?.percentage) || 0,
+                },
+            });
             
             fetchTrackRecord();
         } catch(error: any) {
@@ -334,7 +347,7 @@ export default function TasksPage() {
         }
     };
 
-    const updateListingStep = async (id: string, step: keyof Task['listing_steps'], val: boolean) => {
+    const updateListingStep = async (id: string, step: keyof NonNullable<Task['listing_steps']>, val: boolean) => {
         const task = tasks.find(t => t.id === id);
         if (!task || !task.listing_steps) return;
 
@@ -464,7 +477,7 @@ export default function TasksPage() {
                                 {task.task_name}
                             </span>
                             {task.notes && (
-                                <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full text-muted-foreground hover:text-primary transition-colors" onClick={() => setViewingTaskNotes(task)}>
+                                <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-6 sm:w-6 shrink-0 rounded-full text-muted-foreground hover:text-primary transition-colors" onClick={() => setViewingTaskNotes(task)}>
                                     <FileText className="h-3.5 w-3.5" />
                                 </Button>
                             )}
@@ -490,9 +503,9 @@ export default function TasksPage() {
                                     <Tooltip key={step.key}>
                                       <TooltipTrigger asChild>
                                         <button 
-                                          onClick={() => updateListingStep(task.id, step.key as any, !isActive)}
+                                          onClick={() => updateListingStep(task.id, step.key as keyof NonNullable<Task['listing_steps']>, !isActive)}
                                           className={cn(
-                                            "w-8 h-8 flex items-center justify-center rounded-full transition-all duration-300 hover:-translate-y-0.5 active:scale-95 border border-transparent",
+                                            "w-10 h-10 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center rounded-full transition-all duration-300 hover:-translate-y-0.5 active:scale-95 border border-transparent",
                                             isActive 
                                               ? cn(step.activeBg, step.iconColor, "shadow-md scale-105") 
                                               : "bg-muted/50 text-muted-foreground/40 opacity-40 hover:opacity-100"
@@ -522,7 +535,7 @@ export default function TasksPage() {
                     <button 
                         onClick={cycleStatus}
                         className={cn(
-                            "px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-tighter transition-all hover:scale-105 active:scale-95",
+                            "px-3 py-2.5 sm:py-1.5 min-h-[40px] sm:min-h-0 whitespace-nowrap rounded-full text-[10px] font-black uppercase tracking-tighter transition-all hover:scale-105 active:scale-95",
                             task.status === 'Pending' && "bg-muted text-muted-foreground border border-border",
                             task.status === 'In Progress' && "bg-amber-100 text-amber-700 border border-amber-200 shadow-sm shadow-amber-100",
                             task.status === 'Completed' && "bg-emerald-100 text-emerald-700 border border-emerald-200"
@@ -560,13 +573,13 @@ export default function TasksPage() {
                                     className="flex items-center gap-3 py-2.5 px-3 rounded-xl cursor-pointer transition-colors focus:bg-primary/5 group/item"
                                 >
                                     <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-[10px] font-black text-primary transition-transform group-focus/item:scale-110">
-                                        {u.name.charAt(0).toUpperCase()}
+                                        {(u.name || '?').charAt(0).toUpperCase()}
                                     </div>
                                     <span className={cn(
                                         "text-xs font-bold tracking-tight",
                                         u.id === task.created_by ? "text-primary" : "text-foreground/70 group-hover/item:text-foreground"
                                     )}>
-                                        {u.name}
+                                        {u.name || 'Unknown'}
                                     </span>
                                     {u.id === task.created_by && <Check className="h-3.5 w-3.5 ml-auto text-primary animate-in zoom-in-50 duration-300" />}
                                 </DropdownMenuItem>
@@ -578,7 +591,7 @@ export default function TasksPage() {
                 <TableCell className="text-xs font-bold text-muted-foreground/80">
                     <div className="flex items-center gap-1.5">
                         <Calendar className="h-3 w-3" />
-                        {format(new Date(task.task_date), 'dd MMM')}
+                        {task.task_date && !isNaN(new Date(task.task_date).getTime()) ? format(new Date(task.task_date), 'dd MMM') : '—'}
                     </div>
                 </TableCell>
 
@@ -593,7 +606,7 @@ export default function TasksPage() {
                                 <Button 
                                     variant="ghost" 
                                     size="icon" 
-                                    className="h-8 w-8 text-rose-500 hover:bg-rose-500/10 rounded-full shrink-0"
+                                    className="h-10 w-10 sm:h-8 sm:w-8 text-rose-500 hover:bg-rose-500/10 rounded-full shrink-0"
                                     onClick={() => handleToggleToday(task, false)}
                                     title="Remove from Today"
                                 >
@@ -604,16 +617,16 @@ export default function TasksPage() {
                             <Button 
                                 variant="outline" 
                                 size="sm" 
-                                className="h-8 text-[10px] font-bold uppercase tracking-wide rounded-full border-primary/30 text-primary hover:bg-primary hover:text-white transition-all opacity-0 group-hover/row:opacity-100 whitespace-nowrap"
+                                className="h-10 sm:h-8 text-[10px] font-bold uppercase tracking-wide rounded-full border-primary/30 text-primary hover:bg-primary hover:text-white transition-all opacity-100 md:opacity-0 md:group-hover/row:opacity-100 whitespace-nowrap"
                                 onClick={() => handleToggleToday(task, true)}
                                 disabled={task.status === 'Completed'}
                             >
                                 Move to Today
                             </Button>
                         )}
-                        <div className="flex gap-1 opacity-0 group-hover/row:opacity-100 transition-opacity">
-                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10 hover:text-primary rounded-full" onClick={() => handleOpenModal(task)}><Pencil className="h-4 w-4" /></Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive rounded-full" onClick={() => setItemToDelete({id: task.id, description: task.task_name})}><Trash2 className="h-4 w-4" /></Button>
+                        <div className="flex gap-1 opacity-100 md:opacity-0 md:group-hover/row:opacity-100 transition-opacity">
+                            <Button variant="ghost" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 hover:bg-primary/10 hover:text-primary rounded-full" onClick={() => handleOpenModal(task)}><Pencil className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 hover:bg-destructive/10 hover:text-destructive rounded-full" onClick={() => setItemToDelete({id: task.id, description: task.task_name})}><Trash2 className="h-4 w-4" /></Button>
                         </div>
                     </div>
                 </TableCell>
@@ -622,10 +635,11 @@ export default function TasksPage() {
     }
 
     return (
-        <div className="w-full px-4 sm:px-6 py-6 space-y-6 min-h-full">
+        <TooltipProvider delayDuration={150}>
+        <div className="w-full min-w-0 px-4 sm:px-6 py-6 space-y-6 min-h-full">
             <AddTaskModal isOpen={isModalOpen} onClose={handleCloseModal} onSuccess={handleSuccess} task={taskToEdit} />
              <AlertDialog open={!!itemToDelete} onOpenChange={() => setItemToDelete(null)}>
-                <AlertDialogContent className="rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+                <AlertDialogContent className="max-w-[calc(100vw-2rem)] rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
                     <AlertDialogHeader>
                     <AlertDialogTitle className="text-xl font-bold tracking-tight">Confirm Deletion</AlertDialogTitle>
                     <AlertDialogDescription>This will permanently remove the task record. This action cannot be reversed.</AlertDialogDescription>
@@ -637,7 +651,7 @@ export default function TasksPage() {
                 </AlertDialogContent>
             </AlertDialog>
             <Dialog open={!!viewingTaskNotes} onOpenChange={() => setViewingTaskNotes(null)}>
-                <DialogContent className="rounded-[1.5rem] sm:max-w-lg bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+                <DialogContent className="max-w-[calc(100vw-2rem)] rounded-[1.5rem] sm:max-w-lg bg-card text-foreground border-border shadow-sm backdrop-blur-none">
                     <DialogHeader>
                         <div className="p-3 bg-primary/10 rounded-xl w-fit mb-4 text-primary">
                             <FileText className="h-6 w-6" />
@@ -659,7 +673,7 @@ export default function TasksPage() {
             </div>
 
             <Card className="relative z-10 shadow-sm overflow-hidden">
-                <CardHeader className="pb-5 border-b border-border px-6 pt-6">
+                <CardHeader className="pb-5 border-b border-border px-4 sm:px-6 pt-6">
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                         <div className="flex items-center gap-3">
                             <div className="p-2 bg-primary rounded-xl">
@@ -670,12 +684,12 @@ export default function TasksPage() {
                                 <p className="text-sm text-muted-foreground">Today queue, full registry and team performance.</p>
                             </div>
                         </div>
-                        <Button onClick={() => handleOpenModal()} className="h-11 px-6 rounded-full font-semibold">
+                        <Button onClick={() => handleOpenModal()} className="h-11 w-full sm:w-auto px-6 rounded-full font-semibold">
                             <PlusCircle className="mr-2 h-5 w-5" /> CREATE TASK
                         </Button>
                     </div>
                 </CardHeader>
-                <CardContent className="pt-6 px-6">
+                <CardContent className="pt-6 px-4 sm:px-6">
                     <div className="flex flex-col md:flex-row gap-3 mb-6">
                         <Select value={groupFilter} onValueChange={setGroupFilter}>
                             <SelectTrigger className="w-full md:w-[220px] h-11 font-semibold text-xs uppercase tracking-tight rounded-full bg-card text-foreground border-border backdrop-blur-none"><SelectValue placeholder="Rehanza" /></SelectTrigger>
@@ -695,18 +709,18 @@ export default function TasksPage() {
                     </div>
 
                     <Tabs defaultValue="today" className="w-full">
-                        <TabsList className="mb-6 flex w-fit h-auto">
-                            <TabsTrigger value="today" className="px-6 py-2.5 font-semibold uppercase tracking-wider text-[11px] flex items-center gap-2">
+                        <TabsList className="mb-6 grid w-full grid-cols-2 sm:flex sm:w-fit h-auto">
+                            <TabsTrigger value="today" className="px-2 sm:px-6 py-2.5 min-h-[44px] sm:min-h-0 font-semibold uppercase tracking-wide sm:tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1.5 sm:gap-2">
                                 <Zap className="h-3.5 w-3.5" /> TODAY TASKS ({todayTasks.length})
                             </TabsTrigger>
-                            <TabsTrigger value="all" className="px-6 py-2.5 font-semibold uppercase tracking-wider text-[11px] flex items-center gap-2">
+                            <TabsTrigger value="all" className="px-2 sm:px-6 py-2.5 min-h-[44px] sm:min-h-0 font-semibold uppercase tracking-wide sm:tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1.5 sm:gap-2">
                                 <ChevronRight className="h-3.5 w-3.5" /> FULL TASKS ({totalRows})
                             </TabsTrigger>
                         </TabsList>
 
                         <TabsContent value="today" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
                             <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
-                                <Table>
+                                <Table className="min-w-[760px]">
                                     <TableHeader className="bg-muted/30">
                                         <TableRow className="h-14 border-border hover:bg-transparent">
                                             <TableHead className="px-6 font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Task Overview</TableHead>
@@ -744,7 +758,7 @@ export default function TasksPage() {
 
                         <TabsContent value="all" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
                             <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
-                                <Table>
+                                <Table className="min-w-[760px]">
                                     <TableHeader className="bg-muted/30">
                                         <TableRow className="h-14 border-border hover:bg-transparent">
                                             <TableHead className="px-6 font-black text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Task Overview</TableHead>
@@ -775,7 +789,7 @@ export default function TasksPage() {
                                 <div className="flex items-center gap-3">
                                     <Button variant="outline" size="sm" className="h-10 px-6 rounded-full font-bold text-[11px] uppercase tracking-wide border-border shadow-sm" onClick={() => setPage(p => p - 1)} disabled={page === 1}>Previous</Button>
                                     <div className="bg-muted/50 h-10 px-4 flex items-center rounded-full text-[11px] font-bold text-muted-foreground">PAGE {page}</div>
-                                    <Button variant="outline" size="sm" className="h-10 px-6 rounded-full font-bold text-[11px] uppercase tracking-wide border-border shadow-sm" onClick={() => setPage(p => + 1)} disabled={(page * pageSize) >= totalRows}>Next</Button>
+                                    <Button variant="outline" size="sm" className="h-10 px-6 rounded-full font-bold text-[11px] uppercase tracking-wide border-border shadow-sm" onClick={() => setPage(p => p + 1)} disabled={(page * pageSize) >= totalRows}>Next</Button>
                                 </div>
                             </div>
                         </TabsContent>
@@ -785,5 +799,6 @@ export default function TasksPage() {
 
             <TaskPerformanceCard data={trackRecord} loading={loadingTrackRecord} />
         </div>
+        </TooltipProvider>
     );
 }

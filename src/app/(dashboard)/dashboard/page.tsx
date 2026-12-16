@@ -170,7 +170,7 @@ const BalanceCard = ({
             <p className="text-xs font-bold text-muted-foreground">
               Platform Wallets <span className="font-medium">| {cells.filter((c) => c.active).length} active</span>
             </p>
-            <div className="mt-3 grid grid-cols-4 gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {cells.map((cell) => (
                 <Link
                   key={cell.name}
@@ -539,7 +539,7 @@ export default function DashboardPage() {
         </CardIn>
 
         {/* MIDDLE 2x2 small cards */}
-        <div className="grid grid-cols-2 gap-4 md:col-span-1 xl:col-span-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:col-span-1 xl:col-span-4">
           <CardIn delay={120} className="h-full">
             <SmallCard
               title="Net Cash Flow"

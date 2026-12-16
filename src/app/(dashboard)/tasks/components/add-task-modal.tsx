@@ -62,7 +62,7 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
       is_listing_task: false,
       status: "Pending",
       task_group: "Fashion",
-      created_by: session?.user?.id || "",
+      created_by: (session?.user as { id?: string } | undefined)?.id || "",
       listing_steps: {
         imageGeneration: false,
         meesho: false,
@@ -81,7 +81,7 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
     async function fetchUsers() {
       try {
         const res = await apiFetch('/api/users');
-        if (res.ok) setUsers(await res.json());
+        if (res.ok) { const json = await res.json(); setUsers(Array.isArray(json) ? json : []); }
       } catch (e) { console.error(e); }
     }
     if (isOpen) fetchUsers();
@@ -102,7 +102,7 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
     if (isOpen && task) {
       form.reset({
         task_name: task.task_name,
-        task_date: format(new Date(task.task_date), "yyyy-MM-dd"),
+        task_date: task.task_date && !isNaN(new Date(task.task_date).getTime()) ? format(new Date(task.task_date), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
         task_group: task.task_group,
         status: task.status,
         notes: task.notes || "",
@@ -125,7 +125,7 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
         notes: "",
         is_today: true,
         is_listing_task: false,
-        created_by: session?.user?.id || "",
+        created_by: (session?.user as { id?: string } | undefined)?.id || "",
         listing_steps: {
           imageGeneration: false,
           meesho: false,
@@ -171,7 +171,7 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+      <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md max-h-[90vh] overflow-y-auto rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold tracking-tight">{isEditMode ? 'Edit' : 'Create'} Task</DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
@@ -236,8 +236,8 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
                     </FormControl>
                     <SelectContent className="rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
                       {users.map(u => (
-                        <SelectItem key={u.id} value={u.id} className="text-xs font-bold uppercase text-foreground focus:bg-muted focus:text-foreground">
-                          {u.name}
+                        <SelectItem key={u.id} value={String(u.id)} className="text-xs font-bold uppercase text-foreground focus:bg-muted focus:text-foreground">
+                          {u.name || 'Unknown'}
                         </SelectItem>
                       ))}
                     </SelectContent>

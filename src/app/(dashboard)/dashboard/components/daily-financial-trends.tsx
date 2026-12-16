@@ -37,7 +37,12 @@ type SeriesKey = (typeof SERIES)[number]['key'];
 
 /**
  * Reference "Total Income" chart card: title + subtitle, legend dots,
- * orange/black stacked bars growing on render, profit line.
+ * orange/black grouped bars growing on render, profit line.
+ * Grouped (not stacked): daily settlement (SUM(payment)) is far smaller than
+ * daily revenue (SUM(supplier price) over all orders incl. returns/RTO), so as
+ * the bottom stack segment it collapsed to a sliver hidden under the orange
+ * bar/axis. Side-by-side bars on the shared scale keep both series visible;
+ * minPointSize gives any non-zero day a minimum 4px bar.
  */
 export function DailyFinancialTrends({
   dailyTrends,
@@ -75,7 +80,6 @@ export function DailyFinancialTrends({
   const showRevenue = activeSeries === 'all' || activeSeries === 'revenue';
   const showSettlement = activeSeries === 'all' || activeSeries === 'settlement';
   const showProfit = activeSeries === 'all' || activeSeries === 'profit';
-  const stacked = showRevenue && showSettlement;
 
   return (
     <Card className="relative h-full overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(16,16,16,0.10)]">
@@ -118,14 +122,14 @@ export function DailyFinancialTrends({
           </span>
         </div>
 
-        {/* Series filter pills (small, reference-clean) */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {/* Series filter pills (small, reference-clean; scrolls on mobile) */}
+        <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {SERIES.map((s) => (
             <button
               key={s.key}
               onClick={() => setActiveSeries(s.key)}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black transition-all',
+                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-black transition-all',
                 activeSeries === s.key
                   ? 'bg-[#111111] text-white'
                   : 'bg-muted/60 text-muted-foreground hover:text-foreground'
@@ -135,10 +139,10 @@ export function DailyFinancialTrends({
               {s.label}
             </button>
           ))}
-          <span className="ml-auto text-[11px] font-semibold text-muted-foreground">{periodLabel}</span>
+          <span className="ml-auto shrink-0 whitespace-nowrap pl-2 text-[11px] font-semibold text-muted-foreground">{periodLabel}</span>
         </div>
 
-        {/* Chart — orange/black stacked bars, animated grow on render */}
+        {/* Chart — orange/black grouped bars, animated grow on render */}
         <div className="mt-4 min-h-[240px] w-full flex-1">
           {chartData.length === 0 ? (
             <div className="flex h-full w-full flex-col items-center justify-center text-center text-xs text-muted-foreground">
@@ -149,7 +153,7 @@ export function DailyFinancialTrends({
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="30%">
+              <ComposedChart data={chartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="25%" barGap={2}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(120,120,130,0.16)" />
                 <XAxis
                   dataKey="formattedDate"
@@ -208,27 +212,28 @@ export function DailyFinancialTrends({
                   }}
                 />
 
-                {showSettlement && (
+                {showRevenue && (
                   <Bar
-                    dataKey="settlement"
-                    name="settlement"
-                    stackId={stacked ? 'flow' : undefined}
-                    fill="#111111"
-                    radius={stacked ? [0, 0, 0, 0] : [6, 6, 0, 0]}
-                    maxBarSize={30}
+                    dataKey="revenue"
+                    name="revenue"
+                    fill="#ff5a1f"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={22}
+                    minPointSize={(value) => (value ? 4 : 0)}
                     isAnimationActive
                     animationDuration={1100}
                     animationEasing="ease-out"
                   />
                 )}
-                {showRevenue && (
+                {showSettlement && (
                   <Bar
-                    dataKey="revenue"
-                    name="revenue"
-                    stackId={stacked ? 'flow' : undefined}
-                    fill="#ff5a1f"
+                    dataKey="settlement"
+                    name="settlement"
+                    className="finexy-bar-settlement"
+                    fill="#111111"
                     radius={[6, 6, 0, 0]}
-                    maxBarSize={30}
+                    maxBarSize={22}
+                    minPointSize={(value) => (value ? 4 : 0)}
                     isAnimationActive
                     animationDuration={1100}
                     animationEasing="ease-out"

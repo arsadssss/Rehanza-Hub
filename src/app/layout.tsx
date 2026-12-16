@@ -4,6 +4,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { NextAuthProvider } from "@/components/auth-provider"
 import { ThemeProvider } from "@/components/theme-provider"
+import { getServerSession } from "next-auth"
+import { authOptions } from "@/lib/auth"
 
 export const metadata: Metadata = {
   title: 'Rehanza Hub',
@@ -15,11 +17,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Seed the session server-side so useSession() has the real name/email on
+  // first paint — no "U / User / Member" placeholder flicker in the shell.
+  const session = await getServerSession(authOptions);
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -28,7 +33,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased transition-colors duration-300">
-        <NextAuthProvider>
+        <NextAuthProvider session={session}>
           <ThemeProvider>
             {children}
             <Toaster />

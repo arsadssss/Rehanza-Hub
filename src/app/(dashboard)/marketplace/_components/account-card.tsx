@@ -356,12 +356,12 @@ export function AccountCard({
                 )}
                 {account.identifier && (
                   <span>
-                    Identifier: <code className="bg-muted px-1.5 py-0.5 rounded text-[11px] font-mono">{account.identifier}</code>
+                    Identifier: <code className="bg-muted px-1.5 py-0.5 rounded text-[11px] font-mono break-all">{account.identifier}</code>
                   </span>
                 )}
                 {account.supplierId && (
                   <span>
-                    Supplier ID: <code className="bg-muted px-1.5 py-0.5 rounded text-[11px] font-mono">{account.supplierId}</code>
+                    Supplier ID: <code className="bg-muted px-1.5 py-0.5 rounded text-[11px] font-mono break-all">{account.supplierId}</code>
                   </span>
                 )}
                 <span className="flex items-center gap-1">

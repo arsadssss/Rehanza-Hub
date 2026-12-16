@@ -341,7 +341,7 @@ export default function ProductsPage() {
       {/* 1. Header & Primary Action Bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border pb-4">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               Products &amp; SKU Registry
             </h1>
@@ -530,8 +530,8 @@ export default function ProductsPage() {
                   >
                     {/* Header: Discovered SKU -> Proposed Main Product */}
                     <div className="flex items-start justify-between gap-2">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Badge variant="outline" className="font-mono text-xs font-bold bg-card">
                             {suggestion.platformSku}
                           </Badge>
@@ -623,12 +623,12 @@ export default function ProductsPage() {
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           {/* View Tabs */}
-          <div className="flex items-center gap-1 p-1 bg-muted rounded-full max-w-fit">
+          <div className="flex items-center gap-1 p-1 bg-muted rounded-full max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-w-fit">
             <button
               type="button"
               onClick={() => setCurrentTab('main-products')}
               className={cn(
-                'flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition-all',
+                'flex shrink-0 whitespace-nowrap items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition-all',
                 currentTab === 'main-products'
                   ? 'bg-foreground text-background shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
@@ -645,7 +645,7 @@ export default function ProductsPage() {
               type="button"
               onClick={() => setCurrentTab('platform-skus')}
               className={cn(
-                'flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition-all',
+                'flex shrink-0 whitespace-nowrap items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition-all',
                 currentTab === 'platform-skus'
                   ? 'bg-foreground text-background shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
@@ -662,7 +662,7 @@ export default function ProductsPage() {
               type="button"
               onClick={() => setCurrentTab('unassigned')}
               className={cn(
-                'flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition-all',
+                'flex shrink-0 whitespace-nowrap items-center gap-2 px-4 py-2 text-xs font-semibold rounded-full transition-all',
                 currentTab === 'unassigned'
                   ? 'bg-foreground text-background shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
