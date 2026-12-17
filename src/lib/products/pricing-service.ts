@@ -68,16 +68,38 @@ export function ensurePricingTable(): Promise<boolean> {
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
           )`;
         await sql`ALTER TABLE pricing_entries ADD COLUMN IF NOT EXISTS mrp NUMERIC`;
-        const existing = await sql`SELECT COUNT(*)::int AS n FROM pricing_entries`;
-        if (!existing[0] || existing[0].n === 0) {
-          let order = 0;
-          for (const platform of PRICING_PLATFORMS) {
-            for (const group of PRICING[platform]) {
-              for (const row of group.rows) {
-                const margin =
-                  row.profit !== null && row.bank
-                    ? Math.round((row.profit / row.bank) * 100)
-                    : null;
+        // Versioned seed sync (17 Dec 2026): rename old variant labels, insert
+        // missing seed rows, and fill only NULL mrp/bank/profit/margin on
+        // existing rows. Values the owner edited are never overwritten.
+        await sql`
+          UPDATE pricing_entries SET variant = 'With Ads + Promo'
+          WHERE variant IN ('Ads + Promo (5%)', 'Live Price (Panel)', 'Formula (15% margin)', 'Updated Pricing')`;
+        await sql`
+          UPDATE pricing_entries SET variant = 'Without Ads + Promo'
+          WHERE variant IN ('Bina Ads + Promo')`;
+        const maxRows = await sql`SELECT COALESCE(MAX(sort_order), -1)::int AS m FROM pricing_entries`;
+        let order = (maxRows[0]?.m ?? -1) + 1;
+        for (const platform of PRICING_PLATFORMS) {
+          for (const group of PRICING[platform]) {
+            for (const row of group.rows) {
+              const margin =
+                row.profit !== null && row.bank
+                  ? Math.round((row.profit / row.bank) * 100)
+                  : null;
+              const found = await sql`
+                SELECT id FROM pricing_entries
+                WHERE platform = ${platform} AND product = ${group.product}
+                  AND variant = ${group.variant} AND pack = ${row.pack}
+                LIMIT 1`;
+              if (found[0]) {
+                await sql`
+                  UPDATE pricing_entries SET
+                    mrp = COALESCE(mrp, ${row.mrp ?? null}),
+                    bank = COALESCE(bank, ${row.bank}),
+                    profit = COALESCE(profit, ${row.profit}),
+                    margin = COALESCE(margin, ${margin})
+                  WHERE id = ${found[0].id}`;
+              } else {
                 await sql`
                   INSERT INTO pricing_entries
                     (platform, product, variant, source, pack, cost, price, mrp, bank, profit, margin, note, sort_order)
@@ -138,7 +160,7 @@ function validate(input: PricingEntryInput, partial: boolean) {
   const platform = String(input.platform || '').trim();
   if (!partial || input.platform !== undefined) {
     if (!PRICING_PLATFORMS.includes(platform as PricingPlatform)) {
-      throw new Error('Platform sahi chuno (Amazon/Flipkart/Meesho/Myntra)');
+      throw new Error('Choose a valid platform (Amazon/Flipkart/Meesho/Myntra)');
     }
   }
   if (!partial) {

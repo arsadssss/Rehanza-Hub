@@ -12,19 +12,15 @@ import { Check, Heart, Pencil, Plus, Trash2, X } from 'lucide-react';
 
 const PLATFORMS: PricingPlatform[] = ['Amazon', 'Flipkart', 'Meesho', 'Myntra'];
 
-// Product card image — public/images/pricing/*.webp (real product photos, <=600px, <50KB).
-// Keyword mapping on product + variant name, so flavour / new product names still
-// get a real photo. Unknown products fall back to the makhana photo — never a
-// gradient/placeholder.
+// Product card image — real product photos from rehanza.in (WordPress uploads,
+// 300x300 size, stable URLs). Local webp copy is the onError fallback, so a
+// broken image never shows.
+const WP = 'https://rehanza.in/wp-content/uploads/2026/11';
 function productImage(product: string, variant: string): string {
   const name = `${product} ${variant}`.toLowerCase();
-  if (/chaat|masala/.test(name)) return '/images/pricing/makhana-chaat-masala.webp';
-  if (/cheese/.test(name)) return '/images/pricing/makhana-cheese.webp';
-  if (/peri/.test(name)) return '/images/pricing/makhana-peri-peri.webp';
-  if (/dry\s*fruit|mix\s*dry/.test(name)) return '/images/pricing/mix-dry-fruits.webp';
-  if (/bottle/.test(name)) return '/images/pricing/bottle.webp';
-  if (/juicer/.test(name)) return '/images/pricing/juicer.webp';
-  return '/images/pricing/makhana.webp'; // makhana / plain / anything else
+  if (/bottle/.test(name)) return `${WP}/01-hero-pack1-300x300.png`;
+  if (/juicer/.test(name)) return `${WP}/mini-green-pack1-hero-300x300.png`;
+  return `${WP}/image-01-main-hero-300x300.png`; // makhana / plain / anything else
 }
 const FALLBACK_IMAGE = '/images/pricing/makhana.webp';
 
@@ -93,6 +89,7 @@ export default function PricingSection() {
   const [addDraft, setAddDraft] = useState<Draft>(emptyDraft);
   const [deleteArmedId, setDeleteArmedId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [details, setDetails] = useState<{ entry: Entry; variant: string; source: string | null } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -421,14 +418,77 @@ export default function PricingSection() {
                   </Button>
                 )}
 
-                {variant.source && (
-                  <p className="text-[11px] font-semibold text-foreground/70">Source: {en(variant.source)}</p>
-                )}
+                <div className="flex items-end justify-between gap-2">
+                  {variant.source ? (
+                    <p className="text-[11px] font-semibold text-foreground/70">Source: {en(variant.source)}</p>
+                  ) : <span />}
+                  {selected && (
+                    <button
+                      onClick={() => setDetails({ entry: selected, variant: variant.variant, source: variant.source })}
+                      className="shrink-0 rounded-full bg-muted/60 px-3.5 py-1.5 text-xs font-black text-foreground transition-all hover:bg-muted"
+                    >
+                      View Details
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           );
         })}
       </div>
+
+
+      {/* Pricing breakdown modal */}
+      {details && (() => {
+        const e = details.entry;
+        const withAds = /with ads/i.test(details.variant);
+        const packaging = 20, ads = withAds ? 20 : 0, returns = 20;
+        const promo = withAds && e.price ? Math.round(e.price * 0.05) : 0;
+        const feesShipping = e.price !== null && e.bank !== null
+          ? Math.max(e.price - e.bank - promo, 0) : null;
+        const breakEven = e.cost !== null ? e.cost + packaging + ads + returns : null;
+        const rows: [string, string][] = [
+          ['Listing Price', e.price !== null ? formatINR(e.price) : '—'],
+          ['MRP', e.mrp !== null ? formatINR(e.mrp) : '—'],
+          ['Product Cost', e.cost !== null ? formatINR(e.cost) : '—'],
+          ['Packaging', formatINR(packaging)],
+          ['Ads', ads ? formatINR(ads) : '—'],
+          ['Returns', formatINR(returns)],
+          ['Promo (5%)', promo ? formatINR(promo) : '—'],
+          ['Platform Fees & Shipping', feesShipping !== null ? formatINR(feesShipping) : '—'],
+          ['Break-even Price (bank needed)', breakEven !== null ? formatINR(breakEven) : '—'],
+          ['Settlement Price (Bank)', e.bank !== null ? formatINR(e.bank) : '—'],
+          ['Margin', e.margin !== null ? `${e.margin}%` : '—'],
+          ['Profit / Order', e.profit !== null ? formatINR(e.profit) : '—'],
+        ];
+        return (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center" onClick={() => setDetails(null)}>
+            <div className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-[2rem] bg-card p-5 shadow-xl" onClick={(ev) => ev.stopPropagation()}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-black text-foreground">{e.product}</h3>
+                  <p className="text-xs font-semibold text-foreground/70">{platform} · {en(details.variant)} · {e.pack}</p>
+                </div>
+                <button onClick={() => setDetails(null)} aria-label="Close details" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted/60 font-black text-foreground">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="mt-4 divide-y divide-border/60">
+                {rows.map(([label, value]) => (
+                  <div key={label} className="flex items-center justify-between py-2.5 text-sm">
+                    <span className="font-semibold text-foreground/70">{label}</span>
+                    <span className="font-black text-foreground">{value}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-[11px] font-semibold text-foreground/70">
+                Packaging, ads and returns are ₹20 each in the standing formula. Platform Fees &amp; Shipping = Listing Price − Settlement − Promo.
+                {details.source ? ` Source: ${en(details.source)}.` : ''}
+              </p>
+            </div>
+          </div>
+        );
+      })()}
 
       <p className="text-xs font-medium text-foreground/80">
         On Meesho, shipping is added separately in the panel. On Myntra, the delivery charge is added separately to the customer price.
