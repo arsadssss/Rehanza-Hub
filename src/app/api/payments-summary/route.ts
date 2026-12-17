@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       sql`
         SELECT COALESCE(SUM(amount), 0) as total_received
         FROM platform_payouts
-        WHERE is_deleted = false AND (${allAccounts}::boolean OR account_id = ${accountId})
+        WHERE is_deleted = false AND (${allAccounts}::boolean OR account_id::text = ${accountId})
           AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
           AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
       `,
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
                COALESCE(SUM(amount), 0) as total,
                COUNT(*)::int as count
         FROM platform_payouts
-        WHERE is_deleted = false AND (${allAccounts}::boolean OR account_id = ${accountId})
+        WHERE is_deleted = false AND (${allAccounts}::boolean OR account_id::text = ${accountId})
           AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
           AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
         GROUP BY platform
