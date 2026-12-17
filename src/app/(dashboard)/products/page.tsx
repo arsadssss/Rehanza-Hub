@@ -45,6 +45,7 @@ import { apiFetch } from '@/lib/apiFetch';
 import { formatINR } from '@/lib/format';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import PricingSection from './pricing-section';
 
 const PLATFORMS = ['All', 'Meesho', 'Flipkart', 'Amazon', 'Myntra'] as const;
 const TYPES = [
@@ -132,6 +133,7 @@ export default function ProductsPage() {
   const [counts, setCounts] = useState<Counts | null>(null); // null = abhi load ho raha, 0 flash nahi
   const [loading, setLoading] = useState(true);
   const [platform, setPlatform] = useState<string>('All');
+  const [view, setView] = useState<'listings' | 'pricing'>('listings');
   const [account, setAccount] = useState<string>('all');
   const [type, setType] = useState<string>('all');
   const [search, setSearch] = useState('');
@@ -318,6 +320,15 @@ export default function ProductsPage() {
         </div>
       </div>
 
+      <div className="flex gap-2">
+        <Pill active={view === 'listings'} onClick={() => setView('listings')}>Listings</Pill>
+        <Pill active={view === 'pricing'} onClick={() => setView('pricing')}>Pricing</Pill>
+      </div>
+
+      {view === 'pricing' ? (
+        <PricingSection />
+      ) : (
+        <>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {PLATFORMS.map((p) => (
           <Pill key={p} active={platform === p} onClick={() => setPlatform(p)}>
@@ -559,8 +570,8 @@ export default function ProductsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      
+        </>
+      )}
     </div>
   );
 }

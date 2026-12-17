@@ -55,34 +55,42 @@ export function FinanceWorkspace() {
 
   return (
     <Tabs value={tab} onValueChange={changeTab} className="flex-1">
-      <div className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 max-w-7xl mx-auto space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <Wallet className="w-5 h-5" />
+      <div className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 max-w-7xl mx-auto">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-6">
+          <div className="min-w-0 flex-1 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Wallet className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                  Finance
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  Payouts, expenses and reconciliation in one place.
+                </p>
+              </div>
+            </div>
+            <TabsList className="flex w-full max-w-full justify-start gap-1 overflow-x-auto h-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-4 sm:max-w-xl sm:overflow-visible">
+              <TabsTrigger value="overview" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
+                Overview
+              </TabsTrigger>
+              <TabsTrigger value="expenses" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
+                Expenses
+              </TabsTrigger>
+              <TabsTrigger value="payouts" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
+                Payouts
+              </TabsTrigger>
+              <TabsTrigger value="reconciliation" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
+                Reconciliation
+              </TabsTrigger>
+            </TabsList>
           </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Finance
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Payouts, expenses and reconciliation in one place.
-            </p>
-          </div>
+          {/* Payouts tab par combined total card yahan (header right) portal hota hai */}
+          {tab === 'payouts' && (
+            <div id="finance-header-right" className="flex w-full shrink-0 lg:w-[46%]" />
+          )}
         </div>
-        <TabsList className="flex w-full max-w-full justify-start gap-1 overflow-x-auto h-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-4 sm:max-w-xl sm:overflow-visible">
-          <TabsTrigger value="overview" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
-            Overview
-          </TabsTrigger>
-          <TabsTrigger value="expenses" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
-            Expenses
-          </TabsTrigger>
-          <TabsTrigger value="payouts" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
-            Payouts
-          </TabsTrigger>
-          <TabsTrigger value="reconciliation" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
-            Reconciliation
-          </TabsTrigger>
-        </TabsList>
       </div>
 
       {tab === 'overview' && (

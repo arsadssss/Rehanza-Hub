@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { formatINR } from '@/lib/format';
@@ -152,6 +153,12 @@ export function PayoutsContent() {
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
   const [shops, setShops] = useState<ShopWallet[]>([]);
   const [shopsLoading, setShopsLoading] = useState(true);
+
+  // Combined total card Finance header ke right slot me portal hota hai
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setHeaderSlot(document.getElementById('finance-header-right'));
+  }, []);
 
   const [payouts, setPayouts] = useState<any[]>([]);
   const [totalReceived, setTotalReceived] = useState(0);
@@ -467,6 +474,35 @@ export function PayoutsContent() {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Combined grand total — Finance header ke right area me, plain text */}
+      {headerSlot && (shopsLoading && shops.length === 0
+        ? createPortal(
+          <div className="flex w-full flex-col items-start justify-center gap-2 lg:items-end">
+            <Skeleton className="h-3 w-44" />
+            <Skeleton className="h-9 w-36" />
+            <Skeleton className="h-3 w-56" />
+          </div>,
+          headerSlot
+        )
+        : shops.length > 1 && createPortal(
+          <div className="flex w-full flex-col items-start justify-center lg:items-end lg:text-right">
+            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">
+              {shops.length === 2 ? 'Both Shops Combined · All Time' : 'All Shops Combined · All Time'}
+            </p>
+            <AnimatedINR
+              value={grandTotal}
+              className="mt-1 text-3xl sm:text-4xl font-black font-headline tracking-tight text-foreground break-words min-w-0"
+            />
+            <p className="mt-1.5 text-xs font-semibold text-muted-foreground">
+              {shops.map((s) => `${s.label} ${formatINR(s.total)}`).join(' · ')}
+            </p>
+            <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
+              {shops.reduce((sum, s) => sum + s.byPlatform.reduce((c, p) => c + (p.count || 0), 0), 0)} payouts total
+            </p>
+          </div>,
+          headerSlot
+        ))}
+
       {/* Shop wallets */}
       {shopsLoading && shops.length === 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
@@ -554,30 +590,6 @@ export function PayoutsContent() {
             })}
           </div>
 
-          {/* Combined grand total */}
-          {shops.length > 1 && (
-            <Card className="overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <Wallet className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.14em] text-muted-foreground">
-                      {shops.length === 2 ? 'Both Shops Combined · All Time' : 'All Shops Combined · All Time'}
-                    </p>
-                    <p className="text-xs font-semibold text-muted-foreground">
-                      {shops.map((s) => s.label).join(' + ')}
-                    </p>
-                  </div>
-                </div>
-                <AnimatedINR
-                  value={grandTotal}
-                  className="text-2xl sm:text-3xl font-black font-headline tracking-tight text-foreground break-words min-w-0"
-                />
-              </div>
-            </Card>
-          )}
         </>
       )}
 
