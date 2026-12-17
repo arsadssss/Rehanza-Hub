@@ -201,8 +201,7 @@ export default function SettingsPage() {
     <div className="space-y-6 p-4 sm:p-6">
       <div className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">App Settings</h1>
-        <p className="text-sm text-muted-foreground">Business, channels, finance rules and workspace preferences.</p>
-      </div>
+              </div>
       <Tabs defaultValue="business_config" className="w-full">
         <TabsList className="mb-2 flex h-auto w-full max-w-full flex-nowrap justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <TabsTrigger value="business_config" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Business</TabsTrigger>
@@ -281,7 +280,7 @@ export default function SettingsPage() {
             ))}
           </div>
           <p className="text-sm text-muted-foreground">
-            Listings Products page par platform aur account ke hisab se dikhti hain. Orders roz 12:30 PM check hote hain.
+            Listings appear on the Products page by platform and account. Orders are checked daily at 12:30 PM.
           </p>
         </TabsContent>
 

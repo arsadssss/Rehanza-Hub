@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatINRWithDecimals, formatINR } from '@/lib/format';
 import {
   ComposedChart,
-  Bar,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -44,12 +44,10 @@ type RangeKey = (typeof RANGES)[number]['key'];
 
 /**
  * Reference "Total Income" chart card: title + subtitle, legend dots,
- * orange/black grouped bars growing on render, profit line.
- * Grouped (not stacked): daily settlement (SUM(payment)) is far smaller than
- * daily revenue (SUM(supplier price) over all orders incl. returns/RTO), so as
- * the bottom stack segment it collapsed to a sliver hidden under the orange
- * bar/axis. Side-by-side bars on the shared scale keep both series visible;
- * minPointSize gives any non-zero day a minimum 4px bar.
+ * smooth wave (area) lines — Revenue orange, Settlement black, Profit green.
+ * Not stacked: daily settlement (SUM(payment)) is far smaller than daily
+ * revenue (SUM(supplier price) over all orders incl. returns/RTO), so each
+ * series keeps its own wave on the shared scale with a light gradient fill.
  */
 export function DailyFinancialTrends({
   dailyTrends,
@@ -187,7 +185,7 @@ export function DailyFinancialTrends({
           ))}
         </div>
 
-        {/* Chart — orange/black grouped bars, animated grow on render.
+        {/* Chart — smooth wave area lines, animated on render.
             Mobile par explicit height zaruri hai: parent ki height sirf
             min-height/flex se banti thi, ResponsiveContainer height="100%"
             indefinite parent par 0 ho jata tha — graph gayab. Desktop par
@@ -202,7 +200,21 @@ export function DailyFinancialTrends({
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="25%" barGap={2}>
+              <ComposedChart data={chartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="trendRevenue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#ff5a1f" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="#ff5a1f" stopOpacity={0.02} />
+                  </linearGradient>
+                  <linearGradient id="trendSettlement" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#111111" stopOpacity={0.18} />
+                    <stop offset="100%" stopColor="#111111" stopOpacity={0.01} />
+                  </linearGradient>
+                  <linearGradient id="trendProfit" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.24} />
+                    <stop offset="100%" stopColor="#10b981" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(120,120,130,0.16)" />
                 <XAxis
                   dataKey="formattedDate"
@@ -220,7 +232,7 @@ export function DailyFinancialTrends({
                 />
                 <ReferenceLine y={0} stroke="rgba(120,120,130,0.35)" strokeDasharray="3 3" />
                 <Tooltip
-                  cursor={{ fill: 'rgba(255,90,31,0.06)' }}
+                  cursor={{ stroke: 'rgba(255,90,31,0.35)', strokeDasharray: '3 3' }}
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
                       return (
@@ -235,7 +247,7 @@ export function DailyFinancialTrends({
                                 <div className="flex items-center gap-1.5">
                                   <div
                                     className="h-2 w-2 rounded-full"
-                                    style={{ backgroundColor: entry.color || entry.fill }}
+                                    style={{ backgroundColor: entry.stroke || entry.color }}
                                   />
                                   <span className="font-medium capitalize text-muted-foreground">
                                     {entry.name}:
@@ -262,40 +274,46 @@ export function DailyFinancialTrends({
                 />
 
                 {showRevenue && (
-                  <Bar
+                  <Area
+                    type="monotone"
                     dataKey="revenue"
                     name="revenue"
-                    fill="#ff5a1f"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={22}
-                    minPointSize={(value) => (value ? 4 : 0)}
+                    stroke="#ff5a1f"
+                    strokeWidth={2.5}
+                    fill="url(#trendRevenue)"
+                    dot={false}
+                    activeDot={{ r: 4, strokeWidth: 2, stroke: '#ffffff' }}
                     isAnimationActive
                     animationDuration={1100}
                     animationEasing="ease-out"
                   />
                 )}
                 {showSettlement && (
-                  <Bar
+                  <Area
+                    type="monotone"
                     dataKey="settlement"
                     name="settlement"
-                    className="finexy-bar-settlement"
-                    fill="#111111"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={22}
-                    minPointSize={(value) => (value ? 4 : 0)}
+                    className="finexy-area-settlement"
+                    stroke="#111111"
+                    strokeWidth={2.5}
+                    fill="url(#trendSettlement)"
+                    dot={false}
+                    activeDot={{ r: 4, strokeWidth: 2, stroke: '#ffffff' }}
                     isAnimationActive
                     animationDuration={1100}
                     animationEasing="ease-out"
                   />
                 )}
                 {showProfit && (
-                  <Bar
+                  <Area
+                    type="monotone"
                     dataKey="profit"
                     name="profit"
-                    fill="#10b981"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={22}
-                    minPointSize={(value) => (value ? 4 : 0)}
+                    stroke="#10b981"
+                    strokeWidth={2.5}
+                    fill="url(#trendProfit)"
+                    dot={false}
+                    activeDot={{ r: 4, strokeWidth: 2, stroke: '#ffffff' }}
                     isAnimationActive
                     animationDuration={1100}
                     animationEasing="ease-out"

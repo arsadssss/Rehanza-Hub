@@ -705,8 +705,7 @@ export default function TasksPage() {
                             </div>
                             <div>
                                 <CardTitle className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Tasks</CardTitle>
-                                <p className="text-sm text-muted-foreground">Today queue, full registry and team performance.</p>
-                            </div>
+                                                            </div>
                         </div>
                         <Button onClick={() => handleOpenModal()} className="h-11 w-full sm:w-auto px-6 rounded-full font-semibold">
                             <PlusCircle className="mr-2 h-5 w-5" /> CREATE TASK
@@ -743,7 +742,7 @@ export default function TasksPage() {
                         </TabsList>
 
                         <TabsContent value="today" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                            <p className="sm:hidden text-[10px] font-bold uppercase tracking-widest text-muted-foreground/90 mb-2">Table side scroll hota hai — task name left me fixed rahega</p>
+                            <p className="sm:hidden text-[10px] font-bold uppercase tracking-widest text-muted-foreground/90 mb-2">Scroll the table sideways — the task name stays fixed on the left</p>
                             <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
                                 <Table className="min-w-[760px]">
                                     <TableHeader className="bg-muted/30">
@@ -782,7 +781,7 @@ export default function TasksPage() {
                         </TabsContent>
 
                         <TabsContent value="all" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                            <p className="sm:hidden text-[10px] font-bold uppercase tracking-widest text-muted-foreground/90 mb-2">Table side scroll hota hai — task name left me fixed rahega</p>
+                            <p className="sm:hidden text-[10px] font-bold uppercase tracking-widest text-muted-foreground/90 mb-2">Scroll the table sideways — the task name stays fixed on the left</p>
                             <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
                                 <Table className="min-w-[760px]">
                                     <TableHeader className="bg-muted/30">

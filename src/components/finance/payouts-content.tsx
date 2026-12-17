@@ -480,7 +480,6 @@ export function PayoutsContent() {
           <div className="flex w-full flex-col items-start justify-center gap-2 lg:items-end">
             <Skeleton className="h-3 w-44" />
             <Skeleton className="h-9 w-36" />
-            <Skeleton className="h-3 w-56" />
           </div>,
           headerSlot
         )
@@ -493,12 +492,6 @@ export function PayoutsContent() {
               value={grandTotal}
               className="mt-1 text-3xl sm:text-4xl font-black font-headline tracking-tight text-foreground break-words min-w-0"
             />
-            <p className="mt-1.5 text-xs font-semibold text-muted-foreground">
-              {shops.map((s) => `${s.label} ${formatINR(s.total)}`).join(' · ')}
-            </p>
-            <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
-              {shops.reduce((sum, s) => sum + s.byPlatform.reduce((c, p) => c + (p.count || 0), 0), 0)} payouts total
-            </p>
           </div>,
           headerSlot
         ))}
@@ -741,7 +734,7 @@ export function PayoutsContent() {
                   onClick={clearRange}
                   className="ml-auto text-[11px] font-black text-[#ff5a1f] hover:underline shrink-0"
                 >
-                  All Time dekhein
+                  View All Time
                 </button>
               </div>
             )}
@@ -793,8 +786,8 @@ export function PayoutsContent() {
                       </p>
                       <p className="text-xs text-muted-foreground mt-1">
                         {rangeActive
-                          ? 'Doosra month ya date range select karke dekhein.'
-                          : 'Settlement aane par "Add Payout" se entry karein.'}
+                          ? 'Try selecting a different month or date range.'
+                          : 'When a settlement arrives, add it with "Add Payout".'}
                       </p>
                     </TableCell>
                   </TableRow>
@@ -806,7 +799,7 @@ export function PayoutsContent() {
           {/* Pagination */}
           <div className="flex flex-wrap items-center justify-end gap-2 py-4">
             <span className="text-sm text-muted-foreground">
-              {loading ? 'Load ho raha hai…' : totalRows > 0 ? `Page ${page} of ${Math.ceil(totalRows / pageSize)}` : 'Koi payout nahi'}
+              {loading ? 'Loading…' : totalRows > 0 ? `Page ${page} of ${Math.ceil(totalRows / pageSize)}` : 'No payouts'}
             </span>
             <Button variant="outline" size="sm" onClick={() => setPage(p => p - 1)} disabled={page === 1}>Previous</Button>
             <Button variant="outline" size="sm" onClick={() => setPage(p => p + 1)} disabled={(page * pageSize) >= totalRows}>Next</Button>

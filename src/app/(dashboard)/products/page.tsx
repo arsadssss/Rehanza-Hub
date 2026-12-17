@@ -158,7 +158,7 @@ export default function ProductsPage() {
       setListings(json.listings || []);
       setCounts(json.counts || { total: 0, byPlatform: {}, byType: {}, byShop: {} });
     } catch (e: any) {
-      toast({ title: 'Products load nahi hue', description: e.message, variant: 'destructive' });
+      toast({ title: 'Products could not be loaded', description: e.message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -200,7 +200,7 @@ export default function ProductsPage() {
 
   const save = async () => {
     if (!form.sku.trim()) {
-      toast({ title: 'SKU zaruri hai', variant: 'destructive' });
+      toast({ title: 'SKU is required', variant: 'destructive' });
       return;
     }
     setSaving(true);
@@ -226,11 +226,11 @@ export default function ProductsPage() {
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.message || 'Save failed');
-      toast({ title: form.id ? 'Listing update ho gayi' : 'Listing add ho gayi' });
+      toast({ title: form.id ? 'Listing updated' : 'Listing added' });
       setFormOpen(false);
       load();
     } catch (e: any) {
-      toast({ title: 'Save nahi hua', description: e.message, variant: 'destructive' });
+      toast({ title: 'Could not save', description: e.message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -242,11 +242,11 @@ export default function ProductsPage() {
       const res = await apiFetch(`/api/products/listings?id=${deleteTarget.id}`, { method: 'DELETE' });
       const json = await res.json();
       if (!json.success) throw new Error(json.message || 'Delete failed');
-      toast({ title: 'Listing delete ho gayi' });
+      toast({ title: 'Listing deleted' });
       setDeleteTarget(null);
       load();
     } catch (e: any) {
-      toast({ title: 'Delete nahi hua', description: e.message, variant: 'destructive' });
+      toast({ title: 'Could not delete', description: e.message, variant: 'destructive' });
     }
   };
 
@@ -256,7 +256,7 @@ export default function ProductsPage() {
       const parsed = JSON.parse(await file.text());
       const items = Array.isArray(parsed) ? parsed : parsed?.listings;
       if (!Array.isArray(items) || items.length === 0) {
-        throw new Error('File me listings nahi mili — format { listings: [...] } hona chahiye');
+        throw new Error('No listings found in the file — the format must be { listings: [...] }');
       }
       const res = await apiFetch('/api/products/listings/import', {
         method: 'POST',
@@ -265,12 +265,12 @@ export default function ProductsPage() {
       const json = await res.json();
       if (!json.success) throw new Error(json.message || 'Import failed');
       toast({
-        title: `Import complete: ${json.created} naye, ${json.updated} update`,
-        description: json.errors?.length ? `${json.errors.length} rows me error — pehla: ${json.errors[0].sku || ''} ${json.errors[0].error}` : undefined,
+        title: `Import complete: ${json.created} new, ${json.updated} updated`,
+        description: json.errors?.length ? `${json.errors.length} rows have errors — first: ${json.errors[0].sku || ''} ${json.errors[0].error}` : undefined,
       });
       load();
     } catch (e: any) {
-      toast({ title: 'Import nahi hua', description: e.message, variant: 'destructive' });
+      toast({ title: 'Import failed', description: e.message, variant: 'destructive' });
     } finally {
       setImporting(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -294,7 +294,7 @@ export default function ProductsPage() {
         <div>
           <h1 className="text-2xl font-black tracking-tight">Products</h1>
           <p className="text-sm text-neutral-500">
-            Platform-wise listings · {counts ? counts.total : '…'} total · Bottles, Hand Juicers, Makhana
+            {counts ? counts.total : '…'} total
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -341,7 +341,7 @@ export default function ProductsPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Pill active={account === 'all'} onClick={() => setAccount('all')}>Dono Account</Pill>
+        <Pill active={account === 'all'} onClick={() => setAccount('all')}>Both Accounts</Pill>
         <Pill active={account === 'shop'} onClick={() => setAccount('shop')}>
           Rehanza Shop <span className="ml-1 text-xs opacity-60">{counts ? counts.byShop.shop || 0 : '…'}</span>
         </Pill>
@@ -377,10 +377,10 @@ export default function ProductsPage() {
       ) : listings.length === 0 ? (
         <Card className="rounded-3xl p-10 text-center">
           <Package className="mx-auto mb-3 h-10 w-10 text-neutral-300" />
-          <p className="font-bold">Is filter me koi listing nahi hai</p>
+          <p className="font-bold">No listings match this filter</p>
           <p className="mt-1 text-sm text-neutral-500">
-            Seller panel se fetch karke Import JSON karein, ya Add Listing se ek-ek add karein.
-            Sirf Bottles, Hand Juicers aur Makhana add honge.
+            Fetch from the seller panel and use Import JSON, or add listings one by one with Add Listing.
+            Only Bottles, Hand Juicers and Makhana will be added.
           </p>
         </Card>
       ) : (
@@ -556,10 +556,10 @@ export default function ProductsPage() {
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <AlertDialogContent className="rounded-3xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Listing delete karein?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this listing?</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleteTarget?.platform} · {deleteTarget?.sku} · {deleteTarget?.shopLabel} — ye CRM se
-              delete hogi, seller panel ki listing par asar nahi padega.
+              {deleteTarget?.platform} · {deleteTarget?.sku} · {deleteTarget?.shopLabel} — this will be
+              deleted from the CRM only. The seller panel listing will not be affected.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -200,7 +200,7 @@ export function AddPayoutModal({ isOpen, onClose, onSuccess, payout, accountType
             />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-              <Button type="submit" disabled={isSubmitting || !canSave} title={!canSave ? "Platform chuno aur amount 0 se zyada dalo" : undefined}>{isSubmitting ? 'Saving...' : 'Save'}</Button>
+              <Button type="submit" disabled={isSubmitting || !canSave} title={!canSave ? "Select a platform and enter an amount above 0" : undefined}>{isSubmitting ? 'Saving...' : 'Save'}</Button>
             </DialogFooter>
           </form>
         </Form>

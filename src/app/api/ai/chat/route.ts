@@ -230,7 +230,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           success: false,
-          error: "AI ka aaj ka free quota khatam ho gaya hai. Kal dobara try karein.",
+          error: "Today's free AI quota is used up. Please try again tomorrow.",
         },
         { status: 429 }
       );

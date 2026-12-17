@@ -258,7 +258,7 @@ export function ExpensesContent() {
                 <div className="p-6 flex justify-between items-start">
                     <div>
                         <p className="text-[11px] font-black uppercase tracking-[0.14em] finexy-sub">Net Cash Flow</p>
-                        <p className="text-[11px] font-semibold finexy-sub mt-0.5">Dono account received − total expenses</p>
+                        <p className="text-[11px] font-semibold finexy-sub mt-0.5">Received from both accounts − total expenses</p>
                         <AnimatedINR value={netCashFlow} className="block text-3xl sm:text-4xl font-black font-headline tracking-tight mt-2 text-white" />
                     </div>
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">

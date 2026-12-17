@@ -142,8 +142,8 @@ function validate(input: PricingEntryInput, partial: boolean) {
     }
   }
   if (!partial) {
-    if (!String(input.product || '').trim()) throw new Error('Product zaruri hai');
-    if (!String(input.pack || '').trim()) throw new Error('Pack zaruri hai');
+    if (!String(input.product || '').trim()) throw new Error('Product is required');
+    if (!String(input.pack || '').trim()) throw new Error('Pack is required');
   }
 }
 
@@ -169,7 +169,7 @@ export async function updatePricingEntry(id: number, input: PricingEntryInput): 
   await ensurePricingTable();
   validate(input, true);
   const current = await sql`SELECT * FROM pricing_entries WHERE id = ${id}`;
-  if (!current[0]) throw new Error('Pricing row nahi mili');
+  if (!current[0]) throw new Error('Pricing row not found');
   const c = toEntry(current[0]);
   const rows = await sql`
     UPDATE pricing_entries SET

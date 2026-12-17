@@ -155,7 +155,7 @@ export function FinanceOverview() {
     },
     {
       title: 'Net Cash Flow',
-      subtitle: 'Dono account received − total expenses',
+      subtitle: 'Received from both accounts − total expenses',
       value: netCashFlow,
       icon: TrendingUp,
       tone: 'orange',
@@ -163,7 +163,7 @@ export function FinanceOverview() {
     },
     {
       title: 'Total Expenses',
-      subtitle: 'Sare business expenses · all time',
+      subtitle: 'All business expenses · all time',
       value: totalExpenses,
       icon: ArrowDownCircle,
       tone: 'white',
@@ -203,7 +203,7 @@ export function FinanceOverview() {
       description:
         weeklySpend !== null
           ? `This week: ${formatINR(weeklySpend)}`
-          : 'Business kharche track karein',
+          : 'Track business expenses',
       icon: Receipt,
       href: '/finance?tab=expenses',
     },
@@ -280,7 +280,7 @@ export function FinanceOverview() {
                   Platform Breakdown
                 </h3>
                 <p className="text-xs font-semibold text-muted-foreground">
-                  Kis platform se kitna payout aaya
+                  Payouts received by platform
                 </p>
               </div>
             </div>
@@ -329,7 +329,7 @@ export function FinanceOverview() {
                       <p className="text-[11px] font-semibold text-muted-foreground mt-1.5">
                         {platformBase > 0
                           ? `${share.toFixed(share >= 10 || share === 0 ? 0 : 1)}% of total received`
-                          : 'Abhi koi payout nahi'}
+                          : 'No payouts yet'}
                       </p>
                     </Link>
                   );
@@ -344,7 +344,7 @@ export function FinanceOverview() {
                 Recent Payouts
               </h3>
               <p className="text-xs font-semibold text-muted-foreground">
-                Latest settlements, naye pehle
+                Latest settlements, newest first
               </p>
             </div>
             <Link
@@ -393,7 +393,7 @@ export function FinanceOverview() {
                   No payout records yet.
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Settlement aane par Payouts tab se entry karein.
+                  When a settlement arrives, add it from the Payouts tab.
                 </p>
               </div>
             )}

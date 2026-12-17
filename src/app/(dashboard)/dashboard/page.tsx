@@ -209,7 +209,7 @@ const BalanceCard = ({
           <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-black text-emerald-600">
             <TrendingUp className="h-3 w-3" /> Live
           </span>
-          Dono account ke total received payouts · all-time
+          Total received payouts from both accounts · all-time
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
@@ -279,7 +279,52 @@ interface SmallCardProps {
   isCurrency?: boolean;
   suffix?: string;
   href?: string;
+  /** Real daily series for the mini wave in the card's empty middle space. */
+  spark?: number[];
+  sparkStroke?: string;
+  /** Real detail line shown when no daily series exists (no fake wave). */
+  detail?: string;
+  /** 0–100 real completion, drawn as a thin bar under the detail line. */
+  progress?: number;
 }
+
+/** Smooth mini wave (sparkline) from a real series — Catmull-Rom to bezier. */
+const Sparkline = ({ data, stroke }: { data: number[]; stroke: string }) => {
+  const gid = React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  const w = 100;
+  const h = 36;
+  const pad = 3;
+  const min = Math.min(...data, 0);
+  const max = Math.max(...data, 0);
+  const span = max - min || 1;
+  const pts = data.map((v, i) => [
+    pad + (i / (data.length - 1)) * (w - pad * 2),
+    h - pad - ((v - min) / span) * (h - pad * 2),
+  ] as const);
+  const line = pts.reduce((d, pt, i) => {
+    if (i === 0) return `M ${pt[0]},${pt[1]}`;
+    const [x0, y0] = pts[i - 1];
+    const [xm, ym] = pts[Math.max(0, i - 2)];
+    const [xn, yn] = pts[Math.min(pts.length - 1, i + 1)];
+    const c1x = x0 + (pt[0] - xm) / 6;
+    const c1y = y0 + (pt[1] - ym) / 6;
+    const c2x = pt[0] - (xn - x0) / 6;
+    const c2y = pt[1] - (yn - y0) / 6;
+    return `${d} C ${c1x},${c1y} ${c2x},${c2y} ${pt[0]},${pt[1]}`;
+  }, '');
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id={`spark-${gid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={stroke} stopOpacity={0.25} />
+          <stop offset="100%" stopColor={stroke} stopOpacity={0.02} />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L ${w - pad},${h} L ${pad},${h} Z`} fill={`url(#spark-${gid})`} stroke="none" />
+      <path d={line} fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+};
 
 /** Middle 2x2 small cards (reference Total Earnings / Spending / Income / Revenue). */
 const SmallCard = ({
@@ -292,6 +337,10 @@ const SmallCard = ({
   isCurrency = false,
   suffix = '',
   href,
+  spark,
+  sparkStroke,
+  detail,
+  progress,
 }: SmallCardProps) => {
   const isDark = variant !== 'white';
   const content = (
@@ -318,6 +367,23 @@ const SmallCard = ({
             <AnimatedValue value={value} isCurrency={isCurrency} suffix={suffix} />
           </h3>
         )}
+        {!loading && spark && spark.length >= 2 ? (
+          <div className="mt-3 min-h-[36px] flex-1">
+            <Sparkline data={spark} stroke={sparkStroke || (isDark ? '#ffffff' : '#ff5a1f')} />
+          </div>
+        ) : !loading && detail ? (
+          <div className="mt-3 flex-1">
+            <p className={cn('text-[11px] font-semibold', isDark ? 'finexy-sub' : 'text-muted-foreground')}>{detail}</p>
+            {typeof progress === 'number' && (
+              <div className={cn('mt-2 h-1.5 overflow-hidden rounded-full', isDark ? 'bg-white/15' : 'bg-border/70')}>
+                <div
+                  className="h-full rounded-full bg-[#ff5a1f] animate-progress-grow"
+                  style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+                />
+              </div>
+            )}
+          </div>
+        ) : null}
         <p className={cn('mt-auto flex items-center gap-1.5 pt-3 text-[11px] font-semibold', isDark ? 'finexy-sub' : 'text-muted-foreground')}>
           <span className={cn(
             'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-black',
@@ -352,6 +418,7 @@ export default function DashboardPage() {
   // Operational Data States
   const [summary, setSummary] = useState<any>(null);
   const [activeTasks, setActiveTasks] = useState(0);
+  const [taskProgress, setTaskProgress] = useState<{ total: number; completed: number } | null>(null);
   const [totalPaymentReceived, setTotalPaymentReceived] = useState(0);
   const [netCashFlow, setNetCashFlow] = useState(0);
   const [platformWallets, setPlatformWallets] = useState<PlatformWallet[]>([]);
@@ -436,6 +503,12 @@ export default function DashboardPage() {
             setActiveTasks(d.activeTasks);
           } else if (d.taskProgress?.overall) {
             setActiveTasks((d.taskProgress.overall.total || 0) - (d.taskProgress.overall.completed || 0));
+          }
+          if (d.taskProgress?.overall) {
+            setTaskProgress({
+              total: d.taskProgress.overall.total || 0,
+              completed: d.taskProgress.overall.completed || 0,
+            });
           }
         } catch (e) {
           console.error('Error parsing dashboard response:', e);
@@ -524,6 +597,10 @@ export default function DashboardPage() {
   const returnsRtoUnits =
     (reconciliationSummary?.orders.returnOrders || 0) +
     (reconciliationSummary?.orders.rtoOrders || 0);
+  const sparkTail = reconciliationDailyTrends.slice(-7);
+  const settlementSpark = sparkTail.map((d) => d.settlement || 0);
+  const profitSpark = sparkTail.map((d) => d.profit || 0);
+  const returnsSpark = sparkTail.map((d) => (d.returns || 0) + (d.rto || 0));
   const returnsRtoRate = reconciliationSummary?.orders.totalOrders
     ? Math.round(((returnsRtoUnits / reconciliationSummary.orders.totalOrders) * 100 + Number.EPSILON) * 10) / 10
     : 0;
@@ -539,9 +616,6 @@ export default function DashboardPage() {
             <h1 className="font-headline text-3xl font-black leading-none tracking-tight text-foreground md:text-4xl">
               {greeting}, {firstName}
             </h1>
-            <p className="mt-2 text-sm font-medium text-muted-foreground">
-              {format(new Date(), 'EEEE, d MMMM yyyy')} · Stay on top of your store, monitor progress, and track status.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -604,6 +678,9 @@ export default function DashboardPage() {
               variant="orange"
               loading={loading}
               isCurrency
+              spark={settlementSpark}
+              sparkStroke="#ffffff"
+              detail={`Received ${formatINR(totalPaymentReceived)} · all-time`}
               href="/finance?tab=expenses"
             />
           </CardIn>
@@ -616,6 +693,9 @@ export default function DashboardPage() {
               variant="white"
               loading={loading}
               isCurrency
+              spark={profitSpark}
+              sparkStroke="#10b981"
+              detail={`${reconciliationSummary?.orders.totalOrders || 0} orders · Last 7 Days`}
               href="/finance?tab=reconciliation"
             />
           </CardIn>
@@ -628,6 +708,9 @@ export default function DashboardPage() {
               variant="white"
               loading={loading}
               suffix=" units"
+              spark={returnsSpark}
+              sparkStroke="#f43f5e"
+              detail={`Returns ${reconciliationSummary?.orders.returnOrders || 0} · RTO ${reconciliationSummary?.orders.rtoOrders || 0}`}
               href="/finance?tab=reconciliation"
             />
           </CardIn>
@@ -639,6 +722,12 @@ export default function DashboardPage() {
               description="Pending execution"
               variant="black"
               loading={loading}
+              detail={taskProgress && taskProgress.total > 0
+                ? `${taskProgress.completed} of ${taskProgress.total} tasks completed`
+                : 'No tasks yet'}
+              progress={taskProgress && taskProgress.total > 0
+                ? (taskProgress.completed / taskProgress.total) * 100
+                : undefined}
               href="/tasks?status=Pending"
             />
           </CardIn>

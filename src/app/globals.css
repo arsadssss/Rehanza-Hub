@@ -1076,9 +1076,10 @@ button:disabled:is(.bg-primary, .bg-destructive, .bg-\[\#111111\], .bg-\[\#ff5a1
   color: #ffffff !important;
 }
 
-/* Settlement bars are black on the light card; flip to near-white in dark
-   glass so they stay visible there too (dashboard Financial Trends). */
-.dark .finexy-bar-settlement .recharts-bar-rectangle { fill: #f4f4f5; }
+/* Settlement wave is black on the light card; flip to near-white in dark
+   glass so it stays visible there too (dashboard Financial Trends). */
+.dark .finexy-area-settlement .recharts-area-curve { stroke: #f4f4f5; }
+.dark .finexy-area-settlement .recharts-area-area { fill: rgba(244, 244, 245, 0.12); }
 
 /* Dashboard card entrance motion (Finexy reference) */
 @keyframes card-in {

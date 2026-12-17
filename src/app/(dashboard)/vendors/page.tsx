@@ -256,8 +256,7 @@ export default function VendorsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Vendors</h1>
-          <p className="text-sm text-muted-foreground">Vendor balances, purchases, payments and ledgers.</p>
-        </div>
+                  </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => setIsAddVendorOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Vendor</Button>
           <Button variant="outline" onClick={() => setIsAddPurchaseOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Purchase</Button>

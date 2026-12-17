@@ -12,18 +12,31 @@ import { Check, Heart, Pencil, Plus, Trash2, X } from 'lucide-react';
 
 const PLATFORMS: PricingPlatform[] = ['Amazon', 'Flipkart', 'Meesho', 'Myntra'];
 
-// Product card image — public/images/pricing/*.webp (workspace product photos se).
-// Image load fail ho to gradient placeholder dikhega, broken image kabhi nahi.
-const PRODUCT_IMAGE: Record<string, string> = {
-  Makhana: '/images/pricing/makhana.webp',
-  'Water Steel Bottle': '/images/pricing/bottle.webp',
-  'Manual Hand Juicer': '/images/pricing/juicer.webp',
-};
-const PRODUCT_GRADIENT: Record<string, string> = {
-  Makhana: 'from-emerald-700 via-emerald-600 to-amber-500',
-  'Water Steel Bottle': 'from-slate-700 via-slate-500 to-sky-400',
-  'Manual Hand Juicer': 'from-orange-600 via-amber-500 to-lime-500',
-};
+// Product card image — public/images/pricing/*.webp (real product photos, <=600px, <50KB).
+// Keyword mapping on product + variant name, so flavour / new product names still
+// get a real photo. Unknown products fall back to the makhana photo — never a
+// gradient/placeholder.
+function productImage(product: string, variant: string): string {
+  const name = `${product} ${variant}`.toLowerCase();
+  if (/chaat|masala/.test(name)) return '/images/pricing/makhana-chaat-masala.webp';
+  if (/cheese/.test(name)) return '/images/pricing/makhana-cheese.webp';
+  if (/peri/.test(name)) return '/images/pricing/makhana-peri-peri.webp';
+  if (/dry\s*fruit|mix\s*dry/.test(name)) return '/images/pricing/mix-dry-fruits.webp';
+  if (/bottle/.test(name)) return '/images/pricing/bottle.webp';
+  if (/juicer/.test(name)) return '/images/pricing/juicer.webp';
+  return '/images/pricing/makhana.webp'; // makhana / plain / anything else
+}
+const FALLBACK_IMAGE = '/images/pricing/makhana.webp';
+
+// Display-only English for older Hinglish variant/source/note text stored in the DB.
+function en(text: string): string {
+  return text
+    .replace(/Bina Ads/gi, 'Without Ads')
+    .replace(/Nayi listing/gi, 'New listing')
+    .replace(/Formula se:/gi, 'Formula:')
+    .replace(/Bank me aaya/gi, 'Bank Settlement')
+    .replace(/Bank Me Aayega/gi, 'Bank Settlement');
+}
 
 interface Entry {
   id: number;
@@ -85,7 +98,7 @@ export default function PricingSection() {
     try {
       const res = await apiFetch('/api/products/pricing');
       const json = await res.json();
-      if (!res.ok || !json.success) throw new Error(json.message || 'Pricing load nahi hui');
+      if (!res.ok || !json.success) throw new Error(json.message || 'Could not load pricing');
       setEntries(json.entries);
       setLoadError(null);
     } catch (e: any) {
@@ -107,24 +120,24 @@ export default function PricingSection() {
   }, [entries, platform]);
 
   const saveEdit = async (entry: Entry) => {
-    if (!draft.pack.trim()) { toast({ title: 'Pack zaruri hai', variant: 'destructive' }); return; }
+    if (!draft.pack.trim()) { toast({ title: 'Pack is required', variant: 'destructive' }); return; }
     setSaving(true);
     try {
       const res = await apiFetch('/api/products/pricing', {
         method: 'PUT', body: JSON.stringify({ id: entry.id, ...draftBody(draft) }),
       });
       const json = await res.json();
-      if (!res.ok || !json.success) throw new Error(json.message || 'Save nahi hua');
+      if (!res.ok || !json.success) throw new Error(json.message || 'Could not save');
       setEntries((prev) => (prev || []).map((e) => (e.id === entry.id ? json.data : e)));
       setEditingId(null);
-      toast({ title: 'Pricing save ho gayi' });
+      toast({ title: 'Pricing saved' });
     } catch (e: any) {
-      toast({ title: 'Save nahi hua', description: e.message, variant: 'destructive' });
+      toast({ title: 'Could not save', description: e.message, variant: 'destructive' });
     } finally { setSaving(false); }
   };
 
   const addRow = async (product: string, variant: string) => {
-    if (!addDraft.pack.trim()) { toast({ title: 'Pack zaruri hai', variant: 'destructive' }); return; }
+    if (!addDraft.pack.trim()) { toast({ title: 'Pack is required', variant: 'destructive' }); return; }
     setSaving(true);
     try {
       const res = await apiFetch('/api/products/pricing', {
@@ -132,14 +145,14 @@ export default function PricingSection() {
         body: JSON.stringify({ platform, product, variant, ...draftBody(addDraft) }),
       });
       const json = await res.json();
-      if (!res.ok || !json.success) throw new Error(json.message || 'Row add nahi hui');
+      if (!res.ok || !json.success) throw new Error(json.message || 'Could not add pack');
       setEntries((prev) => [...(prev || []), json.data]);
       setPackSel((p) => ({ ...p, [`${product}|${variant}`]: json.data.id }));
       setAddingKey(null);
       setAddDraft(emptyDraft);
-      toast({ title: 'Naya pack add ho gaya' });
+      toast({ title: 'New pack added' });
     } catch (e: any) {
-      toast({ title: 'Row add nahi hui', description: e.message, variant: 'destructive' });
+      toast({ title: 'Could not add pack', description: e.message, variant: 'destructive' });
     } finally { setSaving(false); }
   };
 
@@ -148,25 +161,25 @@ export default function PricingSection() {
     try {
       const res = await apiFetch(`/api/products/pricing?id=${entry.id}`, { method: 'DELETE' });
       const json = await res.json();
-      if (!res.ok || !json.success) throw new Error(json.message || 'Delete nahi hua');
+      if (!res.ok || !json.success) throw new Error(json.message || 'Could not delete');
       setEntries((prev) => (prev || []).filter((e) => e.id !== entry.id));
       setDeleteArmedId(null);
-      toast({ title: 'Pack delete ho gaya' });
+      toast({ title: 'Pack deleted' });
     } catch (e: any) {
-      toast({ title: 'Delete nahi hua', description: e.message, variant: 'destructive' });
+      toast({ title: 'Could not delete', description: e.message, variant: 'destructive' });
     } finally { setSaving(false); }
   };
 
   const draftForm = (d: Draft, set: (d: Draft) => void) => (
     <div className="grid grid-cols-2 gap-2">
       {([
-        ['pack', 'Pack (jaise 250g / Pack of 2)'], ['price', 'Listing Price ₹'],
-        ['mrp', 'MRP ₹'], ['bank', 'Bank Me Aayega ₹'],
+        ['pack', 'Pack (e.g. 250g / Pack of 2)'], ['price', 'Listing Price ₹'],
+        ['mrp', 'MRP ₹'], ['bank', 'Bank Settlement ₹'],
         ['cost', 'Cost ₹'], ['profit', 'Profit / Order ₹'],
         ['margin', 'Margin %'], ['note', 'Note'],
       ] as [keyof Draft, string][]).map(([f, label]) => (
         <label key={f} className={cn('block', (f === 'pack' || f === 'note') && 'col-span-2')}>
-          <span className="mb-1 block text-[11px] font-bold text-muted-foreground">{label}</span>
+          <span className="mb-1 block text-[11px] font-bold text-foreground/70">{label}</span>
           <Input
             type={f === 'pack' || f === 'note' ? 'text' : 'number'}
             inputMode={f === 'pack' || f === 'note' ? undefined : 'decimal'}
@@ -195,28 +208,28 @@ export default function PricingSection() {
             {p}
           </button>
         ))}
-        <span className="ml-auto text-xs font-semibold text-muted-foreground">
+        <span className="ml-auto text-xs font-semibold text-foreground/70">
           Updated {PRICING_UPDATED} · Makhana cost ₹600/kg, margin 10%
         </span>
       </div>
 
       <p className="rounded-2xl bg-[#ff5a1f]/10 px-4 py-3 text-sm font-semibold text-foreground">
-        ✏️ Edit karne ke liye card par pack select karke <b>Edit</b> dabao, badal kar <b>Save</b> karo — turant save ho jayega.
-        Naya pack jodne ke liye <b>+ Pack Add Karo</b> dabao.
+        ✏️ To edit, select a pack on the card and tap <b>Edit</b>, change the values and tap <b>Save</b> — it saves instantly.
+        To add a new pack, tap <b>+ Add Pack</b>.
       </p>
 
       {entries === null && !loadError && (
-        <p className="py-8 text-center text-sm font-semibold text-muted-foreground">Pricing load ho rahi hai…</p>
+        <p className="py-8 text-center text-sm font-semibold text-foreground/70">Loading pricing…</p>
       )}
       {loadError && (
         <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-          Pricing load nahi hui: {loadError}{' '}
-          <button onClick={load} className="font-black underline">Dobara try karo</button>
+          Could not load pricing: {loadError}{' '}
+          <button onClick={load} className="font-black underline">Try again</button>
         </div>
       )}
       {entries !== null && cards.length === 0 && (
-        <p className="py-8 text-center text-sm font-semibold text-muted-foreground">
-          {platform} par abhi koi pricing nahi hai.
+        <p className="py-8 text-center text-sm font-semibold text-foreground/70">
+          No pricing yet for {platform}.
         </p>
       )}
 
@@ -226,8 +239,8 @@ export default function PricingSection() {
           const variant = card.variants.find((v) => v.variant === variantSel[card.product]) || card.variants[0];
           const selKey = `${card.product}|${variant.variant}`;
           const selected = variant.rows.find((r) => r.id === packSel[selKey]) || variant.rows[0];
-          const img = PRODUCT_IMAGE[card.product] || (/makhana|dry fruit/i.test(card.product) ? '/images/pricing/makhana.webp' : /bottle/i.test(card.product) ? '/images/pricing/bottle.webp' : /juicer/i.test(card.product) ? '/images/pricing/juicer.webp' : undefined);
-          const showImg = img && !imgError[card.product];
+          const img = productImage(card.product, variant.variant);
+          const imgSrc = imgError[card.product] ? FALLBACK_IMAGE : img;
           const discount = selected?.mrp && selected?.price && selected.mrp > selected.price
             ? Math.round((1 - selected.price / selected.mrp) * 100) : null;
           const margin = selected?.margin
@@ -238,22 +251,16 @@ export default function PricingSection() {
             <div key={card.product} className="overflow-hidden rounded-[2rem] bg-card shadow-sm ring-1 ring-border/60">
               {/* Upar product image */}
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted/40">
-                {showImg ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={img} alt={card.product}
-                    className="h-full w-full object-cover"
-                    onError={() => setImgError((p) => ({ ...p, [card.product]: true }))}
-                  />
-                ) : (
-                  <div className={cn('flex h-full w-full items-center justify-center bg-gradient-to-br px-6 text-center', PRODUCT_GRADIENT[card.product] || 'from-slate-600 to-slate-400')}>
-                    <span className="text-2xl font-black text-white drop-shadow">{card.product}</span>
-                  </div>
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={imgSrc} alt={card.product}
+                  className="h-full w-full object-cover"
+                  onError={() => { if (!imgError[card.product]) setImgError((p) => ({ ...p, [card.product]: true })); }}
+                />
                 <span className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow">
                   <Heart className="h-4.5 w-4.5 text-[#111111]" />
                 </span>
-                <span className="absolute left-4 top-4 rounded-full bg-[#111111]/85 px-3 py-1 text-[11px] font-bold text-white">
+                <span className="absolute left-4 top-4 rounded-full bg-[#111111] px-3 py-1 text-[11px] font-bold text-white">
                   {platform}
                 </span>
               </div>
@@ -266,7 +273,7 @@ export default function PricingSection() {
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
                       {card.variants.map((v) => (
                         <button
-                          key={v.variant}
+                          key={en(v.variant)}
                           onClick={() => { setVariantSel((p) => ({ ...p, [card.product]: v.variant })); setEditingId(null); setAddingKey(null); }}
                           className={cn(
                             'rounded-full px-3 py-1.5 text-xs font-bold transition-all',
@@ -275,20 +282,20 @@ export default function PricingSection() {
                               : 'bg-muted/60 text-foreground hover:bg-muted'
                           )}
                         >
-                          {v.variant}
+                          {en(v.variant)}
                         </button>
                       ))}
                     </div>
                   ) : (
-                    <span className="mt-2 inline-block rounded-full bg-[#ff5a1f]/10 px-3 py-1 text-xs font-bold text-[#ff5a1f]">
-                      {variant.variant}
+                    <span className="mt-2 inline-block rounded-full bg-[#ff5a1f]/10 px-3 py-1 text-xs font-bold text-[#c2410c]">
+                      {en(variant.variant)}
                     </span>
                   )}
                 </div>
 
                 {/* Pack pills */}
                 <div>
-                  <p className="mb-2 text-xs font-bold text-muted-foreground">Pack Chuno</p>
+                  <p className="mb-2 text-xs font-bold text-foreground/70">Choose Pack</p>
                   <div className="flex flex-wrap gap-2">
                     {variant.rows.map((r) => (
                       <button
@@ -313,7 +320,7 @@ export default function PricingSection() {
                     {draftForm(draft, setDraft)}
                     <div className="flex gap-2">
                       <Button disabled={saving} onClick={() => saveEdit(selected)} className="flex-1 rounded-full bg-[#ff5a1f] font-bold text-white hover:bg-[#ff5a1f]/90">
-                        <Check className="mr-1 h-4 w-4" /> Save Karo
+                        <Check className="mr-1 h-4 w-4" /> Save
                       </Button>
                       <Button variant="outline" disabled={saving} onClick={() => setEditingId(null)} className="rounded-full font-bold">
                         <X className="mr-1 h-4 w-4" /> Cancel
@@ -329,17 +336,17 @@ export default function PricingSection() {
                       </span>
                       {selected.mrp !== null && selected.mrp > (selected.price ?? 0) && (
                         <>
-                          <span className="text-base font-semibold leading-none text-muted-foreground line-through">
+                          <span className="text-base font-semibold leading-none text-foreground/60 line-through">
                             {formatINR(selected.mrp)}
                           </span>
                           {discount !== null && (
-                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-black text-emerald-700">
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-black text-emerald-800">
                               {discount}% OFF
                             </span>
                           )}
                         </>
                       )}
-                      <span className="w-full text-xs font-semibold text-muted-foreground">
+                      <span className="w-full text-xs font-semibold text-foreground/70">
                         Listing Price · {selected.pack}
                       </span>
                     </div>
@@ -347,29 +354,29 @@ export default function PricingSection() {
                     {/* Chhoti details */}
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       {([
-                        ['Bank Me Aayega', selected.bank !== null ? formatINR(selected.bank) : '—'],
+                        ['Bank Settlement', selected.bank !== null ? formatINR(selected.bank) : '—'],
                         ['Profit / Order', selected.profit !== null ? formatINR(selected.profit) : '—'],
                         ['Margin', margin !== null ? `${margin}%` : '—'],
                         ['Cost', selected.cost !== null ? formatINR(selected.cost) : '—'],
                       ] as [string, string][]).map(([label, value]) => (
                         <div key={label} className="rounded-2xl bg-muted/50 px-3.5 py-2.5">
-                          <p className="text-[11px] font-bold text-muted-foreground">{label}</p>
-                          <p className={cn('font-black', label === 'Profit / Order' ? 'text-emerald-600' : 'text-foreground')}>{value}</p>
+                          <p className="text-[11px] font-bold text-foreground/70">{label}</p>
+                          <p className={cn('font-black', label === 'Profit / Order' ? 'text-emerald-700' : 'text-foreground')}>{value}</p>
                         </div>
                       ))}
                     </div>
                     {selected.note && (
-                      <p className="text-xs font-medium text-muted-foreground">{selected.note}</p>
+                      <p className="text-xs font-semibold text-foreground/80">{en(selected.note)}</p>
                     )}
 
                     {/* Edit / Delete */}
                     {deleteArmedId === selected.id ? (
                       <div className="flex gap-2">
                         <Button variant="destructive" disabled={saving} onClick={() => deleteRow(selected)} className="flex-1 rounded-full font-bold">
-                          Pakka Delete Karo?
+                          Delete this pack?
                         </Button>
                         <Button variant="outline" disabled={saving} onClick={() => setDeleteArmedId(null)} className="rounded-full font-bold">
-                          Nahi
+                          No
                         </Button>
                       </div>
                     ) : (
@@ -378,11 +385,11 @@ export default function PricingSection() {
                           onClick={() => { setEditingId(selected.id); setDraft(toDraft(selected)); setAddingKey(null); }}
                           className="flex-1 rounded-full bg-[#111111] py-5 font-bold text-white hover:bg-[#111111]/90"
                         >
-                          <Pencil className="mr-1.5 h-4 w-4" /> Edit Karo
+                          <Pencil className="mr-1.5 h-4 w-4" /> Edit
                         </Button>
                         <Button
                           variant="outline" onClick={() => setDeleteArmedId(selected.id)}
-                          className="rounded-full px-4 text-red-600" aria-label="Pack delete karo"
+                          className="rounded-full px-4 text-red-700" aria-label="Delete pack"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -397,7 +404,7 @@ export default function PricingSection() {
                     {draftForm(addDraft, setAddDraft)}
                     <div className="flex gap-2">
                       <Button disabled={saving} onClick={() => addRow(card.product, variant.variant)} className="flex-1 rounded-full bg-[#111111] font-bold text-white hover:bg-[#111111]/90">
-                        <Check className="mr-1 h-4 w-4" /> Pack Add Karo
+                        <Check className="mr-1 h-4 w-4" /> Add Pack
                       </Button>
                       <Button variant="outline" disabled={saving} onClick={() => { setAddingKey(null); setAddDraft(emptyDraft); }} className="rounded-full font-bold">
                         <X className="mr-1 h-4 w-4" /> Cancel
@@ -410,12 +417,12 @@ export default function PricingSection() {
                     onClick={() => { setAddingKey(selKey); setAddDraft(emptyDraft); setEditingId(null); }}
                     className="w-full rounded-full font-bold"
                   >
-                    <Plus className="mr-1 h-4 w-4" /> Pack Add Karo
+                    <Plus className="mr-1 h-4 w-4" /> Add Pack
                   </Button>
                 )}
 
                 {variant.source && (
-                  <p className="text-[11px] font-medium text-muted-foreground/80">Source: {variant.source}</p>
+                  <p className="text-[11px] font-semibold text-foreground/70">Source: {en(variant.source)}</p>
                 )}
               </div>
             </div>
@@ -423,9 +430,9 @@ export default function PricingSection() {
         })}
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Meesho par shipping panel me alag add hota hai. Myntra delivery charge customer price me alag add karega.
-        Flipkart par Bank Settlement set karna hai, Listing Price panel khud banata hai.
+      <p className="text-xs font-medium text-foreground/80">
+        On Meesho, shipping is added separately in the panel. On Myntra, the delivery charge is added separately to the customer price.
+        On Flipkart, set the Bank Settlement — the panel builds the Listing Price itself.
       </p>
     </div>
   );

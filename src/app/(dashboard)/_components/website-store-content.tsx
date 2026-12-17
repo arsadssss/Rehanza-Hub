@@ -344,12 +344,11 @@ export function WebsiteStoreContent() {
               Live API
             </Badge>
           </div>
-          <p className="text-sm text-muted-foreground mt-1">
-            Live WordPress / WooCommerce data from rehanza.in — read-only.
-            {orders.length > 0 && (
-              <> · Last order: {formatDate(orders.reduce((a, o) => (o.date_created > a ? o.date_created : a), orders[0].date_created))}</>
-            )}
-          </p>
+          {orders.length > 0 && (
+            <p className="text-sm text-muted-foreground mt-1">
+              Last order: {formatDate(orders.reduce((a, o) => (o.date_created > a ? o.date_created : a), orders[0].date_created))}
+            </p>
+          )}
         </div>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={refreshAll} className="text-xs">

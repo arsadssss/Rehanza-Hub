@@ -66,9 +66,6 @@ export function FinanceWorkspace() {
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                   Finance
                 </h1>
-                <p className="text-sm text-muted-foreground">
-                  Payouts, expenses and reconciliation in one place.
-                </p>
               </div>
             </div>
             <TabsList className="flex w-full max-w-full justify-start gap-1 overflow-x-auto h-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-4 sm:max-w-xl sm:overflow-visible">

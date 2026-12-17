@@ -272,9 +272,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     Pending Tasks{pendingTasks ? ` (${pendingTasks.length}${pendingTasks.length === 5 ? '+' : ''})` : ''}
                   </DropdownMenuLabel>
                   {pendingTasks === null ? (
-                    <p className="px-2 py-3 text-xs font-semibold text-muted-foreground">Load ho raha hai…</p>
+                    <p className="px-2 py-3 text-xs font-semibold text-muted-foreground">Loading…</p>
                   ) : pendingTasks.length === 0 ? (
-                    <p className="px-2 py-3 text-xs font-semibold text-muted-foreground">Koi pending task nahi 🎉</p>
+                    <p className="px-2 py-3 text-xs font-semibold text-muted-foreground">No pending tasks 🎉</p>
                   ) : (
                     pendingTasks.map((t) => (
                       <DropdownMenuItem key={t.id} asChild className="rounded-xl">
@@ -291,7 +291,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild className="rounded-xl">
-                    <Link href="/tasks" className="text-sm font-black text-primary">Tasks dekho →</Link>
+                    <Link href="/tasks" className="text-sm font-black text-primary">View tasks →</Link>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

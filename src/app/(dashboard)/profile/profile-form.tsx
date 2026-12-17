@@ -231,7 +231,7 @@ export function ProfileForm({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={photo} alt={name} className="h-full w-full object-cover" />
               ) : loadingProfile ? (
-                <span className="block h-full w-full animate-pulse bg-muted" aria-label="Photo load ho raha hai" />
+                <span className="block h-full w-full animate-pulse bg-muted" aria-label="Photo loading" />
               ) : null}
               {!photo && !loadingProfile ? (
               <AvatarFallback className="bg-primary text-2xl font-bold text-primary-foreground">

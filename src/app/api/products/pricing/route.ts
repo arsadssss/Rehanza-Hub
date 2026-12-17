@@ -34,7 +34,7 @@ export async function GET() {
   } catch (error: any) {
     console.error('API Pricing GET Error:', error);
     return NextResponse.json(
-      { success: false, message: error.message || 'Pricing load nahi hui' },
+      { success: false, message: error.message || 'Could not load pricing' },
       { status: 500 },
     );
   }
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, data: entry }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, message: error.message || 'Row add nahi hui' },
+      { success: false, message: error.message || 'Could not add row' },
       { status: 400 },
     );
   }
@@ -61,13 +61,13 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ success: false, message: 'Row id zaruri hai' }, { status: 400 });
+      return NextResponse.json({ success: false, message: 'Row id is required' }, { status: 400 });
     }
     const entry = await updatePricingEntry(Number(body.id), body);
     return NextResponse.json({ success: true, data: entry });
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, message: error.message || 'Row update nahi hui' },
+      { success: false, message: error.message || 'Could not update row' },
       { status: 400 },
     );
   }
@@ -79,13 +79,13 @@ export async function DELETE(request: NextRequest) {
   try {
     const id = new URL(request.url).searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ success: false, message: 'Row id zaruri hai' }, { status: 400 });
+      return NextResponse.json({ success: false, message: 'Row id is required' }, { status: 400 });
     }
     await deletePricingEntry(Number(id));
     return NextResponse.json({ success: true });
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, message: error.message || 'Row delete nahi hui' },
+      { success: false, message: error.message || 'Could not delete row' },
       { status: 400 },
     );
   }

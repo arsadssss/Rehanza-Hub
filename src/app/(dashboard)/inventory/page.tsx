@@ -332,8 +332,7 @@ export default function InventoryPage() {
               {activeAccountName}
             </Badge>
           </div>
-          <p className="text-sm text-muted-foreground mt-1">Stock levels, reserved units and inventory value by SKU.</p>
-        </div>
+                  </div>
 
         <div className="flex flex-wrap items-center gap-3">
           {/* Main Tabs Switcher */}

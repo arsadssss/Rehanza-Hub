@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     const errors: string[] = [];
     for (const e of entries) {
       const acc = resolve(e.accountKey);
-      if (!acc) { errors.push(`account nahi mila: ${e.accountKey}`); continue; }
+      if (!acc) { errors.push(`Account not found: ${e.accountKey}`); continue; }
       const dup = await sql`
         SELECT id FROM platform_payouts
         WHERE account_id = ${acc.id} AND platform = ${e.platform}

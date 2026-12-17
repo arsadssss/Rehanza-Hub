@@ -35,8 +35,7 @@ export default function LoginPage() {
             <span className="h-3 w-3 rounded-full bg-primary" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Login</h1>
-          <p className="text-sm text-muted-foreground">Sign in to your Rehanza Hub account.</p>
-        </div>
+                  </div>
 
         <input
           type="email"

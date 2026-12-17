@@ -32,12 +32,12 @@ export const PRICING: Record<PricingPlatform, PricingGroup[]> = {
     {
       product: 'Makhana', variant: 'Ads + Promo (5%)', source: 'Makhana chat, 17 Dec 2026',
       rows: [
-        mk('150g', 150, 249, 165, 15, 'Nayi listing +₹4 price'),
-        mk('200g', 200, 284, 199, 19, 'Nayi listing +₹4 price'),
-        mk('250g', 250, 318, 231, 21, 'Nayi listing +₹4 price'),
-        mk('300g', 300, 379, 264, 24, 'Nayi listing +₹4 price'),
-        mk('400g', 400, 449, 331, 31, 'Nayi listing +₹4 price'),
-        mk('500g', 500, 574, 396, 36, 'Nayi listing +₹4 price'),
+        mk('150g', 150, 249, 165, 15, 'New listing +₹4 price'),
+        mk('200g', 200, 284, 199, 19, 'New listing +₹4 price'),
+        mk('250g', 250, 318, 231, 21, 'New listing +₹4 price'),
+        mk('300g', 300, 379, 264, 24, 'New listing +₹4 price'),
+        mk('400g', 400, 449, 331, 31, 'New listing +₹4 price'),
+        mk('500g', 500, 574, 396, 36, 'New listing +₹4 price'),
       ],
     },
     {
@@ -83,7 +83,7 @@ export const PRICING: Record<PricingPlatform, PricingGroup[]> = {
       ],
     },
     {
-      product: 'Water Steel Bottle', variant: 'Formula (15% margin)', source: 'Formula se: (cost+₹60)×1.15÷0.994+logistics',
+      product: 'Water Steel Bottle', variant: 'Formula (15% margin)', source: 'Formula: (cost+₹60)×1.15÷0.994+logistics',
       rows: [1, 2, 3, 4, 5, 6].map((n) => {
         const cost = 115 * n, total = cost + 60, target = total * 1.15;
         const seller = target / 0.994, logistics = n === 1 ? 66 : 83;
@@ -91,7 +91,7 @@ export const PRICING: Record<PricingPlatform, PricingGroup[]> = {
       }),
     },
     {
-      product: 'Manual Hand Juicer', variant: 'Formula (15% margin)', source: 'Formula se: (cost+₹60)×1.15÷0.994+logistics',
+      product: 'Manual Hand Juicer', variant: 'Formula (15% margin)', source: 'Formula: (cost+₹60)×1.15÷0.994+logistics',
       rows: [1, 2, 3].map((n) => {
         const cost = 170 * n, total = cost + 60, target = total * 1.15;
         const seller = target / 0.994, logistics = n === 1 ? 66 : 83;
@@ -146,7 +146,7 @@ export const PRICING: Record<PricingPlatform, PricingGroup[]> = {
       rows: [
         { pack: 'Pack of 1', cost: 115, price: 346, bank: null, profit: null, note: 'Updated price live' },
         { pack: 'Pack of 2', cost: 230, price: 537, bank: null, profit: null, note: 'Updated price' },
-        { pack: 'Pack of 3', cost: 345, price: 738, bank: 494, profit: null, note: 'Nayi listing 49051286, target price' },
+        { pack: 'Pack of 3', cost: 345, price: 738, bank: 494, profit: null, note: 'New listing 49051286, target price' },
         { pack: 'Pack of 5', cost: 575, price: 1185, bank: null, profit: null, note: 'Target price' },
         { pack: 'Pack of 6', cost: 690, price: 1355, bank: null, profit: null, note: 'Target price' },
       ],

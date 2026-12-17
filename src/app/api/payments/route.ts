@@ -132,7 +132,7 @@ export async function POST(request: Request) {
         AND payout_date = ${payout_date} AND amount = ${amount} AND is_deleted = false
       LIMIT 1`;
     if (dup.length) {
-      return NextResponse.json({ success: false, duplicate: true, message: "Ye payment pehle se add hai (duplicate)" }, { status: 409 });
+      return NextResponse.json({ success: false, duplicate: true, message: "This payment is already added (duplicate)" }, { status: 409 });
     }
 
     const result = await sql`

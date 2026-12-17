@@ -188,8 +188,7 @@ export default function AnalyticsReportsPage() {
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Reports</h1>
-          <p className="text-sm text-muted-foreground">Business intelligence, cost waterfall and settlement performance.</p>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
           {activeAccountId && (
             <Badge
               variant="outline"

@@ -221,8 +221,7 @@ export function WholesalePricingClient() {
     <div className="space-y-6 p-4 sm:p-6">
       <div className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Wholesale Pricing</h1>
-        <p className="text-sm text-muted-foreground">Bulk quantity price tiers for wholesale orders.</p>
-      </div>
+              </div>
 
       <div className="flex flex-col gap-6">
         {/* Add New Tier Form Section */}
