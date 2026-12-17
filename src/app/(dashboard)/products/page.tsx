@@ -140,9 +140,6 @@ export default function ProductsPage() {
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Listing | null>(null);
-  const [purgeOpen, setPurgeOpen] = useState(false);
-  const [purgeCounts, setPurgeCounts] = useState<any>(null);
-  const [purging, setPurging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -278,34 +275,7 @@ export default function ProductsPage() {
     }
   };
 
-  const openPurge = async () => {
-    setPurgeCounts(null);
-    setPurgeOpen(true);
-    try {
-      const res = await apiFetch('/api/products/listings/purge');
-      const json = await res.json();
-      if (json.success) setPurgeCounts(json.counts);
-    } catch { /* counts stay null, dialog shows loading */ }
-  };
 
-  const runPurge = async () => {
-    setPurging(true);
-    try {
-      const res = await apiFetch('/api/products/listings/purge', {
-        method: 'POST',
-        body: JSON.stringify({ confirm: 'DELETE_OLD_PRODUCTS', includeMainProducts: true }),
-      });
-      const json = await res.json();
-      if (!json.success) throw new Error(json.message || 'Purge failed');
-      toast({ title: `Purane products delete: ${json.deletedOldSkus} SKUs` });
-      setPurgeOpen(false);
-      load();
-    } catch (e: any) {
-      toast({ title: 'Delete nahi hua', description: e.message, variant: 'destructive' });
-    } finally {
-      setPurging(false);
-    }
-  };
 
   const field = (label: string, node: React.ReactNode) => (
     <label className="block space-y-1">
@@ -333,9 +303,6 @@ export default function ProductsPage() {
             className="hidden"
             onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])}
           />
-          <Button variant="outline" className="rounded-full" onClick={openPurge}>
-            <Trash2 className="mr-2 h-4 w-4" /> Purane Delete
-          </Button>
           <Button
             variant="outline"
             className="rounded-full"
@@ -593,41 +560,7 @@ export default function ProductsPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={purgeOpen} onOpenChange={setPurgeOpen}>
-        <AlertDialogContent className="rounded-3xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Purane sare products delete karein?</AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-1 text-sm">
-                {purgeCounts ? (
-                  <>
-                    <p>Purane SKUs delete honge: <b>{purgeCounts.oldSkus}</b></p>
-                    <p>Main products (purani grouping) delete honge: <b>{purgeCounts.mainProducts}</b></p>
-                    <p>Nayi listings (Bottles/Juicers/Makhana) safe rahengi: <b>{purgeCounts.newListings}</b></p>
-                    <p className="text-neutral-500">
-                      Legacy pricing table ({purgeCounts.allProducts} rows) inventory ke liye
-                      chhua nahi jayega.
-                    </p>
-                  </>
-                ) : (
-                  <p>Count load ho raha hai…</p>
-                )}
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="rounded-full bg-red-600 text-white"
-              disabled={!purgeCounts || purging}
-              onClick={(e) => { e.preventDefault(); runPurge(); }}
-            >
-              {purging && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Haan, purane delete karo
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      
     </div>
   );
 }

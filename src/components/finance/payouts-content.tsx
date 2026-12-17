@@ -132,22 +132,6 @@ const SHOP_DEFS = [
   },
 ];
 
-const DECEMBER_RESET_ENTRIES = [
-  { accountKey: 'lifestyle', platform: 'Flipkart', amount: 1590.34, date: '2026-12-02', reference: 'Flipkart2 settled' },
-  { accountKey: 'lifestyle', platform: 'Flipkart', amount: 615, date: '2026-12-08', reference: 'Flipkart2 prepaid settled' },
-  { accountKey: 'lifestyle', platform: 'Flipkart', amount: 871.29, date: '2026-12-09', reference: 'Flipkart2 settled' },
-  { accountKey: 'lifestyle', platform: 'Flipkart', amount: 287.44, date: '2026-12-11', reference: 'Flipkart2 settled' },
-  { accountKey: 'lifestyle', platform: 'Flipkart', amount: 1014.64, date: '2026-12-14', reference: 'Flipkart2 settled' },
-  { accountKey: 'lifestyle', platform: 'Meesho', amount: 14.22, date: '2026-12-07', reference: 'Meesho settled' },
-  { accountKey: 'lifestyle', platform: 'Meesho', amount: 344.47, date: '2026-12-08', reference: 'Meesho settled' },
-  { accountKey: 'lifestyle', platform: 'Meesho', amount: 334.70, date: '2026-12-10', reference: 'Meesho settled' },
-  { accountKey: 'lifestyle', platform: 'Meesho', amount: 172.95, date: '2026-12-11', reference: 'Meesho settled' },
-  { accountKey: 'lifestyle', platform: 'Meesho', amount: 352.07, date: '2026-12-16', reference: 'Meesho settled' },
-  { accountKey: 'shop', platform: 'Flipkart', amount: 3393.81, date: '2026-12-04', reference: 'Flipkart1 settled' },
-  { accountKey: 'shop', platform: 'Flipkart', amount: 666.35, date: '2026-12-04', reference: 'Flipkart1 settled' },
-  { accountKey: 'shop', platform: 'Flipkart', amount: 368.54, date: '2026-12-07', reference: 'Flipkart1 settled' },
-];
-
 type PlatformTotal = { platform: string; total: number; count: number };
 
 type ShopWallet = {
@@ -174,7 +158,6 @@ export function PayoutsContent() {
   const [loading, setLoading] = useState(true);
 
   const [isAddPayoutOpen, setIsAddPayoutOpen] = useState(false);
-  const [resetArmed, setResetArmed] = useState(false);
   const [payoutToEdit, setPayoutToEdit] = useState<any>(null);
   const [itemToDelete, setItemToDelete] = useState<{ id: string; description: string } | null>(null);
 
@@ -613,19 +596,6 @@ export function PayoutsContent() {
             )}
           </div>
           <div className="flex flex-col sm:flex-row gap-2 shrink-0">
-            <Button variant={resetArmed ? 'destructive' : 'outline'} className="w-full sm:w-auto" onClick={async () => {
-              if (!resetArmed) { setResetArmed(true); toast({ title: 'Confirm karo', description: 'Purane payouts delete + December settled add. Pakka ho to button dobara dabao.' }); return; }
-              setResetArmed(false);
-              try {
-                const res = await fetch('/api/payments/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: 'DELETE_OLD_PAYOUTS', entries: DECEMBER_RESET_ENTRIES }) });
-                const data = await res.json();
-                if (!res.ok || !data.success) throw new Error(data.error || data.message || 'Reset failed');
-                toast({ title: 'Payouts reset ho gaya', description: `${data.deleted} purane delete, ${data.added} December wale add, ${data.skippedDuplicate} duplicate skip` });
-                window.location.reload();
-              } catch (e: any) {
-                toast({ title: 'Reset nahi hua', description: e.message, variant: 'destructive' });
-              }
-            }}>{resetArmed ? 'Pakka? December Reset' : 'December Reset'}</Button>
             <Button className="w-full sm:w-auto" onClick={() => setIsAddPayoutOpen(true)}><PlusCircle className="mr-2 h-4 w-4" /> Add Payout</Button>
           </div>
         </CardHeader>
