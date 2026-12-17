@@ -226,7 +226,7 @@ export default function PricingSection() {
           const variant = card.variants.find((v) => v.variant === variantSel[card.product]) || card.variants[0];
           const selKey = `${card.product}|${variant.variant}`;
           const selected = variant.rows.find((r) => r.id === packSel[selKey]) || variant.rows[0];
-          const img = PRODUCT_IMAGE[card.product];
+          const img = PRODUCT_IMAGE[card.product] || (/makhana|dry fruit/i.test(card.product) ? '/images/pricing/makhana.webp' : /bottle/i.test(card.product) ? '/images/pricing/bottle.webp' : /juicer/i.test(card.product) ? '/images/pricing/juicer.webp' : undefined);
           const showImg = img && !imgError[card.product];
           const discount = selected?.mrp && selected?.price && selected.mrp > selected.price
             ? Math.round((1 - selected.price / selected.mrp) * 100) : null;
