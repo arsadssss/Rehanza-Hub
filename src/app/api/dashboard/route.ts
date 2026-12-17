@@ -7,6 +7,9 @@ export const revalidate = 0;
 export async function GET(request: Request) {
   try {
     const accountId = request.headers.get("x-account-id");
+    // "all" = dono account combined (dashboard header switcher hatne ke baad,
+    // Sir 17 Dec 2026). Account-wise callers pehle jaise hi chalte hain.
+    const allAccounts = accountId === "all";
     // Optional range (additive): fromDate/toDate YYYY-MM-DD scope the
     // payment/expense totals (dashboard home shows Last 7 Days).
     const { searchParams } = new URL(request.url);
@@ -20,7 +23,9 @@ export async function GET(request: Request) {
     }
 
     // Resolve account name to accurately segment task group workflows (e.g. 'Rehanza' vs 'Cosmetics')
-    const accountRow = await sql`SELECT name FROM accounts WHERE id = ${accountId} LIMIT 1;`.catch(() => []);
+    const accountRow = allAccounts
+      ? []
+      : await sql`SELECT name FROM accounts WHERE id = ${accountId} LIMIT 1;`.catch(() => []);
     const accountName = accountRow[0]?.name || 'Rehanza';
 
     // Parallel execution of all required dashboard datasets
@@ -42,7 +47,7 @@ export async function GET(request: Request) {
           COALESCE(SUM(quantity), 0)::int as total_units,
           COALESCE(SUM(total_amount), 0)::numeric as gross_revenue
         FROM orders 
-        WHERE account_id = ${accountId} AND is_deleted = false
+        WHERE (${allAccounts}::boolean OR account_id::text = ${accountId}) AND is_deleted = false
       `,
       // Total Return Units and Total Return Loss
       sql`
@@ -50,7 +55,7 @@ export async function GET(request: Request) {
           COALESCE(SUM(quantity), 0)::int as return_units,
           COALESCE(SUM(total_loss), 0)::numeric as return_loss
         FROM returns 
-        WHERE account_id = ${accountId} AND is_deleted = false
+        WHERE (${allAccounts}::boolean OR account_id::text = ${accountId}) AND is_deleted = false
       `,
       // Total Cost of Goods Sold (for Net Profit)
       sql`
@@ -58,7 +63,7 @@ export async function GET(request: Request) {
         FROM orders o
         JOIN product_variants pv ON o.variant_id = pv.id
         JOIN allproducts p ON pv.product_id = p.id
-        WHERE o.account_id = ${accountId} AND o.is_deleted = false
+        WHERE (${allAccounts}::boolean OR o.account_id::text = ${accountId}) AND o.is_deleted = false
       `,
       // Top Selling Products - Top 7
       sql`
@@ -70,7 +75,7 @@ export async function GET(request: Request) {
         FROM orders o
         JOIN product_variants pv ON o.variant_id = pv.id
         JOIN allproducts p ON pv.product_id = p.id
-        WHERE o.account_id = ${accountId} AND o.is_deleted = false
+        WHERE (${allAccounts}::boolean OR o.account_id::text = ${accountId}) AND o.is_deleted = false
         GROUP BY p.product_name, pv.variant_sku
         ORDER BY total_units_sold DESC
         LIMIT 7
@@ -79,15 +84,28 @@ export async function GET(request: Request) {
       sql`
         SELECT COALESCE(SUM(amount), 0)::numeric as total
         FROM platform_payouts
-        WHERE account_id = ${accountId} AND is_deleted = false
+        WHERE (${allAccounts}::boolean OR account_id::text = ${accountId}) AND is_deleted = false
           AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
           AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
       `,
       // Total Inventory Value using authoritative Inventory dataset (identical to Inventory page)
-      getInventoryDataset(accountId).catch((err) => {
-        console.error("Dashboard inventory dataset error:", err);
-        return { summary: { totalInventoryValue: 0 } } as any;
-      }),
+      (async () => {
+        try {
+          if (!allAccounts) return await getInventoryDataset(accountId as string);
+          const accs = await sql`SELECT id FROM accounts`.catch(() => []);
+          const sets = await Promise.all(
+            accs.map((a: any) => getInventoryDataset(String(a.id)).catch(() => null))
+          );
+          const totalInventoryValue = sets.reduce(
+            (sum: number, d: any) => sum + Number(d?.summary?.totalInventoryValue || 0),
+            0
+          );
+          return { summary: { totalInventoryValue } } as any;
+        } catch (err) {
+          console.error("Dashboard inventory dataset error:", err);
+          return { summary: { totalInventoryValue: 0 } } as any;
+        }
+      })(),
       // Active Task progress counts matching the current account workflow
       sql`
         SELECT status, task_group
@@ -139,6 +157,7 @@ export async function GET(request: Request) {
 
     // Task progress calculation reflecting actual active tasks
     const currentTasks = (taskProgressRes || []).filter((t: any) =>
+      allAccounts ||
       !t.task_group ||
       t.task_group.toLowerCase() === accountName.toLowerCase() ||
       (accountName.toLowerCase() === 'rehanza' && t.task_group.toLowerCase() === 'fashion') ||

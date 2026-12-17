@@ -2,20 +2,33 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Settings, Sparkles } from 'lucide-react';
-import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+import { Search, Settings } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
 import { isNavItemActive } from './nav-active';
-import { useAiChat } from '@/components/ai/ai-chat-context';
 import { cn } from '@/lib/utils';
 
+/**
+ * Mobile header: logo + search form pill + settings.
+ * Account switcher / Copilot / sync yahan bhi nahi hain (Sir, 17 Dec 2026) —
+ * dashboard dono account combined dikhata hai, Copilot AI ASSIST se khulta hai.
+ */
 export function MobileHeader() {
-  const { isOpen, toggleChat } = useAiChat();
   const pathname = usePathname();
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState('');
   const isSettingsActive = isNavItemActive('/settings', pathname);
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    router.push(`/website?search=${encodeURIComponent(q)}`);
+  };
+
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-border bg-card/95 px-4 backdrop-blur-xl md:hidden">
-      <Link href="/dashboard" className="flex items-center gap-2.5">
+    <header className="sticky top-0 z-40 flex h-16 items-center gap-2.5 border-b border-border bg-card/95 px-4 backdrop-blur-xl md:hidden">
+      <Link href="/dashboard" className="flex shrink-0 items-center gap-2" aria-label="Rehanza Hub">
         <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary/10">
           <Image
             src="/images/favicon.png"
@@ -25,42 +38,42 @@ export function MobileHeader() {
             className="h-full w-full object-contain p-1"
           />
         </span>
-        <span className="font-headline text-lg font-black tracking-tight text-foreground">
-          Rehanza
-        </span>
         <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" title="Live Sync: Online" />
       </Link>
 
-      <div className="flex items-center gap-2">
+      {/* Search form — reference pill, right me search icon */}
+      <form onSubmit={handleSearchSubmit} className="relative min-w-0 flex-1" role="search">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search orders..."
+          aria-label="Search orders"
+          className="h-10 w-full rounded-full border-2 border-foreground/80 bg-card pl-4 pr-11 text-sm font-medium text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
+        />
         <button
-          type="button"
-          onClick={toggleChat}
-          aria-label="Toggle Rehanza AI Business Copilot"
-          aria-expanded={isOpen}
-          className={cn(
-            'flex h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-black uppercase tracking-wider transition-all active:scale-95',
-            isOpen
-              ? 'bg-primary text-primary-foreground shadow-[0_8px_20px_rgba(255,90,31,0.35)]'
-              : 'bg-primary/10 text-primary'
-          )}
+          type="submit"
+          title="Search"
+          aria-label="Search"
+          className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted"
         >
-          <Sparkles className="h-3.5 w-3.5" />
-          <span className="font-headline font-extrabold tracking-tight">AI</span>
+          <Search className="h-[18px] w-[18px]" />
         </button>
-        <Link
-          href="/settings"
-          aria-label="Settings"
-          aria-current={isSettingsActive ? 'page' : undefined}
-          className={cn(
-            'flex h-9 w-9 items-center justify-center rounded-full transition-colors',
-            isSettingsActive
-              ? 'bg-foreground text-background shadow-sm'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-          )}
-        >
-          <Settings className="h-[18px] w-[18px]" />
-        </Link>
-      </div>
+      </form>
+
+      <Link
+        href="/settings"
+        aria-label="Settings"
+        aria-current={isSettingsActive ? 'page' : undefined}
+        className={cn(
+          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors',
+          isSettingsActive
+            ? 'bg-foreground text-background shadow-sm'
+            : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+        )}
+      >
+        <Settings className="h-[18px] w-[18px]" />
+      </Link>
     </header>
   );
 }

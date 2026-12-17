@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,7 +8,6 @@ import { formatINRWithDecimals, formatINR } from '@/lib/format';
 import {
   ComposedChart,
   Bar,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -35,6 +34,14 @@ const SERIES = [
 
 type SeriesKey = (typeof SERIES)[number]['key'];
 
+const RANGES = [
+  { key: '24h', label: '24H', days: 1 },
+  { key: '7d', label: '7D', days: 7 },
+  { key: '30d', label: '30D', days: 30 },
+  { key: 'all', label: 'All Time', days: 0 },
+] as const;
+type RangeKey = (typeof RANGES)[number]['key'];
+
 /**
  * Reference "Total Income" chart card: title + subtitle, legend dots,
  * orange/black grouped bars growing on render, profit line.
@@ -50,6 +57,29 @@ export function DailyFinancialTrends({
   periodLabel,
 }: DailyFinancialTrendsProps) {
   const [activeSeries, setActiveSeries] = useState<SeriesKey>('all');
+  const [activeRange, setActiveRange] = useState<RangeKey>('30d');
+
+  // Range filter: latest available data date se peeche (data daily hai,
+  // reconciliation import par based — aaj ka data na ho to latest din hi
+  // 24H hai, label me exact dates dikhti hain, jhootha data nahi).
+  const { filtered, rangeLabel } = useMemo(() => {
+    const sorted = [...dailyTrends].sort((a, b) => a.date.localeCompare(b.date));
+    const active = sorted.filter((d) => (d.revenue || 0) !== 0 || (d.settlement || 0) !== 0 || (d.profit || 0) !== 0);
+    if (active.length === 0) return { filtered: [] as DailyTrendMetric[], rangeLabel: 'No data' };
+    const latest = new Date(active[active.length - 1].date + 'T00:00:00');
+    const days = RANGES.find((r) => r.key === activeRange)?.days ?? 0;
+    let rows = active;
+    if (days > 0) {
+      const from = new Date(latest);
+      from.setDate(latest.getDate() - (days - 1));
+      rows = active.filter((d) => new Date(d.date + 'T00:00:00') >= from);
+    }
+    const fmtD = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const label = rows.length === 1
+      ? fmtD(rows[0].date)
+      : `${fmtD(rows[0].date)} – ${fmtD(rows[rows.length - 1].date)}`;
+    return { filtered: rows, rangeLabel: label };
+  }, [dailyTrends, activeRange]);
 
   if (loading) {
     return (
@@ -65,7 +95,7 @@ export function DailyFinancialTrends({
     );
   }
 
-  const chartData = dailyTrends.map((d) => ({
+  const chartData = filtered.map((d) => ({
     ...d,
     formattedDate: new Date(d.date).toLocaleDateString('en-US', {
       day: 'numeric',
@@ -73,9 +103,9 @@ export function DailyFinancialTrends({
     }),
   }));
 
-  const totalRevenue = dailyTrends.reduce((sum, d) => sum + d.revenue, 0);
-  const totalSettlement = dailyTrends.reduce((sum, d) => sum + d.settlement, 0);
-  const totalProfit = dailyTrends.reduce((sum, d) => sum + d.profit, 0);
+  const totalRevenue = filtered.reduce((sum, d) => sum + d.revenue, 0);
+  const totalSettlement = filtered.reduce((sum, d) => sum + d.settlement, 0);
+  const totalProfit = filtered.reduce((sum, d) => sum + d.profit, 0);
 
   const showRevenue = activeSeries === 'all' || activeSeries === 'revenue';
   const showSettlement = activeSeries === 'all' || activeSeries === 'settlement';
@@ -91,7 +121,7 @@ export function DailyFinancialTrends({
               Financial Trends
             </h3>
             <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-              View your income in a certain period of time
+              {periodLabel} · {rangeLabel}
             </p>
           </div>
           <Link
@@ -139,11 +169,30 @@ export function DailyFinancialTrends({
               {s.label}
             </button>
           ))}
-          <span className="ml-auto shrink-0 whitespace-nowrap pl-2 text-[11px] font-semibold text-muted-foreground">{periodLabel}</span>
+        </div>
+        <div className="mt-1.5 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {RANGES.map((r) => (
+            <button
+              key={r.key}
+              onClick={() => setActiveRange(r.key)}
+              className={cn(
+                'inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-black transition-all',
+                activeRange === r.key
+                  ? 'bg-[#111111] text-white'
+                  : 'bg-muted/60 text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {r.label}
+            </button>
+          ))}
         </div>
 
-        {/* Chart — orange/black grouped bars, animated grow on render */}
-        <div className="mt-4 min-h-[240px] w-full flex-1">
+        {/* Chart — orange/black grouped bars, animated grow on render.
+            Mobile par explicit height zaruri hai: parent ki height sirf
+            min-height/flex se banti thi, ResponsiveContainer height="100%"
+            indefinite parent par 0 ho jata tha — graph gayab. Desktop par
+            grid row stretch se definite height milti hai, wahan flex-1. */}
+        <div className="mt-4 h-[260px] w-full shrink-0 md:h-auto md:min-h-[240px] md:flex-1">
           {chartData.length === 0 ? (
             <div className="flex h-full w-full flex-col items-center justify-center text-center text-xs text-muted-foreground">
               <p className="font-bold">No reconciliation daily activity found for {periodLabel}.</p>
@@ -240,15 +289,15 @@ export function DailyFinancialTrends({
                   />
                 )}
                 {showProfit && (
-                  <Line
-                    type="monotone"
+                  <Bar
                     dataKey="profit"
                     name="profit"
-                    stroke="#10b981"
-                    strokeWidth={2.5}
-                    dot={false}
+                    fill="#10b981"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={22}
+                    minPointSize={(value) => (value ? 4 : 0)}
                     isAnimationActive
-                    animationDuration={1200}
+                    animationDuration={1100}
                     animationEasing="ease-out"
                   />
                 )}

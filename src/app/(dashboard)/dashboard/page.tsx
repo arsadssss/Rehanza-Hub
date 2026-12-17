@@ -20,10 +20,8 @@ import {
   ArrowUpRight,
   ArrowRightLeft,
   ReceiptText,
-  ChevronDown,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/apiFetch';
-import { resolveActiveAccount, getStoredAccountId, ACTIVE_ACCOUNT_CHANGED_EVENT, ACTIVE_ACCOUNT_NAME_STORAGE_KEY } from '@/lib/account';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -107,18 +105,80 @@ interface PlatformWallet {
   count: number;
 }
 
-const PLATFORM_ORDER = ['Amazon', 'Flipkart', 'Meesho', 'Myntra', 'Website'];
+const PLATFORM_ORDER = ['Amazon', 'Flipkart', 'Meesho', 'Myntra'];
+const PLATFORM_LOGO: Record<string, string> = {
+  Amazon: '/images/platforms/amazon.svg',
+  Flipkart: '/images/platforms/flipkart.svg',
+  Meesho: '/images/platforms/meesho.svg',
+  Myntra: '/images/platforms/myntra.svg',
+};
+
+
+/** Dono account ke reconciliation summary ko jodo (numeric fields sum,
+ *  rate/average fields dobara hisab). Dashboard combined dikhata hai. */
+function mergeFinancialSummaries(list: any[]): any {
+  const valid = list.filter(Boolean);
+  if (valid.length === 0) return null;
+  if (valid.length === 1) return valid[0];
+  const sumDeep = (a: any, b: any): any => {
+    if (typeof a === 'number' && typeof b === 'number') return a + b;
+    if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a)) {
+      const out: any = { ...a };
+      for (const k of Object.keys(b)) out[k] = k in out ? sumDeep(out[k], b[k]) : b[k];
+      return out;
+    }
+    return a ?? b;
+  };
+  const merged = valid.reduce((acc, cur) => sumDeep(acc, cur));
+  // Rate/average fields sum nahi hote — counts se dobara hisab
+  const o = merged.orders;
+  if (o && o.totalOrders > 0) {
+    const rate = (n: number) => Math.round((n / o.totalOrders) * 1000) / 10;
+    o.deliveredRate = rate(o.deliveredOrders || 0);
+    o.shippedRate = rate(o.shippedOrders || 0);
+    o.exchangeRate = rate(o.exchangeOrders || 0);
+    o.returnRate = rate(o.returnOrders || 0);
+    o.rtoRate = rate(o.rtoOrders || 0);
+    o.cancelRate = rate(o.cancelOrders || 0);
+  }
+  if (typeof merged.averageOrderValue === 'number') {
+    merged.averageOrderValue =
+      o && o.totalOrders > 0 ? merged.totalSalesInvoice / o.totalOrders : 0;
+  }
+  if (typeof merged.gstRate === 'number') merged.gstRate = valid[0].gstRate;
+  return merged;
+}
+
+/** Dono account ke daily trends date-wise jodo. */
+function mergeDailyTrends(lists: any[][]): DailyTrendMetric[] {
+  const byDate = new Map<string, any>();
+  for (const list of lists) {
+    for (const d of list || []) {
+      const cur = byDate.get(d.date) || {
+        date: d.date, orders: 0, revenue: 0, settlement: 0,
+        profit: 0, returns: 0, rto: 0, delivered: 0,
+      };
+      cur.orders += d.orders || 0;
+      cur.revenue += d.revenue || 0;
+      cur.settlement += d.settlement || 0;
+      cur.profit += d.profit || 0;
+      cur.returns += d.returns || 0;
+      cur.rto += d.rto || 0;
+      cur.delivered += d.delivered || 0;
+      byDate.set(d.date, cur);
+    }
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
 
 /** Left big balance card (reference Total Balance + Wallets row). */
 const BalanceCard = ({
   value,
   loading,
-  accountName,
   wallets,
 }: {
   value: number;
   loading: boolean;
-  accountName: string;
   wallets: PlatformWallet[];
 }) => {
   const cells = PLATFORM_ORDER.map((name) => {
@@ -131,13 +191,6 @@ const BalanceCard = ({
       <CardContent className="flex h-full flex-col p-6">
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm font-semibold text-muted-foreground">Total Payout Received (Shop + Lifestyle)</p>
-          <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 text-[11px] font-bold text-foreground">
-            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-black text-white">
-              {accountName.charAt(0).toUpperCase()}
-            </span>
-            <span className="max-w-[110px] truncate">{accountName}</span>
-            <ChevronDown className="h-3 w-3 text-muted-foreground" />
-          </span>
         </div>
 
         {loading ? (
@@ -179,23 +232,24 @@ const BalanceCard = ({
             <p className="text-xs font-bold text-muted-foreground">
               Platform Wallets · Available Balance (All Time) <span className="font-medium">| {cells.filter((c) => c.active).length} active</span>
             </p>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
               {cells.map((cell) => (
                 <Link
                   key={cell.name}
                   href="/finance?tab=payouts"
-                  className="group rounded-2xl bg-muted/40 px-2.5 py-3 transition-all hover:-translate-y-0.5 hover:bg-primary/5"
+                  className="group rounded-2xl bg-muted/40 px-3.5 py-3.5 transition-all hover:-translate-y-0.5 hover:bg-primary/5"
                 >
-                  <span className="flex items-center gap-1.5">
-                    <span className={cn(
-                      'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-white',
-                      cell.active ? 'bg-primary' : 'bg-zinc-300'
-                    )}>
-                      {cell.name.charAt(0)}
-                    </span>
-                    <span className="truncate text-[11px] font-bold text-foreground">{cell.name}</span>
+                  <span className="flex items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={PLATFORM_LOGO[cell.name]}
+                      alt={`${cell.name} logo`}
+                      className={cn('h-7 w-7 shrink-0 rounded-lg object-contain', !cell.active && 'opacity-50 grayscale')}
+                      onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                    />
+                    <span className="truncate text-[13px] font-bold text-foreground">{cell.name}</span>
                   </span>
-                  <span className="mt-2 block truncate text-[13px] font-black text-foreground">
+                  <span className="mt-2 block truncate text-base font-black text-foreground">
                     {loading ? '—' : formatINR(cell.total)}
                   </span>
                   <span className={cn(
@@ -292,8 +346,6 @@ export default function DashboardPage() {
   const firstName = userName.split(' ')[0];
   const greetingHour = new Date().getHours();
   const greeting = greetingHour < 12 ? 'Good morning' : greetingHour < 17 ? 'Good afternoon' : 'Good evening';
-  const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
-  const [accountName, setAccountName] = useState<string>('Rehanza');
   const [isMounted, setIsMounted] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -322,11 +374,6 @@ export default function DashboardPage() {
     from.setDate(ist.getDate() - 6);
     return { fromDate: fmt(from), toDate: fmt(ist) };
   }, []);
-  const [filter] = useState<ReconciliationDateFilter>({
-    range: 'custom',
-    startDate: undefined,
-    endDate: undefined,
-  } as ReconciliationDateFilter);
   const [periodLabel, setPeriodLabel] = useState<string>('Last 7 Days');
   const [chartLabel, setChartLabel] = useState<string>('Last 7 Days');
 
@@ -337,58 +384,53 @@ export default function DashboardPage() {
     return format(new Date(), 'MMMM yyyy');
   }, [periodLabel]);
 
-  const fetchAllData = useCallback(async (explicitAccountId?: string, overrideFilter?: ReconciliationDateFilter) => {
-    let targetAccountId = explicitAccountId || activeAccountId || getStoredAccountId();
-    if (!targetAccountId) {
-      const resolved = await resolveActiveAccount();
-      targetAccountId = resolved?.id || null;
-      if (resolved?.name) setAccountName(resolved.name);
-      if (resolved?.id && resolved.id !== activeAccountId) {
-        setActiveAccountId(resolved.id);
-      }
-    } else {
-      const storedName = typeof window !== 'undefined'
-        ? sessionStorage.getItem(ACTIVE_ACCOUNT_NAME_STORAGE_KEY)
-        : null;
-      if (storedName) setAccountName(storedName);
-    }
-
-    if (!targetAccountId) {
-      setLoading(false);
-      setFetchError("Unable to resolve active account. Please refresh.");
-      return;
-    }
-
-    const currentFilter = overrideFilter || filter;
-
+  const fetchAllData = useCallback(async (overrideFilter?: ReconciliationDateFilter) => {
+    // Dashboard hamesha DONO account combined dikhata hai (Sir, 17 Dec 2026 —
+    // header account switcher hata diya gaya). active_account par depend nahi.
+    void overrideFilter;
     setLoading(true);
     setFetchError(null);
     setFinancialsError(null);
 
     try {
-      const headers = { 'x-account-id': targetAccountId };
-
       const params = new URLSearchParams();
       params.set('startDate', last7.fromDate);
       params.set('endDate', last7.toDate);
       const qs = `?${params.toString()}`;
       const rangeQs = `?fromDate=${last7.fromDate}&toDate=${last7.toDate}`;
 
-      // Execute endpoints concurrently via allSettled for resilience
-      const [dashRes, finRes, dailyRes, walletsRes, bothRes] = await Promise.allSettled([
-        apiFetch(`/api/dashboard${rangeQs}`, { headers }),
-        apiFetch(`/api/reconciliation/financials${qs}`, { headers }),
-        apiFetch(`/api/reconciliation/daily-analytics${qs}`, { headers }),
-        apiFetch(`/api/payments-summary`, { headers }), // wallets = all-time available balance
-        apiFetch(`/api/payments-summary?accountId=all`), // dono account total payout
+      // Reconciliation APIs account-wise hain — dono account se lekar jodo.
+      let accountIds: string[] = [];
+      try {
+        const accRes = await fetch('/api/accounts');
+        if (accRes.ok) {
+          const accJson = await accRes.json();
+          if (accJson.success && Array.isArray(accJson.data)) {
+            accountIds = accJson.data.map((a: any) => String(a.id)).filter(Boolean);
+          }
+        }
+      } catch { /* neeche fallback */ }
+
+      const [dashRes, bothRes, finResults, dailyResults]: [Response, Response, PromiseSettledResult<Response>[], PromiseSettledResult<Response>[]] = await Promise.all([
+        apiFetch(`/api/dashboard${rangeQs}`, { headers: { 'x-account-id': 'all' } }),
+        apiFetch(`/api/payments-summary?accountId=all`), // dono account total payout + wallets
+        Promise.allSettled(
+          accountIds.map((id) =>
+            apiFetch(`/api/reconciliation/financials${qs}`, { headers: { 'x-account-id': id } })
+          )
+        ),
+        Promise.allSettled(
+          accountIds.map((id) =>
+            apiFetch(`/api/reconciliation/daily-analytics`, { headers: { 'x-account-id': id } })
+          )
+        ),
       ]);
 
       // 1. Process Operational Dashboard API response
-      if (dashRes.status === 'fulfilled' && dashRes.value.ok) {
+      if (dashRes.ok) {
         try {
-          const d = await dashRes.value.json();
+          const d = await dashRes.json();
           setSummary(d.summary);
-          setTotalPaymentReceived(d.totalPaymentReceived || 0);
           setNetCashFlow(d.netCashFlow || 0);
           if (typeof d.activeTasks === 'number') {
             setActiveTasks(d.activeTasks);
@@ -400,82 +442,65 @@ export default function DashboardPage() {
         }
       }
 
-      // 2. Process Reconciliation Financials API response (support both .summary and .data)
-      if (finRes.status === 'fulfilled' && finRes.value.ok) {
-        try {
-          const f = await finRes.value.json();
-          if (f.success) {
-            const summaryData = f.summary || f.data || null;
-            setReconciliationSummary(summaryData);
-            if (f.period?.label) {
-              setPeriodLabel(f.period.label);
+      // 2. Reconciliation Financials — dono account jod kar
+      {
+        const summaries: any[] = [];
+        let label: string | null = null;
+        for (const r of finResults) {
+          if (r.status === 'fulfilled' && r.value.ok) {
+            try {
+              const f = await r.value.json();
+              if (f.success) {
+                const sd = f.summary || f.data || null;
+                if (sd) summaries.push(sd);
+                if (f.period?.label) label = f.period.label;
+              }
+            } catch (e) {
+              console.error('Error parsing financials response:', e);
             }
-            setFinancialsError(null);
-          } else {
-            setFinancialsError(f.message || 'Failed to load reconciliation financials');
           }
-        } catch (e) {
-          console.error('Error parsing financials response:', e);
-          setFinancialsError('Failed to parse financial data');
         }
-      } else {
-        setFinancialsError('Reconciliation financials API unavailable');
+        if (summaries.length > 0) {
+          setReconciliationSummary(mergeFinancialSummaries(summaries));
+          if (label) setPeriodLabel(label);
+          setFinancialsError(null);
+        } else {
+          setFinancialsError('Reconciliation financials API unavailable');
+        }
       }
 
-      // 3. Process Reconciliation Daily Analytics API response.
-      // Last 7 days me activity na ho to latest available reconciliation
-      // trend dikhao (chart khali na rahe), label saaf batao.
+      // 3. Reconciliation Daily Analytics — dono account date-wise jod kar.
       let trends: DailyTrendMetric[] = [];
-      if (dailyRes.status === 'fulfilled' && dailyRes.value.ok) {
-        try {
-          const day = await dailyRes.value.json();
-          if (day.success) trends = day.dailyTrends || [];
-        } catch (e) {
-          console.error('Error parsing daily analytics response:', e);
-        }
-      }
-      const hasActivity = trends.some((d) => (d.revenue || 0) !== 0 || (d.settlement || 0) !== 0 || (d.profit || 0) !== 0);
-      if (!hasActivity) {
-        try {
-          const allRes = await apiFetch(`/api/reconciliation/daily-analytics`, { headers });
-          if (allRes.ok) {
-            const all = await allRes.json();
-            const allTrends: DailyTrendMetric[] = all.success ? (all.dailyTrends || []) : [];
-            const active = allTrends.filter((d) => (d.revenue || 0) !== 0 || (d.settlement || 0) !== 0 || (d.profit || 0) !== 0);
-            if (active.length > 0) {
-              trends = active.slice(-30);
-              setChartLabel('Latest available data (Last 7 Days me activity nahi)');
-            } else {
-              setChartLabel('Last 7 Days');
+      {
+        const lists: any[][] = [];
+        for (const r of dailyResults) {
+          if (r.status === 'fulfilled' && r.value.ok) {
+            try {
+              const day = await r.value.json();
+              if (day.success) lists.push(day.dailyTrends || []);
+            } catch (e) {
+              console.error('Error parsing daily analytics response:', e);
             }
           }
-        } catch (e) {
-          console.error('Error fetching fallback daily analytics:', e);
         }
-      } else {
-        setChartLabel('Last 7 Days');
+        trends = mergeDailyTrends(lists);
       }
+      const active = trends.filter((d) => (d.revenue || 0) !== 0 || (d.settlement || 0) !== 0 || (d.profit || 0) !== 0);
+      setChartLabel(active.length > 0 ? 'Reconciliation data' : 'No data');
       setReconciliationDailyTrends(trends);
 
       // 4b. Dono account total payout (balance card headline)
-      if (bothRes.status === 'fulfilled' && bothRes.value.ok) {
+      if (bothRes.ok) {
         try {
-          const b = await bothRes.value.json();
-          if (b.success) setTotalPaymentReceived(Number(b.total_received || 0));
+          const b = await bothRes.json();
+          if (b.success) {
+            setTotalPaymentReceived(Number(b.total_received || 0));
+            if (Array.isArray(b.by_platform)) setPlatformWallets(b.by_platform);
+          }
         } catch (e) { console.error('Error parsing both-accounts payout:', e); }
       }
 
-      // 4. Platform wallets (balance card mini-row)
-      if (walletsRes.status === 'fulfilled' && walletsRes.value.ok) {
-        try {
-          const w = await walletsRes.value.json();
-          if (w.success && Array.isArray(w.by_platform)) {
-            setPlatformWallets(w.by_platform);
-          }
-        } catch (e) {
-          console.error('Error parsing payments summary response:', e);
-        }
-      }
+      // Platform wallets dono account ke total se aate hain (4b upar).
 
     } catch (error: any) {
       console.error('Failed to load dashboard data:', error);
@@ -488,34 +513,12 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [activeAccountId, toast, filter, last7]);
+  }, [toast, last7]);
 
   useEffect(() => {
     setIsMounted(true);
-
-    async function init() {
-      const resolved = await resolveActiveAccount();
-      if (resolved?.id) {
-        setActiveAccountId(resolved.id);
-        if (resolved.name) setAccountName(resolved.name);
-        fetchAllData(resolved.id);
-      } else {
-        setLoading(false);
-      }
-    }
-    init();
-
-    const handleAccountInit = (e: any) => {
-      const freshId = e?.detail?.id || getStoredAccountId();
-      if (e?.detail?.name) setAccountName(e.detail.name);
-      if (freshId && freshId !== activeAccountId) {
-        setActiveAccountId(freshId);
-        fetchAllData(freshId);
-      }
-    };
-
-    window.addEventListener(ACTIVE_ACCOUNT_CHANGED_EVENT, handleAccountInit);
-    return () => window.removeEventListener(ACTIVE_ACCOUNT_CHANGED_EVENT, handleAccountInit);
+    fetchAllData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const returnsRtoUnits =
@@ -586,7 +589,6 @@ export default function DashboardPage() {
           <BalanceCard
             value={totalPaymentReceived}
             loading={loading}
-            accountName={accountName}
             wallets={platformWallets}
           />
         </CardIn>
@@ -651,29 +653,28 @@ export default function DashboardPage() {
           />
         </CardIn>
 
-        {/* BOTTOM LEFT: reconciliation progress + quick actions */}
-        <div className="flex flex-col gap-4 md:col-span-2 xl:col-span-4">
-          <CardIn delay={420}>
-            <ReconciliationSnapshot
-              compact
-              summary={reconciliationSummary}
-              loading={loading}
-              periodLabel={periodLabel}
-              error={financialsError}
-              onRetry={() => fetchAllData()}
-            />
-          </CardIn>
-          <CardIn delay={480} className="flex-1">
-            <QuickActions
-              onSync={() => fetchAllData()}
-              syncing={loading}
-            />
-          </CardIn>
-        </div>
+        {/* Quick Actions left, Recent Activities right (aligned) */}
+        <CardIn delay={420} className="md:col-span-2 xl:col-span-4">
+          <QuickActions
+            onSync={() => fetchAllData()}
+            syncing={loading}
+          />
+        </CardIn>
 
-        {/* BOTTOM RIGHT: recent activities (website orders) */}
-        <CardIn delay={540} className="md:col-span-2 xl:col-span-8">
+        <CardIn delay={480} className="md:col-span-2 xl:col-span-8">
           <WebsiteOrdersPanel />
+        </CardIn>
+
+        {/* Reconciliation sabse bottom, full width */}
+        <CardIn delay={540} className="md:col-span-2 xl:col-span-12">
+          <ReconciliationSnapshot
+            compact
+            summary={reconciliationSummary}
+            loading={loading}
+            periodLabel={periodLabel}
+            error={financialsError}
+            onRetry={() => fetchAllData()}
+          />
         </CardIn>
       </div>
     </div>
