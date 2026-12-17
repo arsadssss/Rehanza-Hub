@@ -1,0 +1,95 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
+import {
+  getMarketplaceOrders,
+  createMarketplaceOrder,
+  updateMarketplaceOrder,
+  deleteMarketplaceOrder,
+  DuplicateOrderError,
+} from '@/lib/marketplace/orders-service';
+
+export const revalidate = 0;
+
+/**
+ * Manual marketplace orders (Sales Channels > Marketplace Orders).
+ * GET    /api/marketplace/orders?platform=&account=&from=&to=
+ * POST   /api/marketplace/orders  { platform, account, orderId, product, qty, amount, status, orderDate }
+ * PUT    /api/marketplace/orders  { id, ...fields }
+ * DELETE /api/marketplace/orders?id=...
+ */
+
+async function unauthorized() {
+  const session = await getServerSession(authOptions);
+  return session
+    ? null
+    : NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+}
+
+function errorResponse(error: any, fallback: string) {
+  const status = error instanceof DuplicateOrderError ? 409 : 400;
+  return NextResponse.json(
+    { success: false, message: error.message || fallback },
+    { status },
+  );
+}
+
+export async function GET(request: NextRequest) {
+  const denied = await unauthorized();
+  if (denied) return denied;
+  try {
+    const sp = request.nextUrl.searchParams;
+    const { orders, summary } = await getMarketplaceOrders({
+      platform: sp.get('platform') || undefined,
+      account: sp.get('account') || undefined,
+      from: sp.get('from') || undefined,
+      to: sp.get('to') || undefined,
+    });
+    return NextResponse.json({ success: true, orders, summary });
+  } catch (error: any) {
+    console.error('API Marketplace Orders GET Error:', error);
+    return NextResponse.json(
+      { success: false, message: error.message || 'Could not load orders' },
+      { status: 500 },
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const denied = await unauthorized();
+  if (denied) return denied;
+  try {
+    const body = await request.json();
+    const order = await createMarketplaceOrder(body);
+    return NextResponse.json({ success: true, data: order }, { status: 201 });
+  } catch (error: any) {
+    return errorResponse(error, 'Could not add order');
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  const denied = await unauthorized();
+  if (denied) return denied;
+  try {
+    const body = await request.json();
+    const id = Number(body.id);
+    if (!id) throw new Error('Order id is required');
+    const order = await updateMarketplaceOrder(id, body);
+    return NextResponse.json({ success: true, data: order });
+  } catch (error: any) {
+    return errorResponse(error, 'Could not update order');
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const denied = await unauthorized();
+  if (denied) return denied;
+  try {
+    const id = Number(request.nextUrl.searchParams.get('id'));
+    if (!id) throw new Error('Order id is required');
+    await deleteMarketplaceOrder(id);
+    return NextResponse.json({ success: true });
+  } catch (error: any) {
+    return errorResponse(error, 'Could not delete order');
+  }
+}

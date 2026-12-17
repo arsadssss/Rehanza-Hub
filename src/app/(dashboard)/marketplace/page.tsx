@@ -1,9 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { MarketplaceOrders } from "./marketplace-orders";
 
-// Sales Channels = Store (rehanza.in) only. Meesho removed 16 Dec 2026.
+// Sales Channels = Rehanza Store (rehanza.in, auto-sync) + Marketplace
+// Orders (Amazon/Flipkart/Meesho/Myntra, added manually every day).
 const WebsiteStoreContent = dynamic(
   () =>
     import("../_components/website-store-content").then(
@@ -21,6 +25,50 @@ const WebsiteStoreContent = dynamic(
   }
 );
 
+function Pill({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-all",
+        active
+          ? "bg-[#111111] text-white shadow-lg shadow-black/15"
+          : "border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 export default function MarketplacePage() {
-  return <WebsiteStoreContent />;
+  const [view, setView] = useState<"store" | "orders">("store");
+  return (
+    <div>
+      <div className="flex gap-2 overflow-x-auto px-4 pt-4 md:px-6 md:pt-6">
+        <Pill active={view === "store"} onClick={() => setView("store")}>
+          Rehanza Store
+        </Pill>
+        <Pill active={view === "orders"} onClick={() => setView("orders")}>
+          Marketplace Orders
+        </Pill>
+      </div>
+      {view === "store" ? (
+        <WebsiteStoreContent />
+      ) : (
+        <div className="p-4 md:p-6">
+          <MarketplaceOrders />
+        </div>
+      )}
+    </div>
+  );
 }
