@@ -202,7 +202,7 @@ export function StockMovementHistory() {
                   movements.map((m) => {
                     const isPositive = m.quantity > 0;
                     const dateFormatted = m.createdAt
-                      ? format(new Date(m.createdAt), 'MMM d, yyyy h:mm a')
+                      ? format(new Date(m.createdAt), 'dd MMM yyyy, h:mm a')
                       : '-';
 
                     return (

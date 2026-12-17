@@ -137,6 +137,7 @@ export default function ProductsPage() {
   const [account, setAccount] = useState<string>('all');
   const [type, setType] = useState<string>('all');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
@@ -155,7 +156,7 @@ export default function ProductsPage() {
       const res = await apiFetch(`/api/products/listings?${params.toString()}`);
       const json = await res.json();
       if (!json.success) throw new Error(json.message || 'Failed to load listings');
-      setListings(json.listings || []);
+      setListings(json.listings || []); setPage(1);
       setCounts(json.counts || { total: 0, byPlatform: {}, byType: {}, byShop: {} });
     } catch (e: any) {
       toast({ title: 'Products could not be loaded', description: e.message, variant: 'destructive' });
@@ -385,7 +386,7 @@ export default function ProductsPage() {
         </Card>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {listings.map((l) => (
+          {listings.slice((page-1)*24, page*24).map((l) => (
             <Card key={l.id} className="flex flex-col rounded-3xl p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap gap-1">
@@ -415,7 +416,7 @@ export default function ProductsPage() {
                 />
               )}
 
-              <p className="mt-3 line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug">
+              <p title={l.title || l.sku} className="mt-3 line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug">
                 {l.title || l.sku}
               </p>
               <p className="mt-1 text-xs text-neutral-500">
@@ -468,6 +469,13 @@ export default function ProductsPage() {
               </div>
             </Card>
           ))}
+        </div>
+      )}
+      {listings.length > 24 && (
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <button type="button" disabled={page<=1} onClick={()=>setPage(page-1)} className="rounded-full border px-4 py-1.5 text-xs font-bold disabled:opacity-40">Previous</button>
+          <span className="text-xs font-bold">Page {page} of {Math.ceil(listings.length/24)} · {listings.length} listings</span>
+          <button type="button" disabled={page>=Math.ceil(listings.length/24)} onClick={()=>setPage(page+1)} className="rounded-full border px-4 py-1.5 text-xs font-bold disabled:opacity-40">Next</button>
         </div>
       )}
 

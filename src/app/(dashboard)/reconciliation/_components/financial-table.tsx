@@ -153,7 +153,7 @@ export function FinancialTable({ summary, loading }: FinancialTableProps) {
     },
     {
       metric: 'Return Filing Charge',
-      source: 'Workbook B20: Administrative filing charge',
+      source: 'Administrative filing charge',
       amount: costs.returnFilingCharge ? -Math.abs(costs.returnFilingCharge) : 0,
       type: 'Fee',
       signType: costs.returnFilingCharge === 0 ? 'neutral' : 'expense',
@@ -167,14 +167,14 @@ export function FinancialTable({ summary, loading }: FinancialTableProps) {
     },
     {
       metric: 'Intermediate Cashflow (A24)',
-      source: 'Workbook Final!A24 (Settlement - All Expenses)',
+      source: 'Settlement - All Expenses',
       amount: a24NetCashflow,
       type: 'Settlement',
       signType: a24NetCashflow >= 0 ? 'inflow' : 'expense',
     },
     {
       metric: 'Final Realized Net Profit / Payout',
-      source: 'Workbook Final!B23 / B3: Claims + TCS + TDS + A24',
+      source: 'Claims + TCS + TDS',
       amount: finalPayoutNetProfit,
       type: 'Profit',
       signType: finalPayoutNetProfit >= 0 ? 'inflow' : 'expense',
@@ -188,7 +188,7 @@ export function FinancialTable({ summary, loading }: FinancialTableProps) {
           Comprehensive Financial Ledger
         </CardTitle>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Auditable reconciliation ledger mapped 1-to-1 with workbook definitions and classifications
+          Reconciliation breakdown and classifications
         </p>
       </CardHeader>
 
@@ -198,7 +198,7 @@ export function FinancialTable({ summary, loading }: FinancialTableProps) {
             <thead>
               <tr className="border-b border-border bg-muted/50 text-muted-foreground font-bold uppercase text-[11px] tracking-wider">
                 <th className="text-left py-3.5 px-5 font-bold">Metric / Financial Line</th>
-                <th className="text-left py-3.5 px-5 font-bold hidden md:table-cell">Workbook / DB Source</th>
+                <th className="text-left py-3.5 px-5 font-bold hidden md:table-cell">Source</th>
                 <th className="text-left py-3.5 px-5 font-bold">Classification</th>
                 <th className="text-right py-3.5 px-5 font-bold">Amount</th>
               </tr>

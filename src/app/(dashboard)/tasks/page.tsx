@@ -522,7 +522,7 @@ export default function TasksPage() {
                                             "w-10 h-10 sm:w-8 sm:h-8 shrink-0 flex items-center justify-center rounded-full transition-all duration-300 hover:-translate-y-0.5 active:scale-95 border border-transparent",
                                             isActive 
                                               ? cn(step.activeBg, step.iconColor, "shadow-md scale-105") 
-                                              : "bg-muted text-muted-foreground/80 opacity-80 hover:opacity-100"
+                                              : "bg-muted text-muted-foreground opacity-80 hover:opacity-100"
                                           )}
                                         >
                                           <Icon className="h-4 w-4" />
@@ -541,7 +541,7 @@ export default function TasksPage() {
                             </div>
                         </div>
                     ) : (
-                        <span className="text-[10px] font-bold text-muted-foreground/80 italic">N/A</span>
+                        <span className="text-[10px] font-bold text-muted-foreground italic">N/A</span>
                     )}
                 </TableCell>
 
@@ -577,13 +577,13 @@ export default function TasksPage() {
                                     <span className="text-xs font-bold text-foreground/70 group-hover/owner:text-primary transition-colors truncate max-w-[80px]">
                                         {task.created_by_name || "System"}
                                     </span>
-                                    <span className="text-[8px] font-black text-muted-foreground/80 uppercase tracking-[0.1em]">Assignee</span>
+                                    <span className="text-[8px] font-black text-muted-foreground uppercase tracking-[0.1em]">Assignee</span>
                                 </div>
                                 <ChevronDown className="h-3 w-3 text-muted-foreground/30 ml-1 opacity-0 group-hover/owner:opacity-100 transition-opacity" />
                             </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="rounded-[1.5rem] w-56 p-2 shadow-sm border-border bg-card text-foreground">
-                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60 px-3 py-2">Change Assignment</DropdownMenuLabel>
+                            <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground px-3 py-2">Change Assignment</DropdownMenuLabel>
                             <DropdownMenuSeparator className="opacity-50" />
                             {users.map(u => (
                                 <DropdownMenuItem 
@@ -612,10 +612,10 @@ export default function TasksPage() {
                     </DropdownMenu>
                 </TableCell>
 
-                <TableCell className="text-xs font-bold text-muted-foreground/80">
+                <TableCell className="text-xs font-bold text-muted-foreground">
                     <div className="flex items-center gap-1.5">
                         <Calendar className="h-3 w-3" />
-                        {task.task_date && !isNaN(new Date(task.task_date).getTime()) ? format(new Date(task.task_date), 'dd MMM') : '—'}
+                        {task.task_date && !isNaN(new Date(task.task_date).getTime()) ? format(new Date(task.task_date), 'dd MMM yyyy') : '—'}
                     </div>
                 </TableCell>
 
@@ -693,7 +693,7 @@ export default function TasksPage() {
             </Dialog>
 
             <div className="grid grid-cols-1 md:grid-cols-1 gap-6 w-full relative z-20">
-                <ProgressCard title="Rehanza Workflow" stats={progressStats.fashion} gradient="finexy-card-black" icon={ShoppingBag} loading={loadingProgress} />
+                <ProgressCard title="Rehanza Workflow · All Time" stats={progressStats.fashion} gradient="finexy-card-black" icon={ShoppingBag} loading={loadingProgress} />
             </div>
 
             <Card className="relative z-10 shadow-sm overflow-hidden">
@@ -734,10 +734,10 @@ export default function TasksPage() {
                     <Tabs defaultValue="today" className="w-full">
                         <TabsList className="mb-6 grid w-full grid-cols-2 sm:flex sm:w-fit h-auto">
                             <TabsTrigger value="today" className="px-2 sm:px-6 py-2.5 min-h-[44px] sm:min-h-0 font-semibold uppercase tracking-wide sm:tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1.5 sm:gap-2">
-                                <Zap className="h-3.5 w-3.5" /> TODAY TASKS ({todayTasks.length})
+                                <Zap className="h-3.5 w-3.5" /> TODAY · DEADLINE TODAY ({todayTasks.length})
                             </TabsTrigger>
                             <TabsTrigger value="all" className="px-2 sm:px-6 py-2.5 min-h-[44px] sm:min-h-0 font-semibold uppercase tracking-wide sm:tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1.5 sm:gap-2">
-                                <ChevronRight className="h-3.5 w-3.5" /> FULL TASKS ({totalRows})
+                                <ChevronRight className="h-3.5 w-3.5" /> ALL TASKS ({totalRows})
                             </TabsTrigger>
                         </TabsList>
 

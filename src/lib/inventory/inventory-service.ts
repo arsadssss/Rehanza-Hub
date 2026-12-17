@@ -240,7 +240,7 @@ export async function getInventoryDataset(
         inventoryId: inv.id,
         mainSku: inv.main_sku,
         productName: inv.main_sku,
-        category: 'Uncategorized',
+        category: 'No product linked',
         costPrice,
         availableQuantity,
         reservedQuantity,
@@ -268,7 +268,8 @@ export async function getInventoryDataset(
     reservedStockCount += item.reservedQuantity;
     if (item.availableQuantity === 0) {
       outOfStockCount++;
-    } else if (item.availableQuantity <= item.reorderLevel) {
+    }
+    if (item.availableQuantity <= item.reorderLevel) {
       lowStockCount++;
     }
   }

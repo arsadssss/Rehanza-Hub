@@ -201,7 +201,7 @@ export default function AnalyticsReportsPage() {
             variant="outline"
             className="h-7 px-3 rounded-full border border-emerald-500/30 bg-emerald-500/10 font-semibold text-xs text-emerald-600"
           >
-            Marketplace data (historical)
+            Marketplace reconciliation data · latest available batch
           </Badge>
           </div>
         </div>
@@ -326,7 +326,7 @@ export default function AnalyticsReportsPage() {
               <div>
                 <h4 className="font-semibold text-sm text-foreground">No Transactions in Selected Window</h4>
                 <p className="text-xs text-foreground mt-0.5">
-                  The current transaction batch is from August 2026. Switch filter to &quot;All Time&quot; to inspect the complete accounting batch.
+                  No transactions in this period. Switch filter to &quot;All Time&quot; to see the latest available reconciliation batch.
                 </p>
               </div>
             </div>

@@ -153,7 +153,7 @@ export function ReturnRtoDamage({ report, loading }: ReturnRtoDamageProps) {
                   <TableRow key={idx} className="border-b border-border hover:bg-muted/50">
                     <TableCell className="py-2.5">
                       <span className="font-mono text-xs font-black text-foreground block">{bleeder.sku}</span>
-                      <span className="text-[10px] text-muted-foreground line-clamp-1">{bleeder.productName}</span>
+                      <span title={bleeder.productName} className="text-[10px] text-muted-foreground line-clamp-2 break-words">{bleeder.productName}</span>
                     </TableCell>
                     <TableCell className="text-right py-2.5 text-xs font-semibold text-foreground">
                       {bleeder.totalOrders}

@@ -163,7 +163,7 @@ export function SkuAnalyticsSection({
             </div>
             <div className="flex items-center gap-2 text-xs text-primary font-bold bg-primary/10 px-3 py-1.5 rounded-full border border-primary/20">
               <UploadCloud className="h-4 w-4" />
-              <span>Use Data Ingestion Section Below</span>
+              <span>Use the Import Section Above</span>
             </div>
           </CardContent>
         </Card>

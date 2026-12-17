@@ -43,7 +43,7 @@ function formatOrderDate(value: string | null): string {
   if (!value) return '—';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '—';
-  return format(d, 'dd MMM yyyy, hh:mm a');
+  return new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
 }
 
 function paymentLabel(order: RehanzaOrder): string {
@@ -317,7 +317,7 @@ export function WebsiteOrdersPanel() {
                         <td className="whitespace-nowrap py-3.5 pr-4 text-sm font-bold text-foreground">
                           #{order.number}
                         </td>
-                        <td className="py-3.5 pr-4">
+                        <td className="max-w-[280px] py-3.5 pr-4">
                           <span className="flex items-center gap-2.5">
                             {thumb ? (
                               <Image
@@ -332,7 +332,7 @@ export function WebsiteOrdersPanel() {
                                 <Package className="h-4 w-4 text-muted-foreground" />
                               </span>
                             )}
-                            <span className="min-w-0">
+                            <span className="min-w-0 flex-1">
                               <span className="block truncate text-sm font-bold leading-tight text-foreground">
                                 {firstItem?.name || 'Order'}
                                 {order.items.length > 1 ? ` +${order.items.length - 1} more` : ''}

@@ -219,7 +219,7 @@ export function ProfileForm({
 
   return (
     <Card className="overflow-hidden">
-      <div className="h-28 finexy-card-black"></div>
+      <div className="h-16 finexy-card-black"></div>
 
       <CardHeader className="relative pb-0">
         <div className="absolute -top-12 left-1/2 -translate-x-1/2 md:left-10 md:translate-x-0">

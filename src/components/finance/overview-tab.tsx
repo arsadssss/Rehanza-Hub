@@ -193,7 +193,7 @@ export function FinanceOverview() {
       title: 'Payouts',
       description:
         payoutCount > 0
-          ? `${payoutCount} payout${payoutCount === 1 ? '' : 's'} recorded`
+          ? `${payoutCount} payout${payoutCount === 1 ? '' : 's'} recorded · selected account`
           : 'Platform settlements received',
       icon: Wallet,
       href: '/finance?tab=payouts',
@@ -202,7 +202,7 @@ export function FinanceOverview() {
       title: 'Expenses',
       description:
         weeklySpend !== null
-          ? `This week: ${formatINR(weeklySpend)}`
+          ? `This week (all expenses): ${formatINR(weeklySpend)}`
           : 'Track business expenses',
       icon: Receipt,
       href: '/finance?tab=expenses',
@@ -280,7 +280,7 @@ export function FinanceOverview() {
                   Platform Breakdown
                 </h3>
                 <p className="text-xs font-semibold text-muted-foreground">
-                  Payouts received by platform
+                  Selected account · payouts received by platform · all time
                 </p>
               </div>
             </div>
@@ -344,7 +344,7 @@ export function FinanceOverview() {
                 Recent Payouts
               </h3>
               <p className="text-xs font-semibold text-muted-foreground">
-                Latest settlements, newest first
+                Selected account · latest settlements, newest first
               </p>
             </div>
             <Link

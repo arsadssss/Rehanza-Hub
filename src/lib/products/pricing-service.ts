@@ -77,40 +77,24 @@ export function ensurePricingTable(): Promise<boolean> {
         await sql`
           UPDATE pricing_entries SET variant = 'Without Ads + Promo'
           WHERE variant IN ('Bina Ads + Promo')`;
-        const maxRows = await sql`SELECT COALESCE(MAX(sort_order), -1)::int AS m FROM pricing_entries`;
-        let order = (maxRows[0]?.m ?? -1) + 1;
+        const existing = await sql`SELECT id, platform, product, variant, pack, mrp, bank, profit, margin, sort_order FROM pricing_entries`;
+        const byKey = new Map(existing.map((r: any) => [`${r.platform}|${r.product}|${r.variant}|${r.pack}`, r]));
+        let order = existing.reduce((m: number, r: any) => Math.max(m, Number(r.sort_order ?? -1)), -1) + 1;
+        const writes: any[] = [];
         for (const platform of PRICING_PLATFORMS) {
           for (const group of PRICING[platform]) {
             for (const row of group.rows) {
-              const margin =
-                row.profit !== null && row.bank
-                  ? Math.round((row.profit / row.bank) * 100)
-                  : null;
-              const found = await sql`
-                SELECT id FROM pricing_entries
-                WHERE platform = ${platform} AND product = ${group.product}
-                  AND variant = ${group.variant} AND pack = ${row.pack}
-                LIMIT 1`;
-              if (found[0]) {
-                await sql`
-                  UPDATE pricing_entries SET
-                    mrp = COALESCE(mrp, ${row.mrp ?? null}),
-                    bank = COALESCE(bank, ${row.bank}),
-                    profit = COALESCE(profit, ${row.profit}),
-                    margin = COALESCE(margin, ${margin})
-                  WHERE id = ${found[0].id}`;
-              } else {
-                await sql`
-                  INSERT INTO pricing_entries
-                    (platform, product, variant, source, pack, cost, price, mrp, bank, profit, margin, note, sort_order)
-                  VALUES
-                    (${platform}, ${group.product}, ${group.variant}, ${group.source},
-                     ${row.pack}, ${row.cost}, ${row.price}, ${row.mrp ?? null}, ${row.bank}, ${row.profit},
-                     ${margin}, ${row.note || null}, ${order++})`;
+              const margin = row.profit !== null && row.bank ? Math.round((row.profit / row.bank) * 100) : null;
+              const found: any = byKey.get(`${platform}|${group.product}|${group.variant}|${row.pack}`);
+              if (!found) {
+                writes.push(sql`INSERT INTO pricing_entries (platform, product, variant, source, pack, cost, price, mrp, bank, profit, margin, note, sort_order) VALUES (${platform}, ${group.product}, ${group.variant}, ${group.source}, ${row.pack}, ${row.cost}, ${row.price}, ${row.mrp ?? null}, ${row.bank}, ${row.profit}, ${margin}, ${row.note || null}, ${order++})`);
+              } else if (found.mrp == null || found.bank == null || found.profit == null || found.margin == null) {
+                writes.push(sql`UPDATE pricing_entries SET mrp = COALESCE(mrp, ${row.mrp ?? null}), bank = COALESCE(bank, ${row.bank}), profit = COALESCE(profit, ${row.profit}), margin = COALESCE(margin, ${margin}) WHERE id = ${found.id}`);
               }
             }
           }
         }
+        if (writes.length) await sql.transaction(writes);
         return true;
       } catch (error) {
         console.error('ensurePricingTable failed:', error);

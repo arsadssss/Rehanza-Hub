@@ -57,6 +57,7 @@ const platformsSchema = z.object({
   meesho: z.object({ commission: z.coerce.number(), fixedFee: z.coerce.number(), collectionFee: z.coerce.number(), shippingFee: z.coerce.number() }),
   flipkart: z.object({ commission: z.coerce.number(), fixedFee: z.coerce.number(), collectionFee: z.coerce.number(), shippingFee: z.coerce.number() }),
   amazon: z.object({ commission: z.coerce.number(), fixedFee: z.coerce.number(), collectionFee: z.coerce.number(), shippingFee: z.coerce.number() }),
+  myntra: z.object({ commission: z.coerce.number(), fixedFee: z.coerce.number(), collectionFee: z.coerce.number(), shippingFee: z.coerce.number() }).optional(),
 });
 
 const profitRulesSchema = z.object({
@@ -96,6 +97,7 @@ const DEFAULT_SETTINGS: Settings = {
         meesho: { commission: 15, fixedFee: 10, collectionFee: 2.5, shippingFee: 0 },
         flipkart: { commission: 18, fixedFee: 15, collectionFee: 3, shippingFee: 0 },
         amazon: { commission: 20, fixedFee: 20, collectionFee: 3.5, shippingFee: 80 },
+        myntra: { commission: 0, fixedFee: 0, collectionFee: 0, shippingFee: 0 },
     },
     profit_rules: { defaultMargin: 50, packingCost: 15, promoAdsCost: 20 },
     return_rules: { restockableFixedLoss: 45 },
@@ -287,14 +289,14 @@ export default function SettingsPage() {
         <TabsContent value="finance_rules" className="space-y-6">
             <SettingsForm
                 title="Platform Charges"
-                description="Configure fees and commissions for each sales channel."
+                description="Reference rates for each sales channel. Not used in automatic calculations yet."
                 settingKey="platform_charges"
                 initialData={settings.platform_charges!}
                 schema={platformsSchema}
                 onSave={handleSave}
                 render={({ form }) => (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {(['flipkart', 'amazon'] as const).map(platform => (
+                    {(['flipkart', 'amazon', 'meesho', 'myntra'] as const).map(platform => (
                     <Card key={platform} className="bg-muted/50 shadow-none">
                         <CardHeader className="p-5 pb-2"><CardTitle className="text-base font-semibold capitalize">{platform}</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
@@ -509,7 +511,7 @@ export default function SettingsPage() {
                                           </span>
                                         </div>
                                         <p className="text-xs text-muted-foreground">
-                                          Light Finexy workspace — white cards, black pills and orange accents.
+                                          Light Rehanza workspace — white cards, black pills and orange accents.
                                         </p>
                                       </div>
                                       <div className={cn(

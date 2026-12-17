@@ -165,7 +165,7 @@ export function ImportHistory({
             <div>
               <CardTitle className="text-base font-semibold text-foreground">Import History & Audit Log</CardTitle>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Verified logs of uploaded Meesho reconciliation files, row ingestion, and duplicate skipping metrics
+                Uploaded Meesho reconciliation files and duplicate checks
               </p>
             </div>
           </div>

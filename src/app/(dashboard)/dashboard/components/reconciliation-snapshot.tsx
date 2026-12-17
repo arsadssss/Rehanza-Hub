@@ -498,7 +498,7 @@ export function ReconciliationSnapshot({
                     {formatINRWithDecimals(netProfit)}
                   </p>
                   <p className="text-[10px] font-semibold text-muted-foreground mt-0.5">
-                    Workbook Parity
+                    Reconciliation Check
                   </p>
                 </div>
               </div>

@@ -81,7 +81,7 @@ export function ChangePasswordForm() {
             <Label htmlFor="currentPassword" className="text-sm font-medium text-muted-foreground">Current Password</Label>
             <Input
               id="currentPassword"
-              type="password" autoComplete="new-password"
+              type="password" autoComplete="current-password"
               placeholder="••••••••"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}

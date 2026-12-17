@@ -145,7 +145,7 @@ export function ExecutiveActionBoard({ board, loading }: ExecutiveActionBoardPro
                         ({b.orders} orders)
                       </span>
                     </div>
-                    <p className="text-xs text-foreground line-clamp-1">{b.productName}</p>
+                    <p title={b.productName} className="text-xs text-foreground line-clamp-2 break-words">{b.productName}</p>
                     <span className="text-[10px] text-rose-600 font-medium block">
                       Root Cause: {b.primaryCause}
                     </span>
@@ -200,7 +200,7 @@ export function ExecutiveActionBoard({ board, loading }: ExecutiveActionBoardPro
                         ({e.orders} orders)
                       </span>
                     </div>
-                    <p className="text-xs text-foreground line-clamp-1">{e.productName}</p>
+                    <p title={e.productName} className="text-xs text-foreground line-clamp-2 break-words">{e.productName}</p>
                     <span className="text-[10px] text-emerald-600 font-medium block">
                       Status: {e.scalingReadiness}
                     </span>

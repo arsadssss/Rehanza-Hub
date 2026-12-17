@@ -131,6 +131,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
     }
     fetchInitialData();
+    loadPendingTasks();
     const handleSettingsUpdate = () => fetchInitialData();
     window.addEventListener('sidebar-config-updated', handleSettingsUpdate);
     return () => window.removeEventListener('sidebar-config-updated', handleSettingsUpdate);
@@ -264,7 +265,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className="relative flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     <Bell className="h-[18px] w-[18px]" />
-                    <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
+                    {pendingTasks !== null && pendingTasks.length > 0 && (<span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />)}
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-72 rounded-[1.25rem] p-2">
@@ -282,7 +283,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           <span className="text-sm font-bold text-foreground">{t.task_name}</span>
                           {t.task_date && (
                             <span className="text-[11px] font-semibold text-muted-foreground">
-                              {new Date(t.task_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                              {new Date(t.task_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
                             </span>
                           )}
                         </Link>

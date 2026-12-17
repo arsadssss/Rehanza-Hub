@@ -39,6 +39,15 @@ import {
   ResponsiveContainer
 } from 'recharts';
 
+const EXPENSE_TEXT_EN: Record<string,string> = {
+  'Packaging — Delhi se mangwaya': 'Packaging — ordered from Delhi',
+  'Makhana — local market se': 'Makhana — from local market',
+  'Rehanza Shop ratings ke liye products order': 'Products ordered for Rehanza Shop ratings',
+  'Khana + other kharcha — Makhana lane gaya tha': 'Food + other expenses — went to bring Makhana',
+  'Petrol — Makhana transport': 'Petrol — Makhana transport',
+};
+const expenseText = (s: string) => EXPENSE_TEXT_EN[s] || s;
+
 export type BusinessExpense = {
   id: string;
   description: string;
@@ -413,7 +422,7 @@ export function ExpensesContent() {
                           {expenses.length > 0 ? expenses.map(e => (
                               <TableRow key={e.id} className="border-border hover:bg-muted/50 transition-colors h-16">
                                   <TableCell className="px-6 font-medium text-xs">{format(new Date(e.expense_date), 'dd MMM yyyy')}</TableCell>
-                                  <TableCell className="px-6 font-bold text-sm text-foreground">{e.description}</TableCell>
+                                  <TableCell className="px-6 font-bold text-sm text-foreground">{expenseText(e.description)}</TableCell>
                                   <TableCell className="px-6 text-right font-black text-rose-600 ">{formatINR(e.amount)}</TableCell>
                                   <TableCell className="px-6">
                                       <div className="flex items-center gap-2">

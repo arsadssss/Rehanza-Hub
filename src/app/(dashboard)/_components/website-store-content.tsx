@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { formatINR } from '@/lib/format';
 import { apiFetch } from '@/lib/apiFetch';
+import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -77,7 +78,7 @@ function formatDate(value: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return format(date, 'dd MMM yyyy, h:mm a');
+  return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(date);
 }
 
 function formatShortDate(value: string | null): string {
@@ -87,6 +88,8 @@ function formatShortDate(value: string | null): string {
   return format(date, 'dd MMM yyyy');
 }
 
+const STOCK_LABELS: Record<string,string> = { instock:'In Stock', outofstock:'Out of Stock', onbackorder:'On Backorder' };
+const TYPE_LABELS: Record<string,string> = { simple:'Simple', variable:'Variable', grouped:'Grouped', external:'External' };
 function fullName(first: string, last: string): string {
   return `${first || ''} ${last || ''}`.trim() || '—';
 }
@@ -179,6 +182,7 @@ export function WebsiteStoreContent() {
   const [customersPage, setCustomersPage] = useState(1);
   const [customersLoading, setCustomersLoading] = useState(true);
   const [customersError, setCustomersError] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
 
   const [detailOrderId, setDetailOrderId] = useState<number | null>(null);
   const [detailOrder, setDetailOrder] = useState<RehanzaOrder | null>(null);
@@ -606,7 +610,7 @@ export function WebsiteStoreContent() {
                         </span>
                       </TableCell>
                       <TableCell className="text-foreground">{product.sku || '—'}</TableCell>
-                      <TableCell className="text-foreground">{product.type}</TableCell>
+                      <TableCell className="text-foreground">{TYPE_LABELS[product.type] || product.type}</TableCell>
                       <TableCell className="text-right font-black text-foreground">
                         {formatINR(product.price)}
                         {product.sale_price > 0 && product.regular_price > product.sale_price && (
@@ -616,10 +620,7 @@ export function WebsiteStoreContent() {
                         )}
                       </TableCell>
                       <TableCell className="text-right text-foreground">
-                        {product.stock_status}
-                        {product.stock_quantity !== null && (
-                          <span className="block text-xs text-muted-foreground">{product.stock_quantity} units</span>
-                        )}
+                        {STOCK_LABELS[product.stock_status] || product.stock_status}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -635,6 +636,7 @@ export function WebsiteStoreContent() {
 
         {/* Customers */}
         <TabsContent value="customers" className="space-y-3">
+          <Input value={customerSearch} onChange={(e)=>setCustomerSearch(e.target.value)} placeholder="Search customers on this page..." className="max-w-sm rounded-full" />
           {customersError ? (
             <ErrorPanel message={customersError} onRetry={() => fetchCustomers(customersPage)} />
           ) : customersLoading ? (
@@ -663,7 +665,7 @@ export function WebsiteStoreContent() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {customers.map((customer) => (
+                  {customers.filter(c=>{const q=customerSearch.trim().toLowerCase();return !q||`${c.first_name} ${c.last_name} ${c.email} ${c.phone||''} ${c.city||''}`.toLowerCase().includes(q);}).map((customer) => (
                     <TableRow key={customer.id} className="border-border hover:bg-muted/50">
                       <TableCell className="font-bold text-foreground">
                         {fullName(customer.first_name, customer.last_name)}

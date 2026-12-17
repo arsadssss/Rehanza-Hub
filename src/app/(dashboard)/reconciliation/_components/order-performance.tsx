@@ -301,7 +301,7 @@ export function OrderPerformance({
                       <span className="text-xs sm:text-sm font-black">Net Orders (Fulfilled Scope)</span>
                     </td>
                     <td className="py-3.5 text-xs text-foreground hidden sm:table-cell font-medium">
-                      Delivered + Exchange + Returns (Workbook D20)
+                      Delivered + Exchange + Returns
                     </td>
                     <td className="py-3.5 text-right text-sm sm:text-base font-black text-primary">
                       {orders.netOrders.toLocaleString('en-IN')}

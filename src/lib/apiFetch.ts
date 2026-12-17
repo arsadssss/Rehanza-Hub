@@ -50,9 +50,8 @@ export async function apiFetch(
         const body = await res.clone().text();
         getCache.set(key, { at: Date.now(), body, status: res.status });
       }
-      inFlight.delete(key);
       return res;
-    });
+    }).finally(() => inFlight.delete(key));
     inFlight.set(key, req);
     return req.then((r) => r.clone());
   }

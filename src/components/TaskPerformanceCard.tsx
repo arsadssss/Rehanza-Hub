@@ -199,7 +199,7 @@ export function TaskPerformanceCard({ data: rawData, loading, title = "Task Perf
                                         </div>
                                         <div>
                                             <h4 className="font-bold text-base tracking-tight text-foreground truncate">{user.user_name || "Unknown"}</h4>
-                                            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">Execution Owner</p>
+                                            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Execution Owner</p>
                                         </div>
                                     </div>
 

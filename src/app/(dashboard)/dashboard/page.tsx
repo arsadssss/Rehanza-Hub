@@ -559,7 +559,7 @@ export default function DashboardPage() {
         trends = mergeDailyTrends(lists);
       }
       const active = trends.filter((d) => (d.revenue || 0) !== 0 || (d.settlement || 0) !== 0 || (d.profit || 0) !== 0);
-      setChartLabel(active.length > 0 ? 'Reconciliation data' : 'No data');
+      setChartLabel(active.length > 0 ? 'Reconciliation · latest available data' : 'No data');
       setReconciliationDailyTrends(trends);
 
       // 4b. Dono account total payout (balance card headline)
@@ -689,7 +689,7 @@ export default function DashboardPage() {
               title="Net Profit"
               value={reconciliationSummary ? reconciliationSummary.finalPayoutNetProfit : (summary?.net_profit || 0)}
               icon={Target}
-              description="Last 7 Days"
+              description="Reconciliation · Last 7 Days"
               variant="white"
               loading={loading}
               isCurrency

@@ -692,7 +692,7 @@ export function UploadSection({
                 Meesho Reconciliation Import Center
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Automatic file-type recognition, row-level deduplication, and fast bulk ingestion
+                Automatic file-type recognition and duplicate checks
               </p>
             </div>
           </div>

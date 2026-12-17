@@ -69,7 +69,7 @@ export function TopTenTables({
                 <span>Top 10 Performing Products</span>
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Highest order volume products (Excel Final sheet parity)
+                Highest order volume products
               </p>
             </div>
             <Badge
@@ -149,7 +149,7 @@ export function TopTenTables({
                 <span>Top 10 Returns / RTO Analysis</span>
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Excel parity reverse logistics breakdown with dynamic mode selector
+                Reverse logistics breakdown
               </p>
             </div>
 

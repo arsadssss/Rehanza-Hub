@@ -104,7 +104,7 @@ export function FinancialBreakdown({
         {
           name: 'Return Filing Charge',
           value: costs.returnFilingCharge ? -Math.abs(costs.returnFilingCharge) : 0,
-          desc: 'Return administrative fee (Workbook B20)',
+          desc: 'Return administrative fee',
           icon: Scale,
           isExpense: true,
         },
