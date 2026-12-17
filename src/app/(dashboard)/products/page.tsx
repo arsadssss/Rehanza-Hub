@@ -362,7 +362,7 @@ export default function ProductsPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="SKU ya title search…"
+            placeholder="Search SKU or title…"
             className="rounded-full pl-9"
           />
         </div>
