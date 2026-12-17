@@ -44,6 +44,7 @@ import {
 import { apiFetch } from '@/lib/apiFetch';
 import { navItems } from '@/app/(dashboard)/_components/top-nav';
 import { ReportsTab } from './_components/reports-tab';
+import { MeeshoCleanupButton } from './_components/meesho-cleanup-button';
 import { Moon, Sun, Monitor, Palette, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -696,6 +697,7 @@ export default function SettingsPage() {
 
               <TabsContent value="reports"><ReportsTab /></TabsContent>
       </Tabs>
+      <MeeshoCleanupButton />
     </div>
   );
 }
