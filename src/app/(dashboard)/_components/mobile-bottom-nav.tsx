@@ -54,8 +54,8 @@ export function MobileBottomNav() {
     );
   const pillClass = (isActive: boolean) =>
     cn(
-      'relative z-10 flex items-center justify-center rounded-full px-4 py-1.5 transition-colors duration-300',
-      isActive && 'text-background',
+      'relative z-10 flex items-center justify-center rounded-full px-4 py-1.5 transition-colors duration-200',
+      isActive && 'text-background delay-100',
     );
   const labelClass = (isActive: boolean) =>
     cn('text-[10px] font-bold uppercase tracking-tighter', isActive ? 'opacity-100' : 'opacity-70');

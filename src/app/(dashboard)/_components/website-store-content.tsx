@@ -287,8 +287,13 @@ export function WebsiteStoreContent() {
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return orders;
-    return orders.filter((order) => {
+    // TEST ORDER rows hide karo (customer/item name me TEST ho).
+    const visible = orders.filter((order) => {
+      const name = `${order.customer.first_name} ${order.customer.last_name}`.toLowerCase();
+      return !name.includes('test') && !order.items.some((i) => i.name.toLowerCase().includes('test order'));
+    });
+    if (!q) return visible;
+    return visible.filter((order) => {
       const haystack = [
         String(order.id),
         order.number,
@@ -341,6 +346,9 @@ export function WebsiteStoreContent() {
           </div>
           <p className="text-sm text-muted-foreground mt-1">
             Live WordPress / WooCommerce data from rehanza.in — read-only.
+            {orders.length > 0 && (
+              <> · Last order: {formatDate(orders.reduce((a, o) => (o.date_created > a ? o.date_created : a), orders[0].date_created))}</>
+            )}
           </p>
         </div>
         <div className="flex gap-2">

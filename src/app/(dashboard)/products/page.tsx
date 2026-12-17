@@ -88,8 +88,8 @@ interface Counts {
 const emptyForm = {
   id: '',
   platform: 'Meesho',
-  account: 'shop',
-  productType: 'makhana',
+  account: 'lifestyle',
+  productType: 'bottle',
   sku: '',
   title: '',
   variant: '',
@@ -129,7 +129,7 @@ function Pill({
 export default function ProductsPage() {
   const { toast } = useToast();
   const [listings, setListings] = useState<Listing[]>([]);
-  const [counts, setCounts] = useState<Counts>({ total: 0, byPlatform: {}, byType: {}, byShop: {} });
+  const [counts, setCounts] = useState<Counts | null>(null); // null = abhi load ho raha, 0 flash nahi
   const [loading, setLoading] = useState(true);
   const [platform, setPlatform] = useState<string>('All');
   const [account, setAccount] = useState<string>('all');
@@ -174,8 +174,8 @@ export default function ProductsPage() {
     setForm({
       ...emptyForm,
       platform: platform === 'All' ? 'Meesho' : platform,
-      account: account === 'all' ? 'shop' : account,
-      productType: type === 'all' ? 'makhana' : type,
+      account: account === 'all' ? 'lifestyle' : account,
+      productType: type === 'all' ? 'bottle' : type,
     });
     setFormOpen(true);
   };
@@ -322,7 +322,7 @@ export default function ProductsPage() {
         <div>
           <h1 className="text-2xl font-black tracking-tight">Products</h1>
           <p className="text-sm text-neutral-500">
-            Platform-wise listings · {counts.total} total · Bottles, Hand Juicers, Makhana
+            Platform-wise listings · {counts ? counts.total : '…'} total · Bottles, Hand Juicers, Makhana
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -356,7 +356,7 @@ export default function ProductsPage() {
           <Pill key={p} active={platform === p} onClick={() => setPlatform(p)}>
             {p}
             <span className={cn('ml-2 text-xs', platform === p ? 'text-white/70' : 'text-neutral-400')}>
-              {p === 'All' ? counts.total : counts.byPlatform[p] || 0}
+              {counts ? (p === 'All' ? counts.total : counts.byPlatform[p] || 0) : '…'}
             </span>
           </Pill>
         ))}
@@ -365,17 +365,17 @@ export default function ProductsPage() {
       <div className="flex flex-wrap items-center gap-2">
         <Pill active={account === 'all'} onClick={() => setAccount('all')}>Dono Account</Pill>
         <Pill active={account === 'shop'} onClick={() => setAccount('shop')}>
-          Rehanza Shop <span className="ml-1 text-xs opacity-60">{counts.byShop.shop || 0}</span>
+          Rehanza Shop <span className="ml-1 text-xs opacity-60">{counts ? counts.byShop.shop || 0 : '…'}</span>
         </Pill>
         <Pill active={account === 'lifestyle'} onClick={() => setAccount('lifestyle')}>
-          Rehanza Lifestyle <span className="ml-1 text-xs opacity-60">{counts.byShop.lifestyle || 0}</span>
+          Rehanza Lifestyle <span className="ml-1 text-xs opacity-60">{counts ? counts.byShop.lifestyle || 0 : '…'}</span>
         </Pill>
         <span className="mx-1 hidden h-6 w-px bg-neutral-200 sm:block" />
         {TYPES.map((t) => (
           <Pill key={t.key} active={type === t.key} onClick={() => setType(t.key)}>
             {t.label}
             {t.key !== 'all' && (
-              <span className="ml-1 text-xs opacity-60">{counts.byType[t.key] || 0}</span>
+              <span className="ml-1 text-xs opacity-60">{counts ? counts.byType[t.key] || 0 : '…'}</span>
             )}
           </Pill>
         ))}
@@ -390,7 +390,7 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {loading ? (
+      {loading && listings.length === 0 ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="h-36 rounded-3xl" />

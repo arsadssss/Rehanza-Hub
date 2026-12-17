@@ -156,7 +156,7 @@ export function ExpensesContent() {
         
         setTotalExpenses(data.total_expenses);
         setWeeklySpend(data.weekly_spend);
-        setNetCashFlow(totalGlobalPayouts - data.total_expenses);
+        setNetCashFlow(Math.round((totalGlobalPayouts - data.total_expenses + Number.EPSILON) * 100) / 100); // dono account received − total expenses (Overview jaisi hi definition)
         
     } catch (error: any) {
         toast({ variant: 'destructive', title: 'Error', description: error.message });
@@ -258,6 +258,7 @@ export function ExpensesContent() {
                 <div className="p-6 flex justify-between items-start">
                     <div>
                         <p className="text-[11px] font-black uppercase tracking-[0.14em] finexy-sub">Net Cash Flow</p>
+                        <p className="text-[11px] font-semibold finexy-sub mt-0.5">Dono account received − total expenses</p>
                         <AnimatedINR value={netCashFlow} className="block text-3xl sm:text-4xl font-black font-headline tracking-tight mt-2 text-white" />
                     </div>
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
@@ -282,7 +283,7 @@ export function ExpensesContent() {
             <div className="h-[300px] w-full min-w-0 mt-4">
               {loadingTrend ? <Skeleton className="h-full w-full rounded-[1.5rem]" /> : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={trendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <AreaChart data={trendData} margin={{ top: 24, right: 10, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#ff5a1f" stopOpacity={0.3}/>
@@ -297,7 +298,8 @@ export function ExpensesContent() {
                       tickLine={false}
                       tickFormatter={(val) => format(new Date(val), 'dd MMM')}
                     />
-                    <YAxis 
+                    <YAxis
+                      domain={[0, (dataMax: number) => Math.ceil(dataMax * 1.15)]}
                       tick={{ fontSize: 11, fill: '#71717a', fontWeight: 600 }} 
                       axisLine={false}
                       tickLine={false}

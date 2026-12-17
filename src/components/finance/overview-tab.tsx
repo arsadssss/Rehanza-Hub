@@ -25,7 +25,7 @@ import { formatINR } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /** All platforms always shown, matching the Payouts tab. */
-const PLATFORMS = ['Amazon', 'Flipkart', 'Meesho', 'Myntra'] as const;
+const PLATFORMS = ['Amazon', 'Flipkart', 'Meesho', 'Myntra', 'Website'] as const;
 
 type PlatformTotal = { platform: string; total: number; count: number };
 
@@ -39,6 +39,7 @@ type RecentPayout = {
 
 type OverviewCard = {
   title: string;
+  subtitle?: string;
   value: number | null;
   icon: React.ElementType;
   tone: 'black' | 'orange' | 'white';
@@ -74,12 +75,31 @@ export function FinanceOverview() {
       }
       const paymentsData = await paymentsRes.json();
       const financeData = await financeRes.json();
-      setTotalReceived(Number(paymentsData.total_received) || 0);
+      const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+      setTotalReceived(round2(Number(paymentsData.total_received) || 0));
       setByPlatform(
         Array.isArray(paymentsData.by_platform) ? paymentsData.by_platform : []
       );
-      setNetCashFlow(Number(financeData.net_cash_flow) || 0);
-      setTotalExpenses(Number(financeData.total_expenses) || 0);
+      // Net Cash Flow ek hi definition har jagah: dono account ka total
+      // received − total (global) expenses. Expenses tab bhi yahi use karta hai.
+      const expensesTotal = round2(Number(financeData.total_expenses) || 0);
+      let globalReceived = round2(Number(paymentsData.total_received) || 0);
+      try {
+        const accountsRes = await apiFetch('/api/accounts');
+        const accountsData = await accountsRes.json();
+        if (accountsData.success && Array.isArray(accountsData.data) && accountsData.data.length > 0) {
+          const summaries = await Promise.all(
+            accountsData.data.map((acc: any) =>
+              apiFetch('/api/payments-summary', { headers: { 'x-account-id': acc.id } })
+                .then((r) => r.json())
+                .catch(() => null)
+            )
+          );
+          globalReceived = round2(summaries.reduce((sum, x) => sum + (Number(x?.total_received) || 0), 0));
+        }
+      } catch { /* fallback: selected account */ }
+      setNetCashFlow(round2(globalReceived - expensesTotal));
+      setTotalExpenses(expensesTotal);
       setWeeklySpend(
         financeData.weekly_spend === undefined || financeData.weekly_spend === null
           ? null
@@ -127,6 +147,7 @@ export function FinanceOverview() {
   const cards: OverviewCard[] = [
     {
       title: 'Total Payment Received',
+      subtitle: 'Selected account · all time',
       value: totalReceived,
       icon: Wallet,
       tone: 'black',
@@ -134,6 +155,7 @@ export function FinanceOverview() {
     },
     {
       title: 'Net Cash Flow',
+      subtitle: 'Dono account received − total expenses',
       value: netCashFlow,
       icon: TrendingUp,
       tone: 'orange',
@@ -141,6 +163,7 @@ export function FinanceOverview() {
     },
     {
       title: 'Total Expenses',
+      subtitle: 'Sare business expenses · all time',
       value: totalExpenses,
       icon: ArrowDownCircle,
       tone: 'white',
@@ -217,6 +240,9 @@ export function FinanceOverview() {
                     <h3 className={cn("text-[11px] font-black uppercase tracking-[0.14em]", card.tone === 'white' ? "text-muted-foreground" : "finexy-sub")}>
                       {card.title}
                     </h3>
+                    {card.subtitle && (
+                      <p className={cn("text-[11px] font-semibold mt-0.5", card.tone === 'white' ? "text-muted-foreground" : "finexy-sub")}>{card.subtitle}</p>
+                    )}
                     {card.value === null ? (
                       <p className={cn("text-3xl sm:text-4xl font-black font-headline tracking-tight mt-2", card.tone === 'white' ? "text-foreground" : "!text-white")}>
                         —

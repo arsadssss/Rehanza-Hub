@@ -50,7 +50,7 @@ export function QuickActions({ onSync, syncing = false }: QuickActionsProps) {
         {/* Black + orange mini cards (reference My Cards) */}
         <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
           <Link
-            href="/website"
+            href="/marketplace"
             className="finexy-card-black group relative overflow-hidden rounded-[1.25rem] p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(16,16,16,0.30)]"
           >
             <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-black !text-white">

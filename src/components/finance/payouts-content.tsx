@@ -46,7 +46,7 @@ import { AddPayoutModal } from '@/app/(dashboard)/payments/components/add-payout
 import { AnimatedINR } from '@/components/finance/animated-inr';
 import { apiFetch } from '@/lib/apiFetch';
 
-const PLATFORMS = ['Amazon', 'Flipkart', 'Meesho', 'Myntra'] as const;
+const PLATFORMS = ['Amazon', 'Flipkart', 'Meesho', 'Myntra', 'Website'] as const;
 
 type RangePreset = 'all' | 'this-month' | 'last-month' | '7d' | '30d' | 'month' | 'custom';
 
@@ -651,7 +651,7 @@ export function PayoutsContent() {
                 >
                   {tab.label}
                   <span className={cn("ml-1.5 font-bold", selected ? "text-[#ff8a50]" : "text-muted-foreground/80")}>
-                    {formatINR(tab.total)}
+                    {shopsLoading || loading ? '…' : formatINR(tab.total)}
                   </span>
                 </button>
               );
@@ -824,7 +824,7 @@ export function PayoutsContent() {
           {/* Pagination */}
           <div className="flex flex-wrap items-center justify-end gap-2 py-4">
             <span className="text-sm text-muted-foreground">
-              {totalRows > 0 ? `Page ${page} of ${Math.ceil(totalRows / pageSize)}` : 'Page 0 of 0'}
+              {loading ? 'Load ho raha hai…' : totalRows > 0 ? `Page ${page} of ${Math.ceil(totalRows / pageSize)}` : 'Koi payout nahi'}
             </span>
             <Button variant="outline" size="sm" onClick={() => setPage(p => p - 1)} disabled={page === 1}>Previous</Button>
             <Button variant="outline" size="sm" onClick={() => setPage(p => p + 1)} disabled={(page * pageSize) >= totalRows}>Next</Button>

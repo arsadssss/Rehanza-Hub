@@ -89,20 +89,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   });
   const [availableAccounts, setAvailableAccounts] = useState<Account[]>([]);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const [photoKnown, setPhotoKnown] = useState(false);
+  const [pendingTasks, setPendingTasks] = useState<{ id: string; task_name: string; task_date: string }[] | null>(null);
+  const loadPendingTasks = async () => {
+    try {
+      const res = await apiFetch('/api/tasks?status=Pending&pageSize=5');
+      const json = await res.json();
+      setPendingTasks(Array.isArray(json?.data) ? json.data : []);
+    } catch { setPendingTasks([]); }
+  };
 
   // Profile photo for the avatar (falls back to initial letter).
   useEffect(() => {
     let cancelled = false;
+    // Cached photo pehle dikhao taaki letter flash na ho.
+    try {
+      const cached = sessionStorage.getItem('profile_photo');
+      if (cached) { setProfilePhoto(cached); setPhotoKnown(true); }
+    } catch { /* ignore */ }
     (async () => {
       try {
         const res = await apiFetch('/api/users/me');
-        if (!res.ok) return;
+        if (!res.ok) { if (!cancelled) setPhotoKnown(true); return; }
         const json = await res.json();
-        if (!cancelled && json?.success && json.data?.photo) {
-          setProfilePhoto(json.data.photo);
+        if (!cancelled && json?.success) {
+          const photo = json.data?.photo ?? null;
+          setProfilePhoto(photo);
+          try {
+            if (photo) sessionStorage.setItem('profile_photo', photo);
+            else sessionStorage.removeItem('profile_photo');
+          } catch { /* ignore */ }
         }
       } catch {
         // Avatar keeps the initial-letter fallback.
+      } finally {
+        if (!cancelled) setPhotoKnown(true);
       }
     })();
     const handleProfileUpdate = (e: Event) => {
@@ -237,9 +258,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   title={item.label}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'relative z-10 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors duration-300 lg:px-4',
+                    'relative z-10 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors duration-200 lg:px-4',
                     isActive
-                      ? 'text-background'
+                      ? 'text-background delay-100'
                       : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
                   )}
                 >
@@ -254,7 +275,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex shrink-0 items-center gap-2">
             {/* New Order */}
             <Link
-              href="/website"
+              href="/marketplace"
               title="Open Rehanza Store orders"
               className="hidden h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-black text-primary-foreground shadow-[0_8px_20px_rgba(255,90,31,0.30)] transition-all hover:bg-primary/90 active:scale-95 2xl:flex"
             >
@@ -270,14 +291,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="Open Rehanza AI Business Copilot"
               aria-expanded={isAiOpen}
               className={cn(
-                'flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-black uppercase tracking-wider transition-all active:scale-95',
+                'flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-black uppercase tracking-wider transition-all active:scale-95',
                 isAiOpen
                   ? 'bg-primary text-primary-foreground shadow-[0_8px_20px_rgba(255,90,31,0.35)]'
                   : 'bg-primary/10 text-primary hover:bg-primary/15'
               )}
             >
               <Sparkles className="h-4 w-4" />
-              <span className="hidden xl:inline">Copilot</span>
+              <span className="hidden shrink-0 xl:inline">Copilot</span>
             </button>
 
             {/* Account switcher — compact pill, always visible */}
@@ -377,16 +398,46 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <RefreshCw className="h-[18px] w-[18px]" />
               </button>
-              <button
-                type="button"
-                onClick={() => router.push('/tasks')}
-                title="Notifications & Tasks"
-                aria-label="Notifications and tasks"
-                className="relative flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <Bell className="h-[18px] w-[18px]" />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
-              </button>
+              <DropdownMenu onOpenChange={(open) => { if (open) loadPendingTasks(); }}>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    title="Notifications"
+                    aria-label="Notifications"
+                    className="relative flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <Bell className="h-[18px] w-[18px]" />
+                    <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72 rounded-[1.25rem] p-2">
+                  <DropdownMenuLabel className="text-xs font-black uppercase tracking-wider">
+                    Pending Tasks{pendingTasks ? ` (${pendingTasks.length}${pendingTasks.length === 5 ? '+' : ''})` : ''}
+                  </DropdownMenuLabel>
+                  {pendingTasks === null ? (
+                    <p className="px-2 py-3 text-xs font-semibold text-muted-foreground">Load ho raha hai…</p>
+                  ) : pendingTasks.length === 0 ? (
+                    <p className="px-2 py-3 text-xs font-semibold text-muted-foreground">Koi pending task nahi 🎉</p>
+                  ) : (
+                    pendingTasks.map((t) => (
+                      <DropdownMenuItem key={t.id} asChild className="rounded-xl">
+                        <Link href="/tasks?status=Pending" className="flex flex-col items-start gap-0.5">
+                          <span className="text-sm font-bold text-foreground">{t.task_name}</span>
+                          {t.task_date && (
+                            <span className="text-[11px] font-semibold text-muted-foreground">
+                              {new Date(t.task_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                          )}
+                        </Link>
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild className="rounded-xl">
+                    <Link href="/tasks" className="text-sm font-black text-primary">Tasks dekho →</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             {/* Profile chip (reference): avatar + name + email + chevron */}
@@ -405,11 +456,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   <Avatar className="h-9 w-9">
                     {profilePhoto ? (
-                      <AvatarImage src={profilePhoto} alt={userName} className="object-cover" />
-                    ) : null}
-                    <AvatarFallback className="bg-foreground text-xs font-black text-background">
-                      {firstLetter}
-                    </AvatarFallback>
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={profilePhoto} alt={userName} className="h-full w-full object-cover" />
+                    ) : !photoKnown ? (
+                      <span className="block h-full w-full animate-pulse bg-muted" aria-hidden />
+                    ) : (
+                      <AvatarFallback className="bg-foreground text-xs font-black text-background">
+                        {firstLetter}
+                      </AvatarFallback>
+                    )}
                   </Avatar>
                   <span className="hidden max-w-[150px] flex-col text-left leading-tight xl:flex">
                     <span
@@ -473,7 +528,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   );
                 })}
                 <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-2.5 py-2 text-xs font-bold 2xl:hidden">
-                  <Link href="/website" className="flex items-center gap-2">
+                  <Link href="/marketplace" className="flex items-center gap-2">
                     <Plus className="h-3.5 w-3.5 text-muted-foreground" />
                     New Order
                   </Link>
@@ -510,7 +565,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className={cn('group relative', railButtonClass(isActive))}
                   >
                     <item.icon className="h-[18px] w-[18px]" />
-                    <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-4 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 lg:block">
+                    <span className="pointer-events-none absolute left-full top-1/2 z-[60] ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 lg:block">
                       {item.label}
                     </span>
                   </Link>
@@ -527,7 +582,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={cn('group relative', railButtonClass(false))}
               >
                 <CircleHelp className="h-[18px] w-[18px]" />
-                <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-4 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 lg:block">
+                <span className="pointer-events-none absolute left-full top-1/2 z-[60] ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 lg:block">
                   Help
                 </span>
               </Link>
@@ -539,7 +594,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="group relative flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-all duration-200 hover:bg-destructive/10 hover:text-destructive"
               >
                 <LogOut className="h-[18px] w-[18px]" />
-                <span className="pointer-events-none absolute left-full top-1/2 z-50 ml-4 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 lg:block">
+                <span className="pointer-events-none absolute left-full top-1/2 z-[60] ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[11px] font-bold text-background opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 lg:block">
                   Logout
                 </span>
               </button>

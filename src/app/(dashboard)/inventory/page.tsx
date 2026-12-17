@@ -345,7 +345,7 @@ export default function InventoryPage() {
               onClick={() => setActiveTab('inventory')}
               className={`h-9 px-3.5 text-xs font-bold rounded-full transition-all ${
                 activeTab === 'inventory'
-                  ? 'bg-foreground text-background shadow-sm'
+                  ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
                   : 'text-muted-foreground hover:text-foreground hover:bg-card'
               }`}
             >
@@ -359,7 +359,7 @@ export default function InventoryPage() {
               onClick={() => setActiveTab('movements')}
               className={`h-9 px-3.5 text-xs font-bold rounded-full transition-all ${
                 activeTab === 'movements'
-                  ? 'bg-foreground text-background shadow-sm'
+                  ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
                   : 'text-muted-foreground hover:text-foreground hover:bg-card'
               }`}
             >
@@ -553,7 +553,7 @@ export default function InventoryPage() {
                   onClick={() => setStatusFilter('all')}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
                     statusFilter === 'all'
-                      ? 'bg-foreground text-background shadow-sm'
+                      ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
                       : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >
@@ -564,7 +564,7 @@ export default function InventoryPage() {
                   onClick={() => setStatusFilter('Healthy')}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
                     statusFilter === 'Healthy'
-                      ? 'bg-foreground text-background shadow-sm'
+                      ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
                       : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >
@@ -575,7 +575,7 @@ export default function InventoryPage() {
                   onClick={() => setStatusFilter('Low Stock')}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
                     statusFilter === 'Low Stock'
-                      ? 'bg-foreground text-background shadow-sm'
+                      ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
                       : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >
@@ -586,7 +586,7 @@ export default function InventoryPage() {
                   onClick={() => setStatusFilter('Out of Stock')}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
                     statusFilter === 'Out of Stock'
-                      ? 'bg-foreground text-background shadow-sm'
+                      ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
                       : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   }`}
                 >

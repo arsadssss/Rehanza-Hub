@@ -237,14 +237,14 @@ export function SkuCostMaster({
             <div className="px-3 py-1.5 rounded-full border border-border bg-card flex items-center gap-1.5 text-xs text-foreground">
               <Package className="h-3.5 w-3.5 text-primary" />
               <span className="font-semibold text-muted-foreground">Total:</span>
-              <span className="font-black text-foreground">{summary.totalSkus}</span>
+              <span className="font-black text-foreground">{loading ? "…" : summary.totalSkus}</span>
             </div>
 
             {/* Configured Pill */}
             <div className="px-3 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 flex items-center gap-2 text-xs">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               <span className="font-semibold text-foreground">Configured:</span>
-              <span className="font-black text-foreground">{summary.configuredSkus}</span>
+              <span className="font-black text-foreground">{loading ? "…" : summary.configuredSkus}</span>
             </div>
 
             {/* Pending Pill (clickable to filter) */}
@@ -263,7 +263,7 @@ export function SkuCostMaster({
             >
               <AlertTriangle className="h-4 w-4 text-amber-600" />
               <span className="font-semibold">Pending Setup:</span>
-              <span className="font-black text-amber-600">{summary.pendingSkus}</span>
+              <span className="font-black text-amber-600">{loading ? "…" : summary.pendingSkus}</span>
             </button>
 
             <Button

@@ -8,7 +8,7 @@ html {
 }
 
 :root:not(.theme-blue) body {
-  font-family: 'PT Sans', sans-serif;
+  font-family: 'Noto Sans', 'PT Sans', sans-serif;
   min-height: 100vh;
   background-color: #f4f4f5;
   color: #141414;

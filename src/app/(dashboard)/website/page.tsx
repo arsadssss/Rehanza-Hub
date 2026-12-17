@@ -1,7 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { WebsiteStoreContent } from '../_components/website-store-content';
-
+// Sales Channels ka ek hi page hai: /marketplace. Purana /website duplicate tha.
 export default function WebsitePage() {
-  return <WebsiteStoreContent />;
+  redirect('/marketplace');
 }

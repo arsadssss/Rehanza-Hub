@@ -218,7 +218,7 @@ export function WebsiteOrdersPanel() {
               </DropdownMenuContent>
             </DropdownMenu>
             <Link
-              href="/website"
+              href="/marketplace"
               className="flex items-center gap-1 text-xs font-black text-primary transition-colors hover:opacity-80"
             >
               View all <ArrowUpRight className="h-3.5 w-3.5" />
@@ -361,7 +361,7 @@ export function WebsiteOrdersPanel() {
                         </td>
                         <td className="whitespace-nowrap py-3.5 text-right">
                           <Link
-                            href="/website"
+                            href="/marketplace"
                             title="View order on the Rehanza Store page"
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                           >
@@ -379,7 +379,7 @@ export function WebsiteOrdersPanel() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="rounded-xl border-border bg-card p-1 text-foreground shadow-2xl">
                               <DropdownMenuItem asChild>
-                                <Link href="/website" className="cursor-pointer rounded-lg px-2.5 py-2 text-xs hover:bg-muted/60">
+                                <Link href="/marketplace" className="cursor-pointer rounded-lg px-2.5 py-2 text-xs hover:bg-muted/60">
                                   Open on Rehanza Store page
                                 </Link>
                               </DropdownMenuItem>

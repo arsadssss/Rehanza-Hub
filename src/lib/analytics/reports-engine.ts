@@ -411,65 +411,27 @@ export async function generateManagementReport(
     totalLeakagePercentage: safeDiv(totalLeakageAmount, currRev),
   };
 
-  // Cost Structure Waterfall
+  // Cost Structure Waterfall — mathematically continuous.
+  // NetProfit = settlement - COGS - packaging - ads - fees + claims + |tcs| + |tds|
+  // (financial-calculator.ts). Logistics is already inside settlement, so it is
+  // NOT deducted again here. Every step: runningTotal = previous + amount.
+  const settlementAmount = currentFinancials.settlementAmount;
+  const settlementGap = round2(currRev - settlementAmount);
+  const taxCreditsAmount = round2(costs.claims + Math.abs(costs.tcs) + Math.abs(costs.tds));
   let running = currRev;
+  const step = (label: string, amount: number, type: WaterfallStep['type']): WaterfallStep => {
+    running = round2(running + amount);
+    return { label, amount: round2(amount), type, runningTotal: running, percentOfGross: safeDiv(Math.abs(amount), currRev) };
+  };
   const costWaterfall: WaterfallStep[] = [
-    {
-      label: 'Gross Invoice Sales',
-      amount: currRev,
-      type: 'starting',
-      runningTotal: running,
-      percentOfGross: 100,
-    },
-    {
-      label: 'Marketplace Deductions & Fees',
-      amount: -marketplaceFeesAmount,
-      type: 'deduction',
-      runningTotal: round2((running -= marketplaceFeesAmount)),
-      percentOfGross: safeDiv(marketplaceFeesAmount, currRev),
-    },
-    {
-      label: 'Cost of Goods Sold (COGS)',
-      amount: -cogsAmount,
-      type: 'deduction',
-      runningTotal: round2((running -= cogsAmount)),
-      percentOfGross: safeDiv(cogsAmount, currRev),
-    },
-    {
-      label: 'Packaging Materials',
-      amount: -packagingAmount,
-      type: 'deduction',
-      runningTotal: round2((running -= packagingAmount)),
-      percentOfGross: safeDiv(packagingAmount, currRev),
-    },
-    {
-      label: 'Logistics (Forward & Return)',
-      amount: -logisticsTotalAmount,
-      type: 'deduction',
-      runningTotal: round2((running -= logisticsTotalAmount)),
-      percentOfGross: safeDiv(logisticsTotalAmount, currRev),
-    },
-    {
-      label: 'Campaign Ad Spend',
-      amount: -adSpendAmount,
-      type: 'deduction',
-      runningTotal: round2((running -= adSpendAmount)),
-      percentOfGross: safeDiv(adSpendAmount, currRev),
-    },
-    {
-      label: 'Tax Credits & Claims (TCS/TDS/Claims)',
-      amount: round2(taxesAmount + costs.claims),
-      type: 'addition',
-      runningTotal: round2(currProfit),
-      percentOfGross: safeDiv(taxesAmount + costs.claims, currRev),
-    },
-    {
-      label: 'Final Realized Net Profit',
-      amount: currProfit,
-      type: 'final',
-      runningTotal: currProfit,
-      percentOfGross: safeDiv(currProfit, currRev),
-    },
+    { label: 'Gross Invoice Sales', amount: currRev, type: 'starting', runningTotal: running, percentOfGross: 100 },
+    step('Marketplace Deductions, Returns & Settlement Gap', -settlementGap, 'deduction'),
+    step('Cost of Goods Sold (COGS)', -cogsAmount, 'deduction'),
+    step('Packaging Materials', -packagingAmount, 'deduction'),
+    step('Campaign Ad Spend', -adSpendAmount, 'deduction'),
+    step('Marketplace Fees', -marketplaceFeesAmount, 'deduction'),
+    step('Tax Credits & Claims (TCS/TDS/Claims)', taxCreditsAmount, 'addition'),
+    { label: 'Final Realized Net Profit', amount: currProfit, type: 'final', runningTotal: currProfit, percentOfGross: safeDiv(currProfit, currRev) },
   ];
 
   // 6. SETTLEMENT & RECONCILIATION INTELLIGENCE

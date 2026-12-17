@@ -225,10 +225,19 @@ export function ProfileForm({
         <div className="absolute -top-12 left-1/2 -translate-x-1/2 md:left-10 md:translate-x-0">
           <div className="relative">
             <Avatar className="h-24 w-24 border-4 border-card shadow-sm">
-              {photo ? <AvatarImage src={photo} alt={name} className="object-cover" /> : null}
+              {photo ? (
+                // Plain img: Radix AvatarImage data-URL photo par fallback
+                // dikha deta tha, isliye direct render.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photo} alt={name} className="h-full w-full object-cover" />
+              ) : loadingProfile ? (
+                <span className="block h-full w-full animate-pulse bg-muted" aria-label="Photo load ho raha hai" />
+              ) : null}
+              {!photo && !loadingProfile ? (
               <AvatarFallback className="bg-primary text-2xl font-bold text-primary-foreground">
                 {firstLetter}
               </AvatarFallback>
+              ) : null}
             </Avatar>
             <button
               type="button"

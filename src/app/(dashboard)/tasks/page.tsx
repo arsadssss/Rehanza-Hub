@@ -440,7 +440,14 @@ export default function TasksPage() {
         }
     };
 
-    const todayTasks = todayTasksAll;
+    // Today queue = sirf aaj (IST) ki deadline wale tasks; purani deadline
+    // wale is_today tasks yahan nahi dikhenge.
+    const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const todayTasks = todayTasksAll.filter((t) => {
+      if (!t.task_date) return false;
+      const d = new Date(t.task_date);
+      return !isNaN(d.getTime()) && d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === todayIST;
+    });
 
     if (!isMounted) {
         return <div className="p-6 space-y-6"><Skeleton className="h-32 w-full" /><Skeleton className="h-64 w-full" /></div>;

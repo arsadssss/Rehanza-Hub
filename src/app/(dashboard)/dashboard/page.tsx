@@ -107,7 +107,7 @@ interface PlatformWallet {
   count: number;
 }
 
-const PLATFORM_ORDER = ['Amazon', 'Flipkart', 'Meesho', 'Myntra'];
+const PLATFORM_ORDER = ['Amazon', 'Flipkart', 'Meesho', 'Myntra', 'Website'];
 
 /** Left big balance card (reference Total Balance + Wallets row). */
 const BalanceCard = ({
@@ -172,9 +172,9 @@ const BalanceCard = ({
         <div className="mt-auto pt-6">
           <div className="border-t border-border pt-4">
             <p className="text-xs font-bold text-muted-foreground">
-              Platform Wallets <span className="font-medium">| {cells.filter((c) => c.active).length} active</span>
+              Platform Wallets · Available Balance (All Time) <span className="font-medium">| {cells.filter((c) => c.active).length} active</span>
             </p>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
               {cells.map((cell) => (
                 <Link
                   key={cell.name}
@@ -323,6 +323,7 @@ export default function DashboardPage() {
     endDate: undefined,
   } as ReconciliationDateFilter);
   const [periodLabel, setPeriodLabel] = useState<string>('Last 7 Days');
+  const [chartLabel, setChartLabel] = useState<string>('Last 7 Days');
 
   const netProfitPeriodLabel = useMemo(() => {
     if (periodLabel && periodLabel !== 'All Available Data') {
@@ -373,7 +374,7 @@ export default function DashboardPage() {
         apiFetch(`/api/dashboard${rangeQs}`, { headers }),
         apiFetch(`/api/reconciliation/financials${qs}`, { headers }),
         apiFetch(`/api/reconciliation/daily-analytics${qs}`, { headers }),
-        apiFetch(`/api/payments-summary${rangeQs}`, { headers }),
+        apiFetch(`/api/payments-summary`, { headers }), // wallets = all-time available balance
       ]);
 
       // 1. Process Operational Dashboard API response
@@ -415,17 +416,40 @@ export default function DashboardPage() {
         setFinancialsError('Reconciliation financials API unavailable');
       }
 
-      // 3. Process Reconciliation Daily Analytics API response
+      // 3. Process Reconciliation Daily Analytics API response.
+      // Last 7 days me activity na ho to latest available reconciliation
+      // trend dikhao (chart khali na rahe), label saaf batao.
+      let trends: DailyTrendMetric[] = [];
       if (dailyRes.status === 'fulfilled' && dailyRes.value.ok) {
         try {
           const day = await dailyRes.value.json();
-          if (day.success) {
-            setReconciliationDailyTrends(day.dailyTrends || []);
-          }
+          if (day.success) trends = day.dailyTrends || [];
         } catch (e) {
           console.error('Error parsing daily analytics response:', e);
         }
       }
+      const hasActivity = trends.some((d) => (d.revenue || 0) !== 0 || (d.settlement || 0) !== 0 || (d.profit || 0) !== 0);
+      if (!hasActivity) {
+        try {
+          const allRes = await apiFetch(`/api/reconciliation/daily-analytics`, { headers });
+          if (allRes.ok) {
+            const all = await allRes.json();
+            const allTrends: DailyTrendMetric[] = all.success ? (all.dailyTrends || []) : [];
+            const active = allTrends.filter((d) => (d.revenue || 0) !== 0 || (d.settlement || 0) !== 0 || (d.profit || 0) !== 0);
+            if (active.length > 0) {
+              trends = active.slice(-30);
+              setChartLabel('Latest available data (Last 7 Days me activity nahi)');
+            } else {
+              setChartLabel('Last 7 Days');
+            }
+          }
+        } catch (e) {
+          console.error('Error fetching fallback daily analytics:', e);
+        }
+      } else {
+        setChartLabel('Last 7 Days');
+      }
+      setReconciliationDailyTrends(trends);
 
       // 4. Platform wallets (balance card mini-row)
       if (walletsRes.status === 'fulfilled' && walletsRes.value.ok) {
@@ -609,7 +633,7 @@ export default function DashboardPage() {
           <DailyFinancialTrends
             dailyTrends={reconciliationDailyTrends}
             loading={loading}
-            periodLabel={periodLabel}
+            periodLabel={chartLabel}
           />
         </CardIn>
 

@@ -36,4 +36,4 @@ export function useGlidePill(activeIndex: number, deps: unknown[] = [], fixedWid
 }
 
 export const glidePillClass =
-  'pointer-events-none absolute left-0 top-0 rounded-full bg-foreground shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';
+  'pointer-events-none absolute left-0 top-0 rounded-full bg-foreground shadow-sm transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';

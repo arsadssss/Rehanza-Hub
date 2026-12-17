@@ -357,7 +357,7 @@ export function AddTaskModal({ isOpen, onClose, onSuccess, task }: AddTaskModalP
               )}
             />
 
-            <DialogFooter className="pt-2">
+            <DialogFooter className="sticky bottom-0 -mx-6 -mb-6 bg-card px-6 pb-6 pt-3 border-t border-border">
               <Button type="button" variant="ghost" onClick={onClose} className="rounded-full font-semibold px-6">Cancel</Button>
               <Button type="submit" disabled={isSubmitting} className="font-semibold h-11 px-8 rounded-full">
                 {isSubmitting ? 'COMMITTING...' : (isEditMode ? 'UPDATE TASK' : 'AUTHORIZE TASK')}
