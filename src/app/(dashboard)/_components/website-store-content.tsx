@@ -395,7 +395,7 @@ export function WebsiteStoreContent() {
               ) : (
                 <p className="text-2xl font-bold tracking-tight text-white mt-1">{formatINR(summary?.sales_today ?? 0)}</p>
               )}
-              <p className="text-xs finexy-sub mt-1">{summary?.currency || 'INR'}</p>
+              <p className="text-xs finexy-sub mt-1">₹</p>
             </CardContent>
           </Card>
           <Card className="sm:col-span-2">

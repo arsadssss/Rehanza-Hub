@@ -137,18 +137,37 @@ export async function getDashboardSummary(): Promise<RehanzaSummary> {
   return normaliseSummary(body.data);
 }
 
+/**
+ * The REHANZA API serialises order dates with WC_DateTime->date('c'), which
+ * yields the site-timezone (Asia/Kolkata) wall time but labels it +00:00.
+ * Verified 17 Dec 2026: order #1151 date_created "2026-12-17T09:58:24+00:00"
+ * while the new-order email arrived 04:28 UTC (= 09:58 IST). Parsing the
+ * label literally shifts every order +5:30 into the future, so re-label
+ * order timestamps as +05:30 before any display formatting.
+ */
+function normaliseOrderDates(order: RehanzaOrder): RehanzaOrder {
+  const fix = (value: string | null | undefined) =>
+    typeof value === 'string' ? value.replace(/\+00:00$/, '+05:30') : value;
+  return {
+    ...order,
+    date_created: fix(order.date_created) as string,
+    date_modified: fix(order.date_modified) as string,
+  };
+}
+
 export async function getOrders(
   params?: RehanzaListParams & { status?: string }
 ): Promise<RehanzaListResponse<RehanzaOrder>> {
-  return request<RehanzaListResponse<RehanzaOrder>>(
+  const body = await request<RehanzaListResponse<RehanzaOrder>>(
     '/orders',
     listParams(params)
   );
+  return { ...body, data: (body.data || []).map(normaliseOrderDates) };
 }
 
 export async function getOrder(id: number): Promise<RehanzaOrder> {
   const body = await request<RehanzaItemResponse<RehanzaOrder>>(`/orders/${id}`);
-  return body.data;
+  return normaliseOrderDates(body.data);
 }
 
 export async function getProducts(
