@@ -130,7 +130,7 @@ const BalanceCard = ({
     <Card className="h-full transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(16,16,16,0.10)]">
       <CardContent className="flex h-full flex-col p-6">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-semibold text-muted-foreground">Total Payment Received · Last 7 Days</p>
+          <p className="text-sm font-semibold text-muted-foreground">Total Payout Received (Shop + Lifestyle)</p>
           <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 text-[11px] font-bold text-foreground">
             <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-black text-white">
               {accountName.charAt(0).toUpperCase()}
@@ -143,15 +143,20 @@ const BalanceCard = ({
         {loading ? (
           <Skeleton className="mt-3 h-11 w-44 bg-muted" />
         ) : (
-          <h2 className="mt-2 font-headline text-4xl font-black leading-none tracking-tight text-foreground">
-            <AnimatedValue value={value} isCurrency />
-          </h2>
+          <div className="mt-3 flex items-center gap-3 text-left">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-white">
+              <Wallet className="h-6 w-6" />
+            </span>
+            <h2 className="font-headline text-4xl font-black leading-none tracking-tight text-foreground">
+              <AnimatedValue value={value} isCurrency />
+            </h2>
+          </div>
         )}
         <p className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
           <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-black text-emerald-600">
             <TrendingUp className="h-3 w-3" /> Live
           </span>
-          Received payouts, last 7 days · all-time Finance page par
+          Dono account ke total received payouts · all-time
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
@@ -370,11 +375,12 @@ export default function DashboardPage() {
       const rangeQs = `?fromDate=${last7.fromDate}&toDate=${last7.toDate}`;
 
       // Execute endpoints concurrently via allSettled for resilience
-      const [dashRes, finRes, dailyRes, walletsRes] = await Promise.allSettled([
+      const [dashRes, finRes, dailyRes, walletsRes, bothRes] = await Promise.allSettled([
         apiFetch(`/api/dashboard${rangeQs}`, { headers }),
         apiFetch(`/api/reconciliation/financials${qs}`, { headers }),
         apiFetch(`/api/reconciliation/daily-analytics${qs}`, { headers }),
         apiFetch(`/api/payments-summary`, { headers }), // wallets = all-time available balance
+        apiFetch(`/api/payments-summary?accountId=all`), // dono account total payout
       ]);
 
       // 1. Process Operational Dashboard API response
@@ -450,6 +456,14 @@ export default function DashboardPage() {
         setChartLabel('Last 7 Days');
       }
       setReconciliationDailyTrends(trends);
+
+      // 4b. Dono account total payout (balance card headline)
+      if (bothRes.status === 'fulfilled' && bothRes.value.ok) {
+        try {
+          const b = await bothRes.value.json();
+          if (b.success) setTotalPaymentReceived(Number(b.total_received || 0));
+        } catch (e) { console.error('Error parsing both-accounts payout:', e); }
+      }
 
       // 4. Platform wallets (balance card mini-row)
       if (walletsRes.status === 'fulfilled' && walletsRes.value.ok) {

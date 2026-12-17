@@ -7,6 +7,7 @@ export async function GET(request: Request) {
   try {
     const { searchParams: sp0 } = new URL(request.url);
     const accountId = sp0.get("accountId") || request.headers.get("x-account-id");
+    const allAccounts = accountId === "all";
     if (!accountId) {
       return NextResponse.json({ success: false, message: "Account not selected" }, { status: 400 });
     }
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
       sql`
         SELECT COALESCE(SUM(amount), 0) as total_received
         FROM platform_payouts
-        WHERE is_deleted = false AND account_id = ${accountId}
+        WHERE is_deleted = false AND (${allAccounts} OR account_id = ${accountId})
           AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
           AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
       `,
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
                COALESCE(SUM(amount), 0) as total,
                COUNT(*)::int as count
         FROM platform_payouts
-        WHERE is_deleted = false AND account_id = ${accountId}
+        WHERE is_deleted = false AND (${allAccounts} OR account_id = ${accountId})
           AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
           AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
         GROUP BY platform
