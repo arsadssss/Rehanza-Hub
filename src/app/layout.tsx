@@ -10,11 +10,21 @@ import { authOptions } from "@/lib/auth"
 export const metadata: Metadata = {
   title: 'Rehanza Hub',
   description: 'CRM for REHANZA Brand',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    title: 'Rehanza',
+    statusBarStyle: 'default',
+  },
   icons: {
     icon: '/images/favicon.png',
     shortcut: '/images/favicon.png',
-    apple: '/images/favicon.png',
+    apple: '/apple-touch-icon.png',
   },
+};
+
+export const viewport = {
+  themeColor: '#ff5a1f',
 };
 
 export default async function RootLayout({
