@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { BellRing } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { currentDevice, updateDevice } from '@/lib/order-alerts/device';
 
@@ -25,12 +24,14 @@ export function OrderPush() {
         if (!result.publicKey) setMessage('Waiting for server push configuration.');
         else if (Notification.permission === 'denied')
           setMessage('Allow notifications in your device settings first.');
+        else if (result.active && Notification.permission === 'granted')
+          setMessage('Order and payout alerts enabled on this device.');
       })
       .catch(() => setMessage('Unable to check this device. Reload to retry.'))
       .finally(() => setBusy(false));
   }, []);
 
-  async function change(action: 'enable' | 'disable' | 'test') {
+  async function change(action: 'enable' | 'disable') {
     setBusy(true);
     setMessage('');
     try {
@@ -55,12 +56,10 @@ export function OrderPush() {
           setMessage('Please enable notifications again.');
           return;
         }
-        await updateDevice(action, device);
-        if (action === 'disable') {
-          setActive(false);
-          await device.unsubscribe();
-          setMessage('Order and payout alerts off on this device.');
-        } else setMessage('Test sent. Check your notifications.');
+        await updateDevice('disable', device);
+        setActive(false);
+        await device.unsubscribe();
+        setMessage('Order and payout alerts off on this device.');
       }
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Could not update this device.');
@@ -86,11 +85,6 @@ export function OrderPush() {
           onCheckedChange={(on) => change(on ? 'enable' : 'disable')}
         />
       </div>
-      {active && (
-        <Button variant="outline" type="button" disabled={busy} onClick={() => change('test')}>
-          Send test notification
-        </Button>
-      )}
       <p role="status" className="text-sm font-semibold">
         {message}
       </p>
