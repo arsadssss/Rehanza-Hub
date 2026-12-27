@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -52,6 +52,9 @@ function Pill({
 
 export default function MarketplacePage() {
   const [view, setView] = useState<"store" | "orders">("store");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab')==='orders') setView('orders');
+  }, []);
   return (
     <div>
       <div className="flex gap-2 overflow-x-auto px-4 pt-4 md:px-6 md:pt-6">

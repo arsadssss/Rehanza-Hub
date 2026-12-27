@@ -224,7 +224,8 @@ export function MarketplaceOrders() {
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.message || "Could not save order");
-      toast({ title: editing ? "Order updated" : "Order added" });
+      if (!editing && json.alert) window.dispatchEvent(new CustomEvent('crm-activity',{detail:json.alert}));
+      else toast({ title: editing ? "Order updated" : "Order added" });
       setFormOpen(false);
       await load();
     } catch (e: any) {

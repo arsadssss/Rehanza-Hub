@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { recordActivity, notify } from '@/lib/order-alerts/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import {
@@ -61,7 +62,18 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const order = await createMarketplaceOrder(body);
-    return NextResponse.json({ success: true, data: order }, { status: 201 });
+    let alert = null;
+    if (!['Cancelled', 'RTO'].includes(order.status)) {
+      try {
+        alert = await recordActivity('market:' + order.id, {
+          kind:'order', platform:order.platform, product:order.product.slice(0,120),
+          qty:order.qty, amount:order.amount,
+        });
+        const event = alert;
+        if (event) after(() => notify(event));
+      } catch { console.error('Marketplace alert failed', order.id); }
+    }
+    return NextResponse.json({ success: true, data: order, alert }, { status: 201 });
   } catch (error: any) {
     return errorResponse(error, 'Could not add order');
   }

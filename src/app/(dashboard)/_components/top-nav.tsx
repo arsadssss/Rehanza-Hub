@@ -4,7 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useRef, useState } from 'react';
-import { signOut, useSession } from 'next-auth/react';
+import { signOutDevice } from '@/lib/order-alerts/device';
+import { useSession } from 'next-auth/react';
 import {
   LayoutDashboard,
   Package,
@@ -446,7 +447,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
               <button
                 type="button"
-                onClick={() => signOut({ callbackUrl: '/login' })}
+                onClick={() => signOutDevice()}
                 title="Logout"
                 aria-label="Logout"
                 className="group relative flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-all duration-200 hover:bg-destructive/10 hover:text-destructive"

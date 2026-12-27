@@ -1,5 +1,7 @@
 import { sql } from '@/lib/db';
-import { NextResponse } from 'next/server';
+import { requireSession, unauthorizedResponse } from '@/lib/rehanza/http';
+import { recordActivity, notify } from '@/lib/order-alerts/server';
+import { after, NextResponse } from 'next/server';
 
 export const revalidate = 0;
 
@@ -117,6 +119,7 @@ export async function GET(request: Request) {
  * Creates a new payout record injected with account context.
  */
 export async function POST(request: Request) {
+  if (!await requireSession()) return unauthorizedResponse();
   try {
     const accountId = request.headers.get("x-account-id");
     const body = await request.json();
@@ -141,7 +144,17 @@ export async function POST(request: Request) {
       RETURNING *;
     `;
 
-    return NextResponse.json({ success: true, data: result[0] }, { status: 201 });
+    let alert = null;
+    try {
+      const payout = result[0];
+      alert = await recordActivity('payout:' + payout.id, {
+        kind:'payout', platform:String(payout.platform).slice(0,50),
+        amount:Number(payout.amount), date:String(payout_date).slice(0,10),
+      });
+      const event = alert;
+      if (event) after(() => notify(event));
+    } catch { console.error('Payout alert failed'); }
+    return NextResponse.json({ success: true, data: result[0], alert }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ message: "Failed to create payout", error: error.message }, { status: 500 });
   }

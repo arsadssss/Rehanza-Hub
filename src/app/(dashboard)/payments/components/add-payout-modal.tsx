@@ -101,7 +101,10 @@ export function AddPayoutModal({ isOpen, onClose, onSuccess, payout, accountType
         throw new Error(errorData.message || `Failed to ${isEditMode ? 'update' : 'add'} payout.`);
       }
 
-      toast({
+      const saved = await res.json();
+      if (!isEditMode && saved.alert) {
+        window.dispatchEvent(new CustomEvent('crm-activity',{detail:saved.alert}));
+      } else toast({
         title: "Success",
         description: `Platform payout ${isEditMode ? 'updated' : 'added'} successfully.`,
       })

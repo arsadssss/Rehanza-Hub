@@ -1,3 +1,4 @@
+import { ActivityCards } from '@/components/activity-cards';
 import React from "react";
 import { AppShell } from "./_components/top-nav";
 import { AccountInitializer } from "@/components/account-initializer";
@@ -13,6 +14,7 @@ export default function DashboardLayout({
   return (
     <>
       <AccountInitializer />
+      <ActivityCards />
       <AiChatProvider>
         <AppShell>{children}</AppShell>
         <AiCopilotModal />

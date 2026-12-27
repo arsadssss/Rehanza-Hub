@@ -1,0 +1,231 @@
+.shade {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #12101890;
+  backdrop-filter: blur(4px);
+  animation: fade 0.25s both;
+}
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 81;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+.sheet {
+  --accent: #f45210;
+  --top: #ffdfc1;
+  --mid: #fff8ef;
+  position: relative;
+  pointer-events: auto;
+  color: #151515;
+  width: min(454px, 92vw);
+  max-height: 92dvh;
+  overflow: auto;
+  border-radius: 32px;
+  background: linear-gradient(var(--top), var(--mid) 27%, #fff 49%);
+  box-shadow:
+    0 24px 70px #14090945,
+    inset 0 0 0 1px #fff9;
+  text-align: center;
+  padding: 0 24px 22px;
+  animation: rise 0.45s cubic-bezier(0.18, 0.98, 0.33, 1.2) both;
+  outline: none;
+}
+.money {
+  --accent: #007b57;
+  --top: #b7f5d9;
+  --mid: #eefff6;
+}
+.art {
+  height: clamp(130px, 23dvh, 208px);
+  margin: 0 auto;
+  overflow: visible;
+  max-width: 100%;
+}
+.parcel,
+.badge,
+.slip,
+.stars {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 0.55s 0.09s both cubic-bezier(0.2, 0.9, 0.3, 1.35);
+}
+.slip {
+  animation: rise 0.48s 0.36s both cubic-bezier(0.15, 0.8, 0.3, 1.35);
+}
+.badge {
+  animation-delay: 0.59s;
+}
+.stars {
+  animation:
+    pop 0.6s 0.36s both,
+    shine 1.3s 1s infinite alternate;
+}
+.title {
+  font-size: clamp(26px, 7vw, 35px);
+  line-height: 1.18;
+  letter-spacing: -0.045em;
+  font-weight: 900;
+  animation: rise 0.4s 0.38s both;
+}
+.title b,
+.money .title {
+  color: var(--accent);
+}
+.sub {
+  font-size: 16px;
+  color: #615d5c;
+  margin: 7px 0 17px;
+  font-weight: 700;
+  animation: rise 0.4s 0.55s both;
+}
+.control {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: #ffffffdc;
+  border-radius: 50%;
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  border-top: 1px solid #eeeae6;
+  padding: 13px 0;
+  animation: rise 0.4s both;
+}
+.row img {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  object-fit: contain;
+}
+.row span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.36;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.row small {
+  display: block;
+  color: #746f6c;
+  font-size: 13px;
+}
+.row strong {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.open {
+  margin-top: 12px;
+  background: #151515;
+  color: white;
+  width: 100%;
+  height: 50px;
+  border-radius: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+  font-weight: bold;
+  animation: rise 0.4s 0.95s both;
+}
+.bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation: drain 5.5s 1s linear both;
+}
+.confetti {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 8px;
+  height: 13px;
+  border-radius: 2px;
+  animation: fly 2.1s ease-out both;
+  pointer-events: none;
+}
+@keyframes fly {
+  0% {
+    transform: translateY(-50px);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate(var(--x), var(--y)) rotate(220deg);
+  }
+  100% {
+    transform: translate(calc(var(--x) * 1.4), 55vh) rotate(690deg);
+    opacity: 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(26px) scale(0.95);
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.1) rotate(-16deg);
+    opacity: 0;
+  }
+}
+@keyframes shine {
+  to {
+    transform: scale(1.09);
+  }
+}
+@keyframes drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 600px) {
+  .sheet {
+    padding: 0 18px 18px;
+  }
+  .art {
+    height: 172px;
+  }
+  .row {
+    font-size: 15px;
+    gap: 9px;
+  }
+  .row strong {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage *,
+  .shade {
+    animation: none !important;
+  }
+  .confetti,
+  .bar {
+    display: none;
+  }
+}

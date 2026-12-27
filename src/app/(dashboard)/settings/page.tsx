@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import { OrderPush } from '@/components/order-push';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -465,6 +466,7 @@ export default function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="preferences" className="space-y-6">
+          <OrderPush />
             <SettingsForm
                 title="Appearance & Theme"
                 description="Choose your preferred workspace theme. Your choice is saved per session and persisted to your account."
