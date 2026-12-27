@@ -608,27 +608,45 @@ function addText(stack, text, font, color) {
 async function addNotificationCard(widget, item, compact) {
   const card = widget.addStack();
   card.backgroundColor = COLORS.card;
-  card.cornerRadius = compact ? 10 : 14;
-  card.setPadding(compact ? 4 : 6, 10, compact ? 4 : 6, 10);
+  card.cornerRadius = compact ? 16 : 18;
+  card.borderWidth = 1;
+  card.borderColor = new Color("#2A3D55");
+  card.setPadding(compact ? 8 : 10, 12, compact ? 8 : 10, 12);
   card.centerAlignContent();
 
   const bar = card.addStack();
   bar.backgroundColor = SEVERITY_COLORS[item.severity] || COLORS.blue;
   bar.cornerRadius = 2;
-  bar.size = new Size(4, compact ? 24 : 40);
+  bar.size = new Size(4, compact ? 38 : 48);
   card.addSpacer(8);
 
   let shown = false;
   const logoKey = item.platform ? PLATFORM_LOGO_KEYS[item.platform] : null;
   const isWebsite = item.platform === "Rehanza.in" || item.platform === "Website";
-  if (logoKey || isWebsite) {
+  // Sir ka order: real platform icon; payout par wallet, pending par package,
+  // low stock par warning. Cancel/RTO par platform logo hi (bar red rahegi).
+  const typeSymbol =
+    item.type === "payout" ? { name: "wallet.pass.fill", color: COLORS.gold }
+    : item.type === "pending_dispatch" ? { name: "shippingbox.fill", color: COLORS.gold }
+    : item.type === "low_stock" ? { name: "exclamationmark.triangle.fill", color: COLORS.red }
+    : null;
+  const iconSize = compact ? 22 : 26;
+  if (typeSymbol) {
+    const sym = SFSymbol.named(typeSymbol.name) || SFSymbol.named("creditcard.fill");
+    if (sym) {
+      sym.applyFont(Font.systemFont(iconSize));
+      const view = card.addImage(sym.image);
+      view.imageSize = new Size(iconSize, iconSize);
+      view.tintColor = typeSymbol.color;
+      shown = true;
+    }
+  } else if (logoKey || isWebsite) {
     const img = logoKey ? loadPlatformLogo(logoKey)
       : await loadLogo(API_BASE + "/icon-512.png", "rehanza");
     if (img) {
       const view = card.addImage(img);
-      const s = compact ? 16 : 20;
-      view.imageSize = new Size(s, s);
-      view.cornerRadius = 5;
+      view.imageSize = new Size(iconSize, iconSize);
+      view.cornerRadius = 6;
       shown = true;
     }
   }
@@ -641,7 +659,7 @@ async function addNotificationCard(widget, item, compact) {
   const titleRow = body.addStack();
   titleRow.centerAlignContent();
   addText(titleRow, item.title || "Notification",
-    Font.semiboldSystemFont(compact ? 11 : 12), COLORS.text);
+    Font.boldSystemFont(compact ? 15 : 16), COLORS.text);
   titleRow.addSpacer();
   addText(titleRow, relativeTime(item.createdAt),
     Font.systemFont(compact ? 9 : 10), COLORS.secondary);
@@ -652,9 +670,9 @@ async function addNotificationCard(widget, item, compact) {
   if (item.description) descParts.push(item.description);
   if (descParts.length) {
     const desc = body.addText(descParts.join(" · "));
-    desc.font = Font.systemFont(compact ? 10 : 11);
+    desc.font = Font.systemFont(compact ? 13 : 13);
     desc.textColor = COLORS.secondary;
-    desc.lineLimit = compact ? 1 : 2;
+    desc.lineLimit = 2;
     desc.minimumScaleFactor = 0.8;
   }
 
@@ -666,10 +684,10 @@ async function addNotificationCard(widget, item, compact) {
   }
   if (metaParts.length && !compact) {
     addText(body, metaParts.join(" · "),
-      Font.mediumSystemFont(10), COLORS.gold);
+      Font.boldSystemFont(13), COLORS.gold);
   } else if (metaParts.length && compact) {
     addText(body, metaParts.join(" · "),
-      Font.mediumSystemFont(9), COLORS.gold);
+      Font.boldSystemFont(12), COLORS.gold);
   }
 }
 
@@ -677,8 +695,13 @@ async function buildWidget(state) {
   const family = config.widgetFamily || "large";
   const isMedium = family === "medium" || family === "small";
   const widget = new ListWidget();
-  widget.backgroundColor = COLORS.bg;
-  widget.setPadding(isMedium ? 10 : 14, 14, isMedium ? 8 : 12, 14);
+  const gradient = new LinearGradient();
+  gradient.colors = [new Color("#16283F"), new Color("#101C2B"), new Color("#0B1420")];
+  gradient.locations = [0, 0.55, 1];
+  gradient.startPoint = new Point(0, 0);
+  gradient.endPoint = new Point(1, 1);
+  widget.backgroundGradient = gradient;
+  widget.setPadding(isMedium ? 12 : 14, 14, isMedium ? 10 : 12, 14);
   widget.url = CRM_URL;
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 
@@ -690,26 +713,29 @@ async function buildWidget(state) {
   const logo = await loadLogo(API_BASE + "/icon-512.png", "rehanza");
   if (logo) {
     const img = header.addImage(logo);
-    const s = isMedium ? 18 : 22;
+    const s = isMedium ? 24 : 28;
     img.imageSize = new Size(s, s);
     img.cornerRadius = 6;
     header.addSpacer(7);
   }
-  const titleStack = header.addStack();
-  titleStack.layoutVertically();
-  addText(titleStack, "REHANZA", Font.boldSystemFont(isMedium ? 13 : 15), COLORS.text);
-  if (!isMedium) addText(titleStack, "Notification Centre", Font.systemFont(10), COLORS.gold);
+  addText(header, "Notifications", Font.boldSystemFont(isMedium ? 17 : 19), COLORS.text);
   header.addSpacer();
-  if (state.tokenInvalid || state.stale) {
-    const label = state.tokenInvalid ? "Token invalid" : "Offline · stale";
-    const dot = header.addText("●");
-    dot.font = Font.systemFont(9);
-    dot.textColor = state.tokenInvalid ? COLORS.red : COLORS.amber;
-    header.addSpacer(4);
-    addText(header, label, Font.mediumSystemFont(10),
-      state.tokenInvalid ? COLORS.red : COLORS.amber);
-    header.addSpacer(8);
-  }
+  const statusLabel = state.tokenInvalid ? "Token invalid"
+    : state.stale ? "Offline · stale" : "Live";
+  const statusColor = state.tokenInvalid ? COLORS.red
+    : state.stale ? COLORS.amber : COLORS.green;
+  const pill = header.addStack();
+  pill.centerAlignContent();
+  pill.cornerRadius = 99;
+  pill.borderWidth = 1;
+  pill.borderColor = statusColor;
+  pill.setPadding(3, 9, 3, 9);
+  const dot = pill.addText("●");
+  dot.font = Font.systemFont(8);
+  dot.textColor = statusColor;
+  pill.addSpacer(4);
+  addText(pill, statusLabel, Font.semiboldSystemFont(11), statusColor);
+  header.addSpacer(8);
   const bell = SFSymbol.named("bell.fill");
   if (bell) {
     bell.applyFont(Font.systemFont(15));

@@ -602,22 +602,25 @@ async function addHeader(widget, state, compact) {
   const logo = await loadLogo(API_BASE + "/icon-512.png", "rehanza");
   if (logo) {
     const img = header.addImage(logo);
-    const s = compact ? 18 : 22;
+    const s = compact ? 22 : 28;
     img.imageSize = new Size(s, s);
-    img.cornerRadius = 6;
-    header.addSpacer(7);
+    img.cornerRadius = 8;
+    header.addSpacer(9);
   }
-  const titleStack = header.addStack();
-  titleStack.layoutVertically();
-  addText(titleStack, "REHANZA", Font.boldSystemFont(compact ? 13 : 15), COLORS.text);
-  if (!compact) addText(titleStack, "Live Orders", Font.systemFont(10), COLORS.gold);
+  addText(header, "REHANZA", Font.boldSystemFont(compact ? 16 : 19), COLORS.text);
   header.addSpacer();
   const status = statusOf(state);
-  const dot = header.addText("●");
-  dot.font = Font.systemFont(9);
+  const pill = header.addStack();
+  pill.centerAlignContent();
+  pill.cornerRadius = 99;
+  pill.borderWidth = 1;
+  pill.borderColor = status.color;
+  pill.setPadding(3, 9, 3, 9);
+  const dot = pill.addText("●");
+  dot.font = Font.systemFont(8);
   dot.textColor = status.color;
-  header.addSpacer(4);
-  addText(header, status.label, Font.mediumSystemFont(10), status.color);
+  pill.addSpacer(4);
+  addText(pill, status.label, Font.semiboldSystemFont(11), status.color);
 }
 
 function platformCells(data) {
@@ -647,16 +650,15 @@ function platformCells(data) {
   return cells;
 }
 
-async function addCellTop(card, cell, compact) {
-  const top = card.addStack();
-  top.centerAlignContent();
+async function addCellContent(card, cell, compact) {
+  card.centerAlignContent();
+  const iconSize = compact ? 18 : 24;
   let shown = false;
-  const iconSize = compact ? 13 : 16;
   if (cell.symbol) {
     const sym = SFSymbol.named(cell.symbol);
     if (sym) {
       sym.applyFont(Font.systemFont(iconSize));
-      const img = top.addImage(sym.image);
+      const img = card.addImage(sym.image);
       img.imageSize = new Size(iconSize, iconSize);
       img.tintColor = new Color(cell.accent);
       shown = true;
@@ -665,15 +667,22 @@ async function addCellTop(card, cell, compact) {
     const img = cell.logoKey ? loadPlatformLogo(cell.logoKey)
       : await loadLogo(cell.logo, cell.logoName);
     if (img) {
-      const view = top.addImage(img);
+      const view = card.addImage(img);
       view.imageSize = new Size(iconSize, iconSize);
-      view.cornerRadius = 4;
+      view.cornerRadius = 6;
       shown = true;
     }
   }
-  if (shown) top.addSpacer(4);
-  addText(top, compact ? cell.shortName : cell.name,
-    Font.mediumSystemFont(compact ? 9 : 10), new Color(cell.accent));
+  if (shown) card.addSpacer(8);
+  const name = card.addText(compact ? cell.shortName : cell.name);
+  name.font = Font.semiboldSystemFont(compact ? 11 : 13);
+  name.textColor = COLORS.text;
+  name.lineLimit = 2;
+  name.minimumScaleFactor = 0.75;
+  card.addSpacer();
+  const isPending = cell.logoName === "pending";
+  addText(card, cell.value, Font.boldSystemFont(compact ? 22 : 34),
+    isPending ? COLORS.gold : COLORS.text);
 }
 
 async function buildLarge(widget, state) {
@@ -699,19 +708,20 @@ async function buildLarge(widget, state) {
 
   // Summary
   const summary = widget.addStack();
-  summary.centerAlignContent();
+  summary.bottomAlignContent();
   const ordersStack = summary.addStack();
   ordersStack.layoutVertically();
-  addText(ordersStack, String(data.totalOrders), Font.boldSystemFont(32), COLORS.text);
-  addText(ordersStack, "Today's Orders", Font.systemFont(10), COLORS.secondary);
-  summary.addSpacer();
+  addText(ordersStack, "TODAY'S ORDERS", Font.semiboldSystemFont(11), COLORS.secondary);
+  addText(ordersStack, String(data.totalOrders), Font.boldSystemFont(48), COLORS.text);
+  summary.addSpacer(14);
+  const divider = summary.addStack();
+  divider.backgroundColor = new Color("#2A3D55");
+  divider.size = new Size(1, 58);
+  summary.addSpacer(14);
   const salesStack = summary.addStack();
   salesStack.layoutVertically();
-  const salesText = addText(salesStack, formatINR(data.totalSales),
-    Font.boldSystemFont(24), COLORS.gold);
-  salesText.rightAlignText();
-  const salesLabel = addText(salesStack, "Today's Sales", Font.systemFont(10), COLORS.secondary);
-  salesLabel.rightAlignText();
+  addText(salesStack, "TODAY'S SALES", Font.semiboldSystemFont(11), COLORS.secondary);
+  addText(salesStack, formatINR(data.totalSales), Font.boldSystemFont(38), COLORS.gold);
 
   if (state.partial) {
     widget.addSpacer(4);
@@ -722,24 +732,23 @@ async function buildLarge(widget, state) {
 
   // Platform grid 2 x 3 — sab cards equal size.
   const cells = platformCells(data);
-  const cardW = 148;
-  const cardH = 56;
+  const cardW = 163;
+  const cardH = 72;
   for (let row = 0; row < 3; row++) {
     const rowStack = widget.addStack();
-    rowStack.spacing = 8;
+    rowStack.spacing = 10;
     for (let col = 0; col < 2; col++) {
       const cell = cells[row * 2 + col];
       const card = rowStack.addStack();
-      card.layoutVertically();
       card.size = new Size(cardW, cardH);
       card.backgroundColor = COLORS.card;
-      card.cornerRadius = 14;
-      card.setPadding(7, 10, 7, 10);
-      await addCellTop(card, cell, false);
-      card.addSpacer(2);
-      addText(card, cell.value, Font.boldSystemFont(21), COLORS.text);
+      card.cornerRadius = 18;
+      card.borderWidth = cell.logoName === "pending" ? 2 : 1.5;
+      card.borderColor = new Color(cell.accent);
+      card.setPadding(10, 13, 10, 13);
+      await addCellContent(card, cell, false);
     }
-    if (row < 2) widget.addSpacer(8);
+    if (row < 2) widget.addSpacer(10);
   }
 
   widget.addSpacer(9);
@@ -776,11 +785,11 @@ async function buildMedium(widget, state) {
   // Compact summary ek line me.
   const summary = widget.addStack();
   summary.centerAlignContent();
-  addText(summary, String(data.totalOrders), Font.boldSystemFont(22), COLORS.text);
+  addText(summary, String(data.totalOrders), Font.boldSystemFont(34), COLORS.text);
   summary.addSpacer(5);
   addText(summary, "orders today", Font.systemFont(10), COLORS.secondary);
   summary.addSpacer();
-  addText(summary, formatINR(data.totalSales), Font.boldSystemFont(18), COLORS.gold);
+  addText(summary, formatINR(data.totalSales), Font.boldSystemFont(26), COLORS.gold);
   if (state.partial) {
     summary.addSpacer(5);
     addText(summary, "· website n/a", Font.systemFont(9), COLORS.amber);
@@ -789,21 +798,21 @@ async function buildMedium(widget, state) {
 
   // Compact grid 3 x 2 — sab cards equal size.
   const cells = platformCells(data);
-  const cardW = 97;
-  const cardH = 38;
+  const cardW = 106;
+  const cardH = 44;
   for (let row = 0; row < 2; row++) {
     const rowStack = widget.addStack();
     rowStack.spacing = 6;
     for (let col = 0; col < 3; col++) {
       const cell = cells[row * 3 + col];
       const card = rowStack.addStack();
-      card.layoutVertically();
       card.size = new Size(cardW, cardH);
       card.backgroundColor = COLORS.card;
-      card.cornerRadius = 10;
-      card.setPadding(5, 8, 5, 8);
-      await addCellTop(card, cell, true);
-      addText(card, cell.value, Font.boldSystemFont(15), COLORS.text);
+      card.cornerRadius = 14;
+      card.borderWidth = cell.logoName === "pending" ? 2 : 1.5;
+      card.borderColor = new Color(cell.accent);
+      card.setPadding(6, 9, 6, 9);
+      await addCellContent(card, cell, true);
     }
     if (row < 1) widget.addSpacer(6);
   }
@@ -818,8 +827,13 @@ async function buildWidget(state) {
   const family = config.widgetFamily || "large";
   const isMedium = family === "medium" || family === "small";
   const widget = new ListWidget();
-  widget.backgroundColor = COLORS.bg;
-  widget.setPadding(isMedium ? 10 : 14, 14, isMedium ? 8 : 12, 14);
+  const gradient = new LinearGradient();
+  gradient.colors = [new Color("#16283F"), new Color("#101C2B"), new Color("#0B1420")];
+  gradient.locations = [0, 0.55, 1];
+  gradient.startPoint = new Point(0, 0);
+  gradient.endPoint = new Point(1, 1);
+  widget.backgroundGradient = gradient;
+  widget.setPadding(isMedium ? 12 : 14, 14, isMedium ? 10 : 12, 14);
   widget.url = CRM_URL;
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
   if (isMedium) {
