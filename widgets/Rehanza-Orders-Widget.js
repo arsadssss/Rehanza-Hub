@@ -11,7 +11,9 @@ const CRM_URL = "https://rehanza-hub.vercel.app";
 
 const COLORS = {
   bg: new Color("#101C2B"),
-  card: new Color("#1E2C3D"),
+  // iOS Clear/Tinted mode me solid card background safed block ban jata hai,
+  // isliye card halka transparent glass rakha hai.
+  card: new Color("#FFFFFF", 0.06),
   gold: new Color("#E4BD72"),
   amber: new Color("#F5B544"),
   text: new Color("#FFFFFF"),
@@ -613,6 +615,7 @@ async function addHeader(widget, state, compact) {
   const pill = header.addStack();
   pill.centerAlignContent();
   pill.cornerRadius = 99;
+  pill.backgroundColor = new Color("#FFFFFF", 0.06);
   pill.borderWidth = 1;
   pill.borderColor = status.color;
   pill.setPadding(3, 9, 3, 9);
