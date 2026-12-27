@@ -64,6 +64,15 @@ export function resolveDateFilter(filter?: ReconciliationDateFilter): DateFilter
     };
   }
 
+  // "This Month" preset (range='month', no explicit month) = current IST month
+  if (filter.range === 'month' && !filter.month) {
+    const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+    filter = {
+      ...filter,
+      month: `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, '0')}`,
+    };
+  }
+
   // Month filter (e.g. '2026-07' or month=7, year=2026)
   if (filter.month) {
     let year = filter.year || now.getFullYear();

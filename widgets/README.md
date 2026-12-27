@@ -1,0 +1,61 @@
+# REHANZA iPhone Widgets (Scriptable)
+
+Do home screen widgets hain, dono CRM ka asal data dikhate hain:
+
+1. **Rehanza-Orders-Widget.js** — aaj ke orders, sales, platform-wise count
+   (Amazon, Flipkart, Meesho, Myntra, Website) aur pending dispatch.
+2. **Rehanza-Notifications-Widget.js** — naye orders, payout, cancel/RTO,
+   pending dispatch aur low stock alerts.
+
+## Setup (ek baar)
+
+### 1. Token dalna
+
+- Dono script me se koi ek pehle Scriptable app ke andar run karo.
+- Screen par token mangega — CRM widget token paste karke **Save Token** dabao.
+- Token sirf iPhone ke Keychain me save hota hai, script file me nahi.
+- Dusri script ko token dobara nahi mangna chahiye, dono ek hi token use karti hain.
+
+### 2. Scriptable me script lana
+
+1. iPhone par Scriptable app kholo.
+2. Upar right me **+** dabao, nayi script banao.
+3. Naam rakho: `Rehanza-Orders-Widget`
+4. Script ka poora code paste karke save karo.
+5. Wahi steps dusri script ke liye: `Rehanza-Notifications-Widget`
+
+### 3. Home screen par widget lagana
+
+1. Home screen par khali jagah long-press karo, **+** dabao.
+2. **Scriptable** search karke select karo.
+3. **Large** size chuno (medium bhi chalega, large best dikhega) aur **Add Widget** dabao.
+4. Widget par long-press karke **Edit Widget** kholo.
+5. **Script** me `Rehanza-Orders-Widget` select karo.
+6. Dusra widget lagakar usme `Rehanza-Notifications-Widget` select karo.
+
+Widget par tap karne se CRM khulega.
+
+## Refresh
+
+- Widget lagbhag har 15 minute me khud refresh mangta hai, lekin asal
+  timing iOS decide karta hai — kabhi thoda late ho sakta hai.
+- Turant refresh chahiye to Scriptable app me script run karke preview dekho,
+  ya widget ko home screen se hata kar dobara lagao.
+- Neeche **Synced** time dikhta hai, wahi asal last data time hai.
+
+## Troubleshooting
+
+- **"Setup pending" dikh raha hai** — Scriptable app me script run karke
+  token dalo. Widget ke andar token nahi dala ja sakta.
+- **"Offline · stale" dikh raha hai** — internet nahi mila ya CRM band hai.
+  Purana data dikh raha hai, naya nahi. Internet aate hi khud theek hoga.
+- **"Data nahi mila"** — pehli baar data hi nahi aaya. Internet check karo,
+  token sahi dala hai ya nahi dekho.
+- **Website par "–" dikh raha hai** — rehanza.in se data nahi mila us time.
+  Marketplace numbers phir bhi sahi hain.
+- **Galat token dal diya** — Scriptable app me script run karne par token
+  dobara nahi mangega kyunki purana save hai. Token badalna ho to CRM side
+  se naya token banwana hoga aur Keychain wala purana hatana hoga —
+  iske liye Pengu ko bolo.
+- **Logo ki jagah platform ka naam dikh raha hai** — logo load nahi hua,
+  naam coloured text me dikhega. Data phir bhi sahi hai.
