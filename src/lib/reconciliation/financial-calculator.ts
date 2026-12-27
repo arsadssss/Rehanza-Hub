@@ -332,11 +332,8 @@ export async function calculateReconciliationFinancials(
               WHERE account_id = ${accountId}
             )
           )
-          AND (
-            (a.deduction_date IS NOT NULL AND a.deduction_date >= ${startDate}::date AND a.deduction_date <= ${endDate}::date)
-            OR (a.ad_date IS NOT NULL AND a.ad_date >= ${startDate}::date AND a.ad_date <= ${endDate}::date)
-            OR (a.created_at >= ${startDate}::timestamp AND a.created_at <= ${endDate}::timestamp)
-          )
+          AND COALESCE(a.deduction_date, a.ad_date, a.created_at::date) >= ${startDate}::date
+          AND COALESCE(a.deduction_date, a.ad_date, a.created_at::date) <= ${endDate}::date
       `
     : sql`
         SELECT COALESCE(SUM(a.total_ads_cost), 0)::numeric AS total_ads_cost

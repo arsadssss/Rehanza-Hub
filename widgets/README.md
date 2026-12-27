@@ -12,9 +12,21 @@ Do home screen widgets hain, dono CRM ka asal data dikhate hain:
 ### 1. Token dalna
 
 - Dono script me se koi ek pehle Scriptable app ke andar run karo.
-- Screen par token mangega — CRM widget token paste karke **Save Token** dabao.
+- Screen par token mangega (secure field, token dikhega nahi) — CRM widget
+  token paste karke **Save Token** dabao.
 - Token sirf iPhone ke Keychain me save hota hai, script file me nahi.
 - Dusri script ko token dobara nahi mangna chahiye, dono ek hi token use karti hain.
+- Platform logo high-resolution PNG hain, widget me apne aap load + cache honge.
+
+### Token badalna / reset karna
+
+- Scriptable app me koi bhi widget script run karo — menu aayega:
+  **Preview Widget / Update Token / Reset Token**.
+- **Update Token** — naya token paste karo, purana replace ho jayega.
+- **Reset Token** — purana token Keychain se hat jayega, fir naya mangega.
+- Token galat/expire ho jaye to widget par **"Token invalid"** dikhega aur
+  purana token apne aap saaf ho jayega — Scriptable me script chalakar
+  naya token dal do.
 
 ### 2. Scriptable me script lana
 
@@ -53,9 +65,11 @@ Widget par tap karne se CRM khulega.
   token sahi dala hai ya nahi dekho.
 - **Website par "–" dikh raha hai** — rehanza.in se data nahi mila us time.
   Marketplace numbers phir bhi sahi hain.
-- **Galat token dal diya** — Scriptable app me script run karne par token
-  dobara nahi mangega kyunki purana save hai. Token badalna ho to CRM side
-  se naya token banwana hoga aur Keychain wala purana hatana hoga —
-  iske liye Pengu ko bolo.
+- **Galat token dal diya / "Token invalid" dikh raha hai** — Scriptable app
+  me script run karo, **Update Token** ya **Reset Token** se naya token dalo.
+- **"Partial" dikh raha hai (Orders widget)** — website (rehanza.in) ka data
+  us time nahi mila, website card par "–" dikhega aur total me website
+  shamil nahi hoga. Marketplace numbers sahi hain. Live ki jagah Partial
+  isliye dikhta hai taaki galat zero na lage.
 - **Logo ki jagah platform ka naam dikh raha hai** — logo load nahi hua,
   naam coloured text me dikhega. Data phir bhi sahi hai.
