@@ -611,13 +611,15 @@ async function addNotificationCard(widget, item, compact) {
   card.cornerRadius = compact ? 16 : 18;
   card.borderWidth = 1;
   card.borderColor = new Color("#2A3D55");
-  card.setPadding(compact ? 8 : 10, 12, compact ? 8 : 10, 12);
+  // Height hisab (medium ~170pt): card max ~53pt — title 1 line +
+  // description max 2 line, amount title row me (alag meta line nahi).
+  card.setPadding(compact ? 3 : 4, 12, compact ? 3 : 4, 12);
   card.centerAlignContent();
 
   const bar = card.addStack();
   bar.backgroundColor = SEVERITY_COLORS[item.severity] || COLORS.blue;
   bar.cornerRadius = 2;
-  bar.size = new Size(4, compact ? 38 : 48);
+  bar.size = new Size(4, compact ? 44 : 48);
   card.addSpacer(8);
 
   let shown = false;
@@ -655,39 +657,32 @@ async function addNotificationCard(widget, item, compact) {
   const body = card.addStack();
   body.layoutVertically();
 
-  // Title + relative time
+  // Title + amount (gold, right) + relative time — ek hi row,
+  // taaki card height fixed rahe aur clip na ho.
   const titleRow = body.addStack();
   titleRow.centerAlignContent();
   addText(titleRow, item.title || "Notification",
     Font.boldSystemFont(compact ? 15 : 16), COLORS.text);
   titleRow.addSpacer();
+  if (item.amount !== null && item.amount !== undefined) {
+    addText(titleRow, formatINR(item.amount),
+      Font.boldSystemFont(compact ? 13 : 14), COLORS.gold);
+    titleRow.addSpacer(6);
+  }
   addText(titleRow, relativeTime(item.createdAt),
     Font.systemFont(compact ? 9 : 10), COLORS.secondary);
 
-  // Description — large me 2 line, important info truncate na ho.
+  // Description max 2 line; order ID isi me jud jata hai.
   const descParts = [];
   if (item.platform && !shown) descParts.push(item.platform);
   if (item.description) descParts.push(item.description);
+  if (item.orderId) descParts.push("#" + item.orderId);
   if (descParts.length) {
     const desc = body.addText(descParts.join(" · "));
-    desc.font = Font.systemFont(compact ? 13 : 13);
+    desc.font = Font.systemFont(13);
     desc.textColor = COLORS.secondary;
     desc.lineLimit = 2;
-    desc.minimumScaleFactor = 0.8;
-  }
-
-  // Order ID + amount hamesha alag line me.
-  const metaParts = [];
-  if (item.orderId) metaParts.push("#" + item.orderId);
-  if (item.amount !== null && item.amount !== undefined) {
-    metaParts.push(formatINR(item.amount));
-  }
-  if (metaParts.length && !compact) {
-    addText(body, metaParts.join(" · "),
-      Font.boldSystemFont(13), COLORS.gold);
-  } else if (metaParts.length && compact) {
-    addText(body, metaParts.join(" · "),
-      Font.boldSystemFont(12), COLORS.gold);
+    desc.minimumScaleFactor = 0.85;
   }
 }
 
@@ -701,7 +696,7 @@ async function buildWidget(state) {
   gradient.startPoint = new Point(0, 0);
   gradient.endPoint = new Point(1, 1);
   widget.backgroundGradient = gradient;
-  widget.setPadding(isMedium ? 12 : 14, 14, isMedium ? 10 : 12, 14);
+  widget.setPadding(isMedium ? 8 : 10, isMedium ? 12 : 14, isMedium ? 6 : 8, isMedium ? 12 : 14);
   widget.url = CRM_URL;
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
 
@@ -713,12 +708,12 @@ async function buildWidget(state) {
   const logo = await loadLogo(API_BASE + "/icon-512.png", "rehanza");
   if (logo) {
     const img = header.addImage(logo);
-    const s = isMedium ? 24 : 28;
+    const s = isMedium ? 22 : 28;
     img.imageSize = new Size(s, s);
     img.cornerRadius = 6;
     header.addSpacer(7);
   }
-  addText(header, "Notifications", Font.boldSystemFont(isMedium ? 17 : 19), COLORS.text);
+  addText(header, "Notifications", Font.boldSystemFont(isMedium ? 16 : 19), COLORS.text);
   header.addSpacer();
   const statusLabel = state.tokenInvalid ? "Token invalid"
     : state.stale ? "Offline · stale" : "Live";
@@ -729,22 +724,22 @@ async function buildWidget(state) {
   pill.cornerRadius = 99;
   pill.borderWidth = 1;
   pill.borderColor = statusColor;
-  pill.setPadding(3, 9, 3, 9);
+  pill.setPadding(isMedium ? 2 : 3, isMedium ? 7 : 9, isMedium ? 2 : 3, isMedium ? 7 : 9);
   const dot = pill.addText("●");
   dot.font = Font.systemFont(8);
   dot.textColor = statusColor;
   pill.addSpacer(4);
-  addText(pill, statusLabel, Font.semiboldSystemFont(11), statusColor);
-  header.addSpacer(8);
+  addText(pill, statusLabel, Font.semiboldSystemFont(isMedium ? 10 : 11), statusColor);
+  header.addSpacer(isMedium ? 6 : 8);
   const bell = SFSymbol.named("bell.fill");
   if (bell) {
-    bell.applyFont(Font.systemFont(15));
+    bell.applyFont(Font.systemFont(isMedium ? 13 : 15));
     const bellImg = header.addImage(bell.image);
-    bellImg.imageSize = new Size(18, 18);
+    bellImg.imageSize = new Size(isMedium ? 16 : 18, isMedium ? 16 : 18);
     bellImg.tintColor = COLORS.gold;
   }
 
-  widget.addSpacer(isMedium ? 7 : 10);
+  widget.addSpacer(isMedium ? 4 : 7);
 
   if (!data) {
     addText(widget, state.tokenInvalid ? "Token invalid" :
@@ -763,14 +758,14 @@ async function buildWidget(state) {
   }
 
   const items = Array.isArray(data.notifications) ? data.notifications : [];
-  const limit = isMedium ? 3 : 5;
+  const limit = isMedium ? 2 : 5;
 
   if (!items.length) {
     const empty = widget.addStack();
     empty.layoutVertically();
     empty.backgroundColor = COLORS.card;
     empty.cornerRadius = 14;
-    empty.setPadding(14, 14, 14, 14);
+    empty.setPadding(isMedium ? 10 : 14, 14, isMedium ? 10 : 14, 14);
     addText(empty, "No new notifications", Font.semiboldSystemFont(14), COLORS.text);
     empty.addSpacer(3);
     addText(empty, "Naya order ya alert aate hi yaha dikhega.",
@@ -779,18 +774,18 @@ async function buildWidget(state) {
     const visible = items.slice(0, limit);
     for (let i = 0; i < visible.length; i++) {
       await addNotificationCard(widget, visible[i], isMedium);
-      if (i < visible.length - 1) widget.addSpacer(isMedium ? 5 : 7);
+      if (i < visible.length - 1) widget.addSpacer(isMedium ? 6 : 5);
     }
   }
 
-  widget.addSpacer(isMedium ? 5 : 8);
+  widget.addSpacer(isMedium ? 4 : 5);
   const footer = widget.addStack();
   footer.centerAlignContent();
   addText(footer,
     (state.stale ? "Offline · stale · " : "Synced ") + istTimeLabel(state.fetchedAt),
-    Font.systemFont(isMedium ? 9 : 10), state.stale ? COLORS.amber : COLORS.secondary);
+    Font.systemFont(10), state.stale ? COLORS.amber : COLORS.secondary);
   footer.addSpacer();
-  addText(footer, "View All ›", Font.mediumSystemFont(isMedium ? 9 : 10), COLORS.gold);
+  addText(footer, "View All ›", Font.mediumSystemFont(10), COLORS.gold);
 
   return widget;
 }
