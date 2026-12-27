@@ -19,7 +19,7 @@ import { FinancialDashboard } from '@/app/(dashboard)/reconciliation/_components
 import { ResetReconciliationDialog } from '@/app/(dashboard)/reconciliation/_components/reset-reconciliation-dialog';
 import { cn } from '@/lib/utils';
 import { apiFetch } from '@/lib/apiFetch';
-import { resolveActiveAccount } from '@/lib/account';
+import { resolveActiveAccount, setStoredAccount } from '@/lib/account';
 import { formatINRWithDecimals } from '@/lib/format';
 
 export function ReconciliationContent() {
@@ -34,6 +34,7 @@ export function ReconciliationContent() {
   const [skuMasterRefreshTrigger, setSkuMasterRefreshTrigger] = useState(0);
   const [netProfit, setNetProfit] = useState<number | null>(null);
   const [netProfitLoading, setNetProfitLoading] = useState<boolean>(true);
+  const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
 
   // Fetch initial net profit for header
   const fetchHeaderNetProfit = useCallback(async () => {
@@ -69,6 +70,27 @@ export function ReconciliationContent() {
       if (acc?.id) {
         setActiveAccountId(acc.id);
         setActiveAccountName(acc.name || 'Rehanza');
+      }
+      // Account selector ke liye dono account — sirf Shop aur Lifestyle.
+      try {
+        const res = await fetch('/api/accounts');
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && Array.isArray(json.data)) {
+            const list = json.data
+              .filter((a: any) => {
+                const n = String(a.name || '').toLowerCase();
+                return n === 'rehanza' || n.includes('lifestyle');
+              })
+              .map((a: any) => ({ id: String(a.id), name: String(a.name) }))
+              .sort((a: any, b: any) =>
+                a.name.toLowerCase().includes('lifestyle') ? 1 : -1
+              );
+            setAccounts(list);
+          }
+        }
+      } catch {
+        // selector nahi aaya to purana badge hi rahega
       }
     }
     initAccount();
@@ -136,6 +158,22 @@ export function ReconciliationContent() {
     });
   };
 
+  // DB me Shop ka naam sirf "Rehanza" hai — dikhane ke liye poora naam.
+  const accountLabel = (name: string) =>
+    name.trim().toLowerCase() === 'rehanza' ? 'Rehanza Shop' : name;
+
+  const handleAccountSwitch = (acc: { id: string; name: string }) => {
+    if (acc.id === activeAccountId) return;
+    setStoredAccount(acc);
+    setActiveAccountId(acc.id);
+    setActiveAccountName(acc.name);
+    setUploads([]);
+    setLoadingUploads(true);
+    setNetProfit(null);
+    setSkuMasterRefreshTrigger((prev) => prev + 1);
+    setFinancialRefreshTrigger((prev) => prev + 1);
+  };
+
   const handleResetComplete = () => {
     fetchUploads();
     setSkuMasterRefreshTrigger((prev) => prev + 1);
@@ -164,14 +202,32 @@ export function ReconciliationContent() {
             </h2>
             <p className="text-sm text-muted-foreground mt-1">Meesho settlement, SKU costs and net profit.</p>
           </div>
-          {activeAccountId && (
+          {activeAccountId && accounts.length > 1 ? (
+            <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm">
+              {accounts.map((acc) => (
+                <button
+                  key={acc.id}
+                  type="button"
+                  onClick={() => handleAccountSwitch(acc)}
+                  className={cn(
+                    'h-7 px-3 rounded-full text-xs font-semibold transition-all',
+                    acc.id === activeAccountId
+                      ? 'bg-foreground text-background'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {accountLabel(acc.name)}
+                </button>
+              ))}
+            </div>
+          ) : activeAccountId ? (
             <Badge
               variant="outline"
               className="h-7 px-3 rounded-full border border-border bg-card font-semibold text-xs text-muted-foreground shadow-sm"
             >
-              Account: {activeAccountName}
+              Account: {accountLabel(activeAccountName)}
             </Badge>
-          )}
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto justify-start lg:justify-end">
