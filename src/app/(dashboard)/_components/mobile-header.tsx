@@ -31,11 +31,12 @@ export function MobileHeader() {
       <Link href="/dashboard" className="flex shrink-0 items-center gap-2" aria-label="Rehanza Hub">
         <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary/10">
           <Image
-            src="/images/favicon.png"
+            src="/images/favicon.png?v=2"
             alt="Rehanza Hub"
             width={36}
             height={36}
-            className="h-full w-full object-contain p-1"
+            unoptimized
+            className="h-full w-full object-contain"
           />
         </span>
         <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" title="Live Sync: Online" />

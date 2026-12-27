@@ -10,8 +10,8 @@ self.addEventListener('push', (event) => {
       await self.registration.showNotification(title, {
         body,
         tag,
-        icon: '/icon-512.png',
-        badge: '/images/favicon.png',
+        icon: '/icon-512.png?v=2',
+        badge: '/images/favicon.png?v=2',
       });
       for (const tab of tabs) {
         if (tab.visibilityState === 'visible' && new URL(tab.url).pathname === '/dashboard') {

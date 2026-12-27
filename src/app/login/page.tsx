@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -31,8 +32,8 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="w-full max-w-sm rounded-[1.5rem] border border-border bg-card p-8 text-card-foreground shadow-sm">
         <div className="mb-6 space-y-2 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-foreground">
-            <span className="h-3 w-3 rounded-full bg-primary" />
+          <div className="mx-auto flex h-11 w-44 items-center justify-center rounded-sm dark:bg-white">
+            <Image src="/images/rehanza-brand.png" alt="REHANZA" width={176} height={43} className="h-full w-full object-contain" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Login</h1>
                   </div>

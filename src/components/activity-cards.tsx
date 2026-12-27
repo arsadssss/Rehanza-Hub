@@ -13,7 +13,7 @@ import styles from './activity.module.css';
 const logo = (name: string) =>
   ['amazon', 'flipkart', 'meesho', 'myntra'].includes(name.toLowerCase())
     ? '/images/platforms/' + name.toLowerCase() + '.svg'
-    : '/images/favicon.png';
+    : '/images/favicon.png?v=2';
 
 function get(key: string) {
   try {

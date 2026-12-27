@@ -17,9 +17,9 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
   },
   icons: {
-    icon: '/images/favicon.png',
-    shortcut: '/images/favicon.png',
-    apple: '/apple-touch-icon.png',
+    icon: '/images/favicon.png?v=2',
+    shortcut: '/images/favicon.png?v=2',
+    apple: '/apple-touch-icon.png?v=2',
   },
 };
 

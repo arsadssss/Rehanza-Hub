@@ -185,11 +185,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="mb-4 hidden shrink-0 items-center gap-3 rounded-full bg-card py-2 pl-4 pr-2 shadow-[0_1px_2px_rgba(16,16,16,0.04),0_16px_40px_rgba(16,16,16,0.08)] md:flex lg:pl-5">
           {/* Logo + brand */}
           <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5" title="Rehanza Hub">
-            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary">
-              <Image src="/images/favicon.png" alt="Rehanza Hub" width={36} height={36} className="h-full w-full object-contain p-1 brightness-0 invert" />
-            </span>
-            <span className="font-headline text-[17px] font-black tracking-tight text-foreground">
-              Rehanza
+            <span className="flex h-9 w-[116px] items-center justify-center overflow-hidden rounded-sm dark:bg-white">
+              <Image src="/images/rehanza-brand.png" alt="Rehanza Hub" width={116} height={28} className="h-full w-full object-contain" />
             </span>
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" title="Live Sync: Online" />
           </Link>
