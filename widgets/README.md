@@ -73,3 +73,35 @@ Widget par tap karne se CRM khulega.
   isliye dikhta hai taaki galat zero na lage.
 - **Logo ki jagah platform ka naam dikh raha hai** — logo load nahi hua,
   naam coloured text me dikhega. Data phir bhi sahi hai.
+
+## Mac Widget (Uebersicht)
+
+**Mac-Rehanza-Widget.jsx** — Mac desktop par wahi neon dashboard: aaj ke
+orders, sales, platform-wise count, pending dispatch aur latest
+notifications. Data wahi CRM API se aata hai jo iPhone widgets use karte
+hain, har 15 minute refresh.
+
+### Setup (ek baar)
+
+1. Mac par [Uebersicht](https://tracesof.net/uebersicht/) install karo
+   (free hai).
+2. `Mac-Rehanza-Widget.jsx` file ko is folder me rakho:
+   `~/Library/Application Support/Übersicht/widgets/`
+   (Uebersicht menu bar icon → **Open Widgets Folder** se folder khul jayega.)
+3. File kisi text editor me kholo, upar wali line me
+   `TOKEN = "PASTE_TOKEN_HERE"` ki jagah apna CRM widget token paste karo
+   (wahi token jo iPhone Scriptable me dala tha) aur save karo.
+4. Widget desktop par apne aap aa jayega. Token na dala ho to
+   **"Token dalo"** message dikhega.
+
+Dhyan do: Mac par token file ke andar rehta hai (iPhone jaisa Keychain
+nahi hai), isliye ye file kisi ko bhejna mat. Token badalna ho to file me
+naya token paste karke save kar do.
+
+### Troubleshooting
+
+- **"Token invalid"** — file me token galat hai, sahi token dalo.
+- **"Offline · stale"** — internet nahi mila ya CRM band hai, purana data
+  dikh raha hai. Internet aate hi khud theek hoga.
+- **Widget jagah badalni hai** — file ke neeche `className` me `top` /
+  `left` ki value badal do.
