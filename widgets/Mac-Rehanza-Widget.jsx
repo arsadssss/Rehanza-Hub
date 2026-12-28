@@ -11,10 +11,10 @@ const TOKEN = "PASTE_TOKEN_HERE";
 const API_BASE = "https://rehanza-hub.vercel.app";
 
 const PLATFORMS = [
-  { key: "amazon", name: "Amazon", accent: "#FF9900", logo: API_BASE + "/images/platforms/amazon.png" },
-  { key: "flipkart", name: "Flipkart", accent: "#74AAFF", logo: API_BASE + "/images/platforms/flipkart.png" },
-  { key: "meesho", name: "Meesho", accent: "#F38BC9", logo: API_BASE + "/images/platforms/meesho.png" },
-  { key: "myntra", name: "Myntra", accent: "#FF648B", logo: API_BASE + "/images/platforms/myntra.png" },
+  { key: "amazon", name: "Amazon", accent: "#FF9900", logo: API_BASE + "/images/platforms/amazon.svg" },
+  { key: "flipkart", name: "Flipkart", accent: "#74AAFF", logo: API_BASE + "/images/platforms/flipkart.svg" },
+  { key: "meesho", name: "Meesho", accent: "#F38BC9", logo: API_BASE + "/images/platforms/meesho.svg" },
+  { key: "myntra", name: "Myntra", accent: "#FF648B", logo: API_BASE + "/images/platforms/myntra.svg" },
   { key: "website", name: "Website", accent: "#6CCE9E", logo: API_BASE + "/icon-512.png" },
 ];
 
