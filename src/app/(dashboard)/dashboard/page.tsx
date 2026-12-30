@@ -30,7 +30,7 @@ import { Button } from '@/components/ui/button';
 // Reconciliation-driven Intelligence Components
 import { QuickActions } from './components/quick-actions';
 import { WebsiteOrdersPanel } from './components/website-orders-panel';
-import { ReconciliationSnapshot } from './components/reconciliation-snapshot';
+import { ReconciliationSnapshot, ReconciliationBreakdown } from './components/reconciliation-snapshot';
 const DailyFinancialTrends = dynamic(
   () => import('./components/daily-financial-trends').then((m) => m.DailyFinancialTrends),
   { ssr: false, loading: () => <Skeleton className="h-full min-h-[240px] w-full" /> }
@@ -426,6 +426,7 @@ export default function DashboardPage() {
 
   // Reconciliation Intelligence States
   const [reconciliationSummary, setReconciliationSummary] = useState<FinancialSummary | null>(null);
+  const [reconciliationBreakdown, setReconciliationBreakdown] = useState<ReconciliationBreakdown | null>(null);
   const [reconciliationDailyTrends, setReconciliationDailyTrends] = useState<DailyTrendMetric[]>([]);
 
   const [financialsError, setFinancialsError] = useState<string | null>(null);
@@ -467,21 +468,27 @@ export default function DashboardPage() {
       const rangeQs = `?fromDate=${last7.fromDate}&toDate=${last7.toDate}`;
 
       // Reconciliation APIs account-wise hain — dono account se lekar jodo.
-      let accountIds: string[] = [];
+      let accounts: { id: string; label: string }[] = [];
       try {
         const accRes = await fetch('/api/accounts');
         if (accRes.ok) {
           const accJson = await accRes.json();
           if (accJson.success && Array.isArray(accJson.data)) {
-            accountIds = accJson.data.map((a: any) => String(a.id)).filter(Boolean);
+            accounts = accJson.data
+              .filter((a: any) => a.id)
+              .map((a: any) => ({
+                id: String(a.id),
+                // DB naam "Rehanza" = Shop account, "Rehanza Lifestyle" = Lifestyle.
+                label: /lifestyle/i.test(String(a.name || '')) ? 'Rehanza Lifestyle' : 'Rehanza Shop',
+              }));
           }
         }
       } catch { /* neeche fallback */ }
 
       // Reconciliation APIs account + platform-wise hain — dono account ke
       // chaaro platform (Meesho + Flipkart + Amazon + Myntra) jod kar.
-      const reconCombos = accountIds.flatMap((id) =>
-        PLATFORM_ORDER.map((platform) => ({ id, platform }))
+      const reconCombos = accounts.flatMap((account) =>
+        PLATFORM_ORDER.map((platform) => ({ id: account.id, accountLabel: account.label, platform }))
       );
       const [dashRes, bothRes, finResults, dailyResults]: [Response, Response, PromiseSettledResult<Response>[], PromiseSettledResult<Response>[]] = await Promise.all([
         apiFetch(`/api/dashboard${rangeQs}`, { headers: { 'x-account-id': 'all' } }),
@@ -520,26 +527,46 @@ export default function DashboardPage() {
         }
       }
 
-      // 2. Reconciliation Financials — dono account jod kar
+      // 2. Reconciliation Financials — dono account jod kar (combined),
+      //    saath me account-wise + platform-wise breakdown bhi rakho.
       {
-        const summaries: any[] = [];
+        const entries: { accountLabel: string; platform: string; summary: any }[] = [];
         let label: string | null = null;
-        for (const r of finResults) {
+        for (let i = 0; i < finResults.length; i++) {
+          const r = finResults[i];
+          const combo = reconCombos[i];
+          if (!combo) continue;
+          let sd: any = null;
           if (r.status === 'fulfilled' && r.value.ok) {
             try {
               const f = await r.value.json();
               if (f.success) {
-                const sd = f.summary || f.data || null;
-                if (sd) summaries.push(sd);
+                sd = f.summary || f.data || null;
                 if (f.period?.label) label = f.period.label;
               }
             } catch (e) {
               console.error('Error parsing financials response:', e);
             }
           }
+          entries.push({ accountLabel: combo.accountLabel, platform: combo.platform, summary: sd });
         }
+        const summaries = entries.map((e) => e.summary).filter(Boolean);
         if (summaries.length > 0) {
           setReconciliationSummary(mergeFinancialSummaries(summaries));
+          setReconciliationBreakdown({
+            accounts: accounts.map((account) => ({
+              label: account.label,
+              summary: mergeFinancialSummaries(
+                entries.filter((e) => e.accountLabel === account.label).map((e) => e.summary)
+              ),
+            })),
+            platforms: PLATFORM_ORDER.map((platform) => ({
+              label: platform,
+              summary: mergeFinancialSummaries(
+                entries.filter((e) => e.platform === platform).map((e) => e.summary)
+              ),
+            })),
+          });
           if (label) setPeriodLabel(label);
           setFinancialsError(null);
         } else {
@@ -700,7 +727,11 @@ export default function DashboardPage() {
               isCurrency
               spark={profitSpark}
               sparkStroke="#10b981"
-              detail={`${reconciliationSummary?.orders.totalOrders || 0} orders · Last 7 Days`}
+              detail={reconciliationBreakdown && reconciliationBreakdown.accounts.length > 0
+                ? reconciliationBreakdown.accounts
+                    .map((a) => `${a.label.replace('Rehanza ', '')} ${formatINR(a.summary?.finalPayoutNetProfit || 0)}`)
+                    .join(' · ')
+                : `${reconciliationSummary?.orders.totalOrders || 0} orders · Last 7 Days`}
               href="/finance?tab=reconciliation"
             />
           </CardIn>
@@ -764,6 +795,7 @@ export default function DashboardPage() {
           <ReconciliationSnapshot
             compact
             summary={reconciliationSummary}
+            breakdown={reconciliationBreakdown}
             loading={loading}
             periodLabel={periodLabel}
             error={financialsError}

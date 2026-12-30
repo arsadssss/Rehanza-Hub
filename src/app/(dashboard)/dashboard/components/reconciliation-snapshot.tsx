@@ -20,6 +20,16 @@ import {
 import Link from 'next/link';
 import { FinancialSummary } from '@/lib/reconciliation/types';
 
+export interface ReconciliationBreakdownRow {
+  label: string;
+  summary: FinancialSummary | null;
+}
+
+export interface ReconciliationBreakdown {
+  accounts: ReconciliationBreakdownRow[];
+  platforms: ReconciliationBreakdownRow[];
+}
+
 interface ReconciliationSnapshotProps {
   summary: FinancialSummary | null;
   loading: boolean;
@@ -28,6 +38,37 @@ interface ReconciliationSnapshotProps {
   onRetry?: () => void;
   /** Reference bottom-left progress-card layout (dashboard grid). */
   compact?: boolean;
+  /** Account-wise + platform-wise split of the combined summary. */
+  breakdown?: ReconciliationBreakdown | null;
+}
+
+/** One breakdown row: label + orders + settlement + net profit (0 when no data). */
+function BreakdownCells({
+  label,
+  rowSummary,
+  strong = false,
+}: {
+  label: string;
+  rowSummary: FinancialSummary | null;
+  strong?: boolean;
+}) {
+  const profit = rowSummary?.finalPayoutNetProfit || 0;
+  const cell = cn(
+    'whitespace-nowrap text-right text-[11px] tabular-nums sm:text-xs',
+    strong ? 'font-black text-foreground' : 'font-semibold text-foreground'
+  );
+  return (
+    <>
+      <p className={cn('min-w-0 truncate text-[11px] sm:text-xs', strong ? 'font-black text-foreground' : 'font-semibold text-muted-foreground')}>
+        {label}
+      </p>
+      <p className={cell}>{rowSummary?.orders.totalOrders || 0}</p>
+      <p className={cell}>{formatINRWithDecimals(rowSummary?.settlementAmount || 0)}</p>
+      <p className={cn(cell, profit < 0 ? 'text-rose-600' : 'text-emerald-600')}>
+        {formatINRWithDecimals(profit)}
+      </p>
+    </>
+  );
 }
 
 export function ReconciliationSnapshot({
@@ -37,6 +78,7 @@ export function ReconciliationSnapshot({
   error,
   onRetry,
   compact = false,
+  breakdown = null,
 }: ReconciliationSnapshotProps) {
   // 1. Loading State -> Skeletons
   if (loading && compact) {
@@ -272,6 +314,39 @@ export function ReconciliationSnapshot({
             <p className="mt-1 text-[11px] font-semibold text-muted-foreground">Net {orders.netOrders} orders</p>
           </Link>
         </div>
+
+        {breakdown && (breakdown.accounts.length > 0 || breakdown.platforms.length > 0) && (
+          <div className="mt-5 rounded-2xl bg-muted/40 p-3 sm:p-4">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-baseline gap-x-3 gap-y-1.5 sm:gap-x-5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                Combined · Both Accounts
+              </p>
+              <p className="text-right text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Orders</p>
+              <p className="text-right text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Settlement</p>
+              <p className="text-right text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Net Profit</p>
+
+              <BreakdownCells label="Total" rowSummary={summary} strong />
+
+              {breakdown.accounts.length > 0 && (
+                <p className="col-span-4 mt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Account-wise
+                </p>
+              )}
+              {breakdown.accounts.map((row) => (
+                <BreakdownCells key={`account-${row.label}`} label={row.label} rowSummary={row.summary} />
+              ))}
+
+              {breakdown.platforms.length > 0 && (
+                <p className="col-span-4 mt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Platform-wise
+                </p>
+              )}
+              {breakdown.platforms.map((row) => (
+                <BreakdownCells key={`platform-${row.label}`} label={row.label} rowSummary={row.summary} />
+              ))}
+            </div>
+          </div>
+        )}
       </Card>
     );
   }
