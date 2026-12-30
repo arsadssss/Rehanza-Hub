@@ -70,7 +70,9 @@ export function SkuCostMaster({
     else setLoading(true);
 
     try {
-      const res = await apiFetch(`/api/reconciliation/sku-master?limit=200`);
+      const res = await apiFetch(`/api/reconciliation/sku-master?limit=200`, {
+        headers: { 'x-account-id': accountId },
+      });
       if (res.ok) {
         const data = await res.json();
         if (data.success) {

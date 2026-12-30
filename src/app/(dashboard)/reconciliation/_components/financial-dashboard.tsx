@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { apiFetch } from '@/lib/apiFetch';
 import { PeriodFilter } from './period-filter';
 import { FinancialKpiGrid } from './financial-kpi-grid';
@@ -33,10 +33,14 @@ export function FinancialDashboard({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<ReconciliationDateFilter>({ range: 'all' });
+  const fetchSeqRef = useRef(0);
+  const onSummaryChangeRef = useRef(onSummaryChange);
+  onSummaryChangeRef.current = onSummaryChange;
 
   // Fetch financial summary from Phase 2A API
   const fetchFinancials = useCallback(async (activeFilter: ReconciliationDateFilter) => {
     if (!accountId) return;
+    const seq = ++fetchSeqRef.current;
 
     setLoading(true);
     setError(null);
@@ -50,23 +54,28 @@ export function FinancialDashboard({
       if (activeFilter.endDate) params.set('endDate', activeFilter.endDate);
       params.set('platform', platform);
 
-      const res = await apiFetch(`/api/reconciliation/financials?${params.toString()}`);
+      const res = await apiFetch(`/api/reconciliation/financials?${params.toString()}`, {
+        headers: { 'x-account-id': accountId },
+      });
+      if (seq !== fetchSeqRef.current) return;
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.message || 'Failed to fetch financial reconciliation data');
       }
 
       const data = await res.json();
+      if (seq !== fetchSeqRef.current) return;
       const s = data.summary || null;
       setSummary(s);
-      onSummaryChange?.(s);
+      onSummaryChangeRef.current?.(s);
     } catch (err: any) {
+      if (seq !== fetchSeqRef.current) return;
       console.error('Financial Dashboard fetch error:', err);
       setError(err.message || 'Failed to communicate with reconciliation service.');
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current) setLoading(false);
     }
-  }, [accountId, onSummaryChange, platform]);
+  }, [accountId, platform]);
 
   useEffect(() => {
     fetchFinancials(filter);
@@ -84,6 +93,7 @@ export function FinancialDashboard({
     <div className="space-y-6">
       {/* 1. Header & Period Filter */}
       <PeriodFilter
+        platform={platform}
         currentFilter={filter}
         periodLabel={summary?.period?.label}
         onFilterChange={handleFilterChange}
@@ -143,15 +153,16 @@ export function FinancialDashboard({
       )}
 
       {/* 4. Primary KPI Cards */}
-      <FinancialKpiGrid summary={summary} loading={loading} />
+      <FinancialKpiGrid summary={summary} loading={loading} platform={platform} />
 
       {/* 5. Profit / Loss Flow Chart */}
-      <ProfitLossChart summary={summary} loading={loading} />
+      <ProfitLossChart summary={summary} loading={loading} platform={platform} />
 
       {/* 6. Order Performance (Donut Chart & Status Breakdown Table) */}
       <div id="order-performance" className="scroll-mt-6">
         <div id="returns-rto" className="scroll-mt-6">
           <OrderPerformance
+            platform={platform}
             orders={summary?.orders || null}
             averageOrderValue={summary?.averageOrderValue || 0}
             loading={loading}
@@ -161,6 +172,7 @@ export function FinancialDashboard({
 
       {/* 7. Detailed Financial Cost Breakdown */}
       <FinancialBreakdown
+        platform={platform}
         costs={summary?.costs || null}
         gstRate={summary?.gstRate || 0.18}
         gstInputAmount={summary?.gstInputAmount || 0}
@@ -171,7 +183,7 @@ export function FinancialDashboard({
       />
 
       {/* 8. Detailed Auditable Financial Ledger Table */}
-      <FinancialTable summary={summary} loading={loading} />
+      <FinancialTable summary={summary} loading={loading} platform={platform} />
 
       {/* 9. PHASE 3: SKU Profitability & Financial Analytics */}
       <SkuAnalyticsSection

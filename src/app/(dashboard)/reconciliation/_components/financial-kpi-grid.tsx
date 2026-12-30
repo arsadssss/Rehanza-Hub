@@ -19,9 +19,10 @@ import { FinancialSummary } from '@/lib/reconciliation/types';
 interface FinancialKpiGridProps {
   summary: FinancialSummary | null;
   loading: boolean;
+  platform?: string;
 }
 
-export function FinancialKpiGrid({ summary, loading }: FinancialKpiGridProps) {
+export function FinancialKpiGrid({ summary, loading, platform = 'Meesho' }: FinancialKpiGridProps) {
   if (loading || !summary) {
     return (
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
@@ -68,7 +69,7 @@ export function FinancialKpiGrid({ summary, loading }: FinancialKpiGridProps) {
             {formatINRWithDecimals(totalSalesInvoice)}
           </div>
           <p className="text-xs finexy-sub font-medium">
-            Supplier Discounted Price
+            {platform === 'Meesho' ? 'Supplier Discounted Price' : 'Sale Amount'}
           </p>
         </CardContent>
       </Card>

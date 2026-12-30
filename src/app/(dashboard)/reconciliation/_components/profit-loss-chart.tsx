@@ -19,11 +19,12 @@ import { BarChart3, UploadCloud } from 'lucide-react';
 import { FinancialSummary } from '@/lib/reconciliation/types';
 
 interface ProfitLossChartProps {
+  platform?: string;
   summary: FinancialSummary | null;
   loading: boolean;
 }
 
-export function ProfitLossChart({ summary, loading }: ProfitLossChartProps) {
+export function ProfitLossChart({ summary, loading, platform = 'Meesho' }: ProfitLossChartProps) {
   if (loading || !summary) {
     return (
       <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden p-6 space-y-4">
@@ -126,7 +127,7 @@ export function ProfitLossChart({ summary, loading }: ProfitLossChartProps) {
           </div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
             <UploadCloud className="h-4 w-4 text-primary" />
-            <span>Upload Orders, Payments and RM Ads to begin.</span>
+            <span>Upload {platform} Orders, Payments and Ads files to begin.</span>
           </div>
         </div>
       </Card>

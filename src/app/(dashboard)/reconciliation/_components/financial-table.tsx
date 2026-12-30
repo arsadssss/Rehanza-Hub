@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { FinancialSummary } from '@/lib/reconciliation/types';
 
 interface FinancialTableProps {
+  platform?: string;
   summary: FinancialSummary | null;
   loading: boolean;
 }
@@ -31,7 +32,7 @@ const CLASSIFICATION_STYLES: Record<string, { bg: string; text: string; border: 
   Profit: { bg: 'bg-emerald-500/10', text: 'text-emerald-600', border: 'border-emerald-400/30' },
 };
 
-export function FinancialTable({ summary, loading }: FinancialTableProps) {
+export function FinancialTable({ summary, loading, platform = 'Meesho' }: FinancialTableProps) {
   if (loading || !summary) {
     return (
       <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden p-6 space-y-3">
@@ -96,8 +97,8 @@ export function FinancialTable({ summary, loading }: FinancialTableProps) {
       signType: 'expense',
     },
     {
-      metric: 'RM Ads Cost',
-      source: 'Upload RM Ads H: Total Ads Cost (incl. GST)',
+      metric: platform === 'Meesho' ? 'RM Ads Cost' : 'Ads Cost',
+      source: platform === 'Meesho' ? 'Upload RM Ads H: Total Ads Cost (incl. GST)' : 'Ads file: total ad spend incl. GST',
       amount: costs.adsCost,
       type: 'Cost',
       signType: 'expense',
@@ -138,8 +139,8 @@ export function FinancialTable({ summary, loading }: FinancialTableProps) {
       signType: costs.fixedFee === 0 ? 'neutral' : 'expense',
     },
     {
-      metric: 'Meesho Commission',
-      source: 'Upload Payments W: Meesho Commission',
+      metric: `${platform} Commission`,
+      source: platform === 'Meesho' ? 'Upload Payments W: Meesho Commission' : 'Settlement file: commission',
       amount: costs.meeshoCommission,
       type: 'Fee',
       signType: costs.meeshoCommission === 0 ? 'neutral' : 'expense',

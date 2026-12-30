@@ -74,7 +74,11 @@ const PLATFORM_SIGNATURES: Record<string, Record<'order' | 'payment' | 'ads', st
     ],
     payment: [
       'settlement-id', 'transaction-type', 'order-id', 'total-amount',
-      'product sales', 'selling fees', 'total', 'posted-date', 'sku'
+      'product sales', 'selling fees', 'total', 'posted-date', 'sku',
+      // Date Range Transaction report (space-separated headers, with a
+      // definitions preamble above the real header row)
+      'settlement id', 'order id', 'date/time', 'type',
+      'total sales tax liable', 'promotional rebates',
     ],
     ads: ['campaign', 'date', 'spend', 'cost', 'impressions', 'clicks'],
   },
@@ -201,8 +205,10 @@ export function parseCSV(
     throw new Error('CSV file is empty');
   }
 
-  // 1. Determine header row index and source type across first candidate rows
-  const candidateLimit = Math.min(10, allRows.length);
+  // 1. Determine header row index and source type across first candidate rows.
+  // Amazon Date Range Transaction reports carry a 13-line definitions
+  // preamble above the real header, so scan deeper than 10 rows.
+  const candidateLimit = Math.min(25, allRows.length);
   let detectedType: 'order' | 'payment' | 'ads' | 'unknown' = expectedSourceType || 'unknown';
   let bestHeaderRowIndex = 0;
   let highestScore = 0;
@@ -394,8 +400,8 @@ export function findPaymentColumns(headers: string[]): Record<string, number> {
       catalogId: ['catalog id', 'fsn', 'asin', 'style id'],
       orderSource: ['order source', 'sales channel'],
       liveOrderStatus: [
-        'live order status', 'order status', 'order state', 'event type',
-        'return type', 'status', 'type',
+        'live order status', 'type', 'order status', 'order state', 'event type',
+        'return type', 'status',
       ],
       productGstPercent: ['product gst %', 'product gst percent', 'gst %'],
       listingPrice: ['listing price (incl. taxes)', 'listing price', 'mrp'],
@@ -482,11 +488,13 @@ export function findPaymentColumns(headers: string[]): Record<string, number> {
       commission: (h) =>
         !h.includes('percentage') && !h.includes('rate'),
       // Flipkart "Product Cancellation Fee (Rs.)" is a fee, not a name.
+      // Amazon "product sales" is an amount, not a name.
       productName: (h) =>
-        !h.includes('fee') && !h.includes('cancellation') && !h.includes('sub category'),
+        !h.includes('fee') && !h.includes('cancellation') && !h.includes('sub category') &&
+        !h.includes('sales'),
       shippingCharge: (h) => !h.includes('return') && !h.includes('reverse'),
       returnPremium: (h) => !h.includes('of return'),
-      tcs: (h) => h === 'tcs' || h.startsWith('tcs '),
+      tcs: (h) => h === 'tcs' || h.startsWith('tcs ') || h.startsWith('tcs-'),
       tds: (h) => h === 'tds' || h.startsWith('tds '),
       finalSettlementAmount: (h) => !h.includes('sale'),
     }
@@ -606,7 +614,7 @@ export function detectCsvFileTypeFromRows(
   let highestScore = 0;
 
   const types: Array<'order' | 'payment' | 'ads'> = ['payment', 'ads', 'order'];
-  const limit = Math.min(10, candidateRows.length);
+  const limit = Math.min(25, candidateRows.length);
 
   for (const t of types) {
     for (let i = 0; i < limit; i++) {

@@ -299,7 +299,27 @@ export async function calculateReconciliationFinancials(
   // 2. Total Sales (Invoice) from Upload Orders Raw
   // Column L: Supplier Discounted Price (Incl GST and Commission)
   // Strictly joined to active reconciliation transactions to mirror Working Sheet 1-to-1 parity
-  const salesQuery = isDateFiltered
+  // Flipkart/Amazon/Myntra order reports carry no sale price; the sale
+  // amount lives on the settlement rows, stored per transaction.
+  const salesQuery = platform !== 'Meesho'
+    ? (isDateFiltered
+      ? sql`
+        SELECT COALESCE(SUM(t.total_sale_amount), 0)::numeric AS total_sales_invoice
+        FROM reconciliation_transactions t
+        WHERE t.platform = ${platform}
+          AND t.account_id = ${accountId}
+          AND (
+            (t.order_date IS NOT NULL AND t.order_date >= ${startDate}::timestamp AND t.order_date <= ${endDate}::timestamp)
+            OR (t.order_date IS NULL AND t.created_at >= ${startDate}::timestamp AND t.created_at <= ${endDate}::timestamp)
+          )
+      `
+      : sql`
+        SELECT COALESCE(SUM(t.total_sale_amount), 0)::numeric AS total_sales_invoice
+        FROM reconciliation_transactions t
+        WHERE t.platform = ${platform}
+          AND t.account_id = ${accountId}
+      `)
+    : isDateFiltered
     ? sql`
         SELECT COALESCE(SUM(o.supplier_discounted_price), 0)::numeric AS total_sales_invoice
         FROM reconciliation_orders_raw o

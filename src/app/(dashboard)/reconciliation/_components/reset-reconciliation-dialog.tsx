@@ -158,8 +158,8 @@ export function ResetReconciliationDialog({
           </div>
 
           <AlertDialogDescription className="text-sm text-muted-foreground leading-relaxed pt-1">
-            This will permanently remove previously uploaded Meesho reconciliation reports (Orders,
-            Payments, RM Ads), raw staging records, and calculated transactions for{' '}
+            This will permanently remove previously uploaded {platform} reconciliation reports (Orders,
+            Payments, Ads), raw staging records, and calculated transactions for{' '}
             <span className="font-semibold text-foreground">{accountName}</span>.
           </AlertDialogDescription>
         </AlertDialogHeader>

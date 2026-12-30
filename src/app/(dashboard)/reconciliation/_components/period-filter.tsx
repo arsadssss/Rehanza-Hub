@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { ReconciliationDateFilter } from '@/lib/reconciliation/types';
 
 interface PeriodFilterProps {
+  platform?: string;
   currentFilter: ReconciliationDateFilter;
   periodLabel?: string;
   onFilterChange: (filter: ReconciliationDateFilter) => void;
@@ -17,6 +18,7 @@ interface PeriodFilterProps {
 }
 
 export function PeriodFilter({
+  platform = 'Meesho',
   currentFilter,
   periodLabel,
   onFilterChange,
@@ -90,7 +92,7 @@ export function PeriodFilter({
             )}
           </div>
           <p className="text-xs md:text-sm text-foreground mt-1 font-medium">
-            Meesho Reconciliation & Profitability Command Center
+            {platform} Reconciliation & Profitability Command Center
           </p>
         </div>
 

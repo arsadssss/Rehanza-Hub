@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -40,6 +40,9 @@ export function ReconciliationContent() {
   const [netProfitLoading, setNetProfitLoading] = useState<boolean>(true);
   const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
   const [platform, setPlatform] = useState<ReconPlatform>('Meesho');
+  const accountTouchedRef = useRef(false);
+  const headerSeqRef = useRef(0);
+  const uploadsSeqRef = useRef(0);
 
   // Fetch initial net profit for header
   const fetchHeaderNetProfit = useCallback(async () => {
@@ -48,17 +51,22 @@ export function ReconciliationContent() {
       setNetProfitLoading(false);
       return;
     }
+    const seq = ++headerSeqRef.current;
     setNetProfitLoading(true);
     try {
-      const res = await apiFetch(`/api/reconciliation/financials?platform=${platform}`);
-      if (res.ok) {
+      const res = await apiFetch(`/api/reconciliation/financials?platform=${platform}`, {
+        headers: { 'x-account-id': activeAccountId },
+      });
+      if (res.ok && seq === headerSeqRef.current) {
         const data = await res.json();
-        setNetProfit(data.summary?.finalPayoutNetProfit ?? 0);
+        if (seq === headerSeqRef.current) {
+          setNetProfit(data.summary?.finalPayoutNetProfit ?? 0);
+        }
       }
     } catch {
       // ignore
     } finally {
-      setNetProfitLoading(false);
+      if (seq === headerSeqRef.current) setNetProfitLoading(false);
     }
   }, [activeAccountId, platform]);
 
@@ -92,6 +100,16 @@ export function ReconciliationContent() {
                 a.name.toLowerCase().includes('lifestyle') ? 1 : -1
               );
             setAccounts(list);
+            // Reconciliation data lives on the Lifestyle account; open on
+            // it by default unless the user already picked an account.
+            const lifestyle = list.find((a: any) =>
+              a.name.toLowerCase().includes('lifestyle')
+            );
+            if (lifestyle && !accountTouchedRef.current) {
+              setStoredAccount(lifestyle);
+              setActiveAccountId(lifestyle.id);
+              setActiveAccountName(lifestyle.name);
+            }
           }
         }
       } catch {
@@ -116,16 +134,19 @@ export function ReconciliationContent() {
   // Fetch upload history
   const fetchUploads = useCallback(async () => {
     if (!activeAccountId) return;
+    const seq = ++uploadsSeqRef.current;
     try {
-      const res = await apiFetch(`/api/reconciliation/uploads?limit=25&offset=0&platform=${platform}`);
-      if (res.ok) {
+      const res = await apiFetch(`/api/reconciliation/uploads?limit=25&offset=0&platform=${platform}`, {
+        headers: { 'x-account-id': activeAccountId },
+      });
+      if (res.ok && seq === uploadsSeqRef.current) {
         const data = await res.json();
-        setUploads(data.uploads || []);
+        if (seq === uploadsSeqRef.current) setUploads(data.uploads || []);
       }
     } catch (error: any) {
       console.error('Failed to fetch uploads:', error);
     } finally {
-      setLoadingUploads(false);
+      if (seq === uploadsSeqRef.current) setLoadingUploads(false);
     }
   }, [activeAccountId, platform]);
 
@@ -168,6 +189,7 @@ export function ReconciliationContent() {
     name.trim().toLowerCase() === 'rehanza' ? 'Rehanza Shop' : name;
 
   const handleAccountSwitch = (acc: { id: string; name: string }) => {
+    accountTouchedRef.current = true;
     if (acc.id === activeAccountId) return;
     setStoredAccount(acc);
     setActiveAccountId(acc.id);
@@ -188,6 +210,10 @@ export function ReconciliationContent() {
     setSkuMasterRefreshTrigger((prev) => prev + 1);
     setFinancialRefreshTrigger((prev) => prev + 1);
   };
+
+  const handleSummaryChange = useCallback((s: any) => {
+    if (s) setNetProfit(s.finalPayoutNetProfit);
+  }, []);
 
   const handleResetComplete = () => {
     fetchUploads();
@@ -417,11 +443,7 @@ export function ReconciliationContent() {
               accountId={activeAccountId}
               platform={platform}
               refreshTrigger={financialRefreshTrigger}
-              onSummaryChange={(s) => {
-                if (s) {
-                  setNetProfit(s.finalPayoutNetProfit);
-                }
-              }}
+              onSummaryChange={handleSummaryChange}
             />
           </section>
         </>

@@ -65,7 +65,9 @@ export function SkuAnalyticsSection({
       if (filter.endDate) params.set('endDate', filter.endDate);
       params.set('platform', platform);
 
-      const res = await apiFetch(`/api/reconciliation/sku-analytics?${params.toString()}`);
+      const res = await apiFetch(`/api/reconciliation/sku-analytics?${params.toString()}`, {
+        headers: { 'x-account-id': accountId },
+      });
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
         throw new Error(errJson.message || 'Failed to fetch SKU analytics data');
@@ -161,7 +163,7 @@ export function SkuAnalyticsSection({
               <div>
                 <h4 className="font-black text-sm text-foreground">No SKU Analytics Available for this Period</h4>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  Upload Orders, Payments and RM Ads to generate profitability analytics.
+                  Upload {platform} Orders, Payments and Ads files to generate profitability analytics.
                 </p>
               </div>
             </div>

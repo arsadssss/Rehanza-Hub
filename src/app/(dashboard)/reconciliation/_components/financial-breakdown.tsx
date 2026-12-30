@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { FinancialCostMetrics } from '@/lib/reconciliation/types';
 
 interface FinancialBreakdownProps {
+  platform?: string;
   costs: FinancialCostMetrics | null;
   gstRate: number;
   gstInputAmount: number;
@@ -32,6 +33,7 @@ interface FinancialBreakdownProps {
 }
 
 export function FinancialBreakdown({
+  platform = 'Meesho',
   costs,
   gstRate,
   gstInputAmount,
@@ -114,21 +116,21 @@ export function FinancialBreakdown({
       group: 'Marketplace Fees & Marketing',
       items: [
         {
-          name: 'RM Ads Cost',
+          name: platform === 'Meesho' ? 'RM Ads Cost' : 'Ads Cost',
           value: costs.adsCost,
-          desc: 'Total campaign ad spend + GST (RM Ads Col H)',
+          desc: platform === 'Meesho' ? 'Total campaign ad spend + GST (RM Ads Col H)' : 'Total campaign ad spend incl. GST',
           icon: Zap,
           isExpense: true,
         },
         {
           name: 'Fixed Platform Fee',
           value: costs.fixedFee,
-          desc: 'Meesho fixed fee (Upload Payments Col Z)',
+          desc: platform === 'Meesho' ? 'Meesho fixed fee (Upload Payments Col Z)' : `${platform} fixed fee`,
           icon: Receipt,
           isExpense: costs.fixedFee < 0,
         },
         {
-          name: 'Meesho Commission',
+          name: `${platform} Commission`,
           value: costs.meeshoCommission,
           desc: 'Platform sales commission (Col W)',
           icon: Percent,

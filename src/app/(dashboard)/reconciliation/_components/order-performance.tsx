@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import { OrderStatusBreakdown } from '@/lib/reconciliation/types';
 
 interface OrderPerformanceProps {
+  platform?: string;
   orders: OrderStatusBreakdown | null;
   averageOrderValue: number;
   loading: boolean;
@@ -44,6 +45,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export function OrderPerformance({
+  platform = 'Meesho',
   orders,
   averageOrderValue,
   loading,
@@ -85,7 +87,7 @@ export function OrderPerformance({
           </div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
             <UploadCloud className="h-4 w-4 text-primary" />
-            <span>Upload Orders, Payments and RM Ads to begin.</span>
+            <span>Upload {platform} Orders, Payments and Ads files to begin.</span>
           </div>
         </div>
       </Card>
@@ -321,7 +323,7 @@ export function OrderPerformance({
               <div className="mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-center gap-2.5 text-xs text-amber-600 font-medium">
                 <Clock className="h-4 w-4 text-amber-600 flex-shrink-0" />
                 <span>
-                  <strong className="text-foreground">{orders.awaitingPayment} Delivered orders</strong> have not received settlement yet from Meesho.
+                  <strong className="text-foreground">{orders.awaitingPayment} Delivered orders</strong> have not received settlement yet from {platform}.
                 </span>
               </div>
             )}

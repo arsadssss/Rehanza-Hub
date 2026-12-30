@@ -54,7 +54,9 @@ export function BusinessIntelligence({
       if (filter.endDate) params.set('endDate', filter.endDate);
       params.set('platform', platform);
 
-      const res = await apiFetch(`/api/reconciliation/decision-engine?${params.toString()}`);
+      const res = await apiFetch(`/api/reconciliation/decision-engine?${params.toString()}`, {
+        headers: { 'x-account-id': accountId },
+      });
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
         throw new Error(errJson.message || 'Failed to fetch decision engine recommendations');
@@ -143,7 +145,7 @@ export function BusinessIntelligence({
               <div>
                 <h4 className="font-black text-sm text-foreground">No Decision Recommendations for this Period</h4>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  Upload Orders, Payments and RM Ads to generate AI-free explainable decision intelligence.
+                  Upload {platform} Orders, Payments and Ads files to generate AI-free explainable decision intelligence.
                 </p>
               </div>
             </div>
