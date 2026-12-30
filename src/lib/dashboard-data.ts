@@ -11,7 +11,8 @@ import { getInventoryDataset } from '@/lib/inventory/inventory-service';
 export async function getDashboardData(
   accountId: string,
   fromDate: string | null,
-  toDate: string | null
+  toDate: string | null,
+  homeCardsOnly = false
 ) {
   // "all" = dono account combined (dashboard header switcher hatne ke baad,
   // Sir 17 Dec 2026). Account-wise callers pehle jaise hi chalte hain.
@@ -60,8 +61,8 @@ export async function getDashboardData(
       JOIN allproducts p ON pv.product_id = p.id
       WHERE (${allAccounts}::boolean OR o.account_id::text = ${accountId}) AND o.is_deleted = false
     `,
-    // Top Selling Products - Top 7
-    sql`
+    // Top Selling Products - Top 7 (not used by the home cards)
+    homeCardsOnly ? Promise.resolve([]) : sql`
       SELECT
         p.product_name,
         pv.variant_sku,
@@ -84,7 +85,7 @@ export async function getDashboardData(
         AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
     `,
     // Total Inventory Value using authoritative Inventory dataset (identical to Inventory page)
-    (async () => {
+    homeCardsOnly ? Promise.resolve(null) : (async () => {
       try {
         if (!allAccounts) return await getInventoryDataset(accountId as string);
         const accs = await sql`SELECT id FROM accounts`.catch(() => []);
@@ -107,8 +108,8 @@ export async function getDashboardData(
       FROM tasks
       WHERE is_deleted = false AND (task_group ILIKE ${accountName} OR task_group ILIKE 'Fashion' OR task_group IS NULL)
     `.catch(() => []),
-    // Team Performance Track Record
-    sql`
+    // Team Performance Track Record (not used by the home cards)
+    homeCardsOnly ? Promise.resolve([]) : sql`
       SELECT
         u.name AS user_name,
         t.created_by,

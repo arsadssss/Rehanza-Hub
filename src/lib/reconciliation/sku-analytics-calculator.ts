@@ -26,6 +26,89 @@ function round2(num: number): number {
   return sign * (Math.round((Math.abs(num) + Number.EPSILON) * 100) / 100);
 }
 
+/** Dashboard needs only daily trends. Use the exact same SQL and rounding as full SKU analytics. */
+export async function calculateDailyFinancialTrends(
+  accountId: string,
+  filter?: ReconciliationDateFilter,
+  platform: ReconPlatform = 'Meesho'
+): Promise<DailyFinancialMetric[]> {
+  if (!accountId) throw new Error('Account context missing for daily analytics calculation');
+  const { startDate, endDate } = resolveDateFilter(filter);
+  const isDateFiltered = startDate !== null && endDate !== null;
+  const dailyRows = await (isDateFiltered
+    ? sql`
+        SELECT
+          TO_CHAR(COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at), 'YYYY-MM-DD') AS day_date,
+          COALESCE(SUM(t.quantity), 0)::numeric AS orders,
+          COALESCE(SUM(COALESCE(o.supplier_discounted_price, t.listing_price, t.total_sale_amount, 0)), 0)::numeric AS revenue,
+          COALESCE(SUM(t.payment), 0)::numeric AS settlement,
+          COALESCE(SUM(t.profit), 0)::numeric AS profit,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'return' OR LOWER(t.live_order_status) = 'return'), 0)::numeric AS returns,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'rto' OR LOWER(t.live_order_status) = 'rto'), 0)::numeric AS rto,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'delivered' OR LOWER(t.live_order_status) = 'delivered'), 0)::numeric AS delivered
+        FROM reconciliation_transactions t
+        LEFT JOIN reconciliation_orders_raw o ON (t.order_source_id = o.id OR t.source_order_id = o.id)
+        LEFT JOIN reconciliation_payments_raw p ON t.source_payment_id = p.id
+        WHERE t.platform = ${platform}
+          AND (
+            t.account_id = ${accountId}
+            OR t.source_order_id IN (
+              SELECT o2.id FROM reconciliation_orders_raw o2
+              JOIN reconciliation_uploads u ON o2.upload_id = u.id
+              WHERE u.account_id = ${accountId}
+            )
+            OR t.source_payment_id IN (
+              SELECT p2.id FROM reconciliation_payments_raw p2
+              JOIN reconciliation_uploads u ON p2.upload_id = u.id
+              WHERE u.account_id = ${accountId}
+            )
+          )
+          AND COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at) >= ${startDate}::timestamp
+          AND COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at) <= ${endDate}::timestamp
+        GROUP BY TO_CHAR(COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at), 'YYYY-MM-DD')
+        ORDER BY day_date ASC
+      `
+    : sql`
+        SELECT
+          TO_CHAR(COALESCE(t.order_date, o.order_date, t.created_at), 'YYYY-MM-DD') AS day_date,
+          COALESCE(SUM(t.quantity), 0)::numeric AS orders,
+          COALESCE(SUM(COALESCE(o.supplier_discounted_price, t.listing_price, t.total_sale_amount, 0)), 0)::numeric AS revenue,
+          COALESCE(SUM(t.payment), 0)::numeric AS settlement,
+          COALESCE(SUM(t.profit), 0)::numeric AS profit,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'return' OR LOWER(t.live_order_status) = 'return'), 0)::numeric AS returns,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'rto' OR LOWER(t.live_order_status) = 'rto'), 0)::numeric AS rto,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'delivered' OR LOWER(t.live_order_status) = 'delivered'), 0)::numeric AS delivered
+        FROM reconciliation_transactions t
+        LEFT JOIN reconciliation_orders_raw o ON (t.order_source_id = o.id OR t.source_order_id = o.id)
+        WHERE t.platform = ${platform}
+          AND (
+            t.account_id = ${accountId}
+            OR t.source_order_id IN (
+              SELECT o2.id FROM reconciliation_orders_raw o2
+              JOIN reconciliation_uploads u ON o2.upload_id = u.id
+              WHERE u.account_id = ${accountId}
+            )
+            OR t.source_payment_id IN (
+              SELECT p.id FROM reconciliation_payments_raw p
+              JOIN reconciliation_uploads u ON p.upload_id = u.id
+              WHERE u.account_id = ${accountId}
+            )
+          )
+        GROUP BY TO_CHAR(COALESCE(t.order_date, o.order_date, t.created_at), 'YYYY-MM-DD')
+        ORDER BY day_date ASC
+      `);
+  return dailyRows.map((d: any) => ({
+    date: d.day_date || '',
+    orders: Math.round(Number(d.orders || 0)),
+    revenue: round2(Number(d.revenue || 0)),
+    settlement: round2(Number(d.settlement || 0)),
+    profit: round2(Number(d.profit || 0)),
+    returns: Math.round(Number(d.returns || 0)),
+    rto: Math.round(Number(d.rto || 0)),
+    delivered: Math.round(Number(d.delivered || 0)),
+  }));
+}
+
 /**
  * Calculate SKU profitability, daily trends, and loss concentration
  * Scoped strictly to the authenticated account and date filter.
@@ -155,68 +238,7 @@ export async function calculateSkuAnalytics(
       `;
 
   // 2. Daily Trends Query (Prioritizes business order_date, fallback to created_at)
-  const dailyQuery = isDateFiltered
-    ? sql`
-        SELECT 
-          TO_CHAR(COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at), 'YYYY-MM-DD') AS day_date,
-          COALESCE(SUM(t.quantity), 0)::numeric AS orders,
-          COALESCE(SUM(COALESCE(o.supplier_discounted_price, t.listing_price, t.total_sale_amount, 0)), 0)::numeric AS revenue,
-          COALESCE(SUM(t.payment), 0)::numeric AS settlement,
-          COALESCE(SUM(t.profit), 0)::numeric AS profit,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'return' OR LOWER(t.live_order_status) = 'return'), 0)::numeric AS returns,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'rto' OR LOWER(t.live_order_status) = 'rto'), 0)::numeric AS rto,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'delivered' OR LOWER(t.live_order_status) = 'delivered'), 0)::numeric AS delivered
-        FROM reconciliation_transactions t
-        LEFT JOIN reconciliation_orders_raw o ON (t.order_source_id = o.id OR t.source_order_id = o.id)
-        LEFT JOIN reconciliation_payments_raw p ON t.source_payment_id = p.id
-        WHERE t.platform = ${platform}
-          AND (
-            t.account_id = ${accountId}
-            OR t.source_order_id IN (
-              SELECT o2.id FROM reconciliation_orders_raw o2 
-              JOIN reconciliation_uploads u ON o2.upload_id = u.id 
-              WHERE u.account_id = ${accountId}
-            )
-            OR t.source_payment_id IN (
-              SELECT p2.id FROM reconciliation_payments_raw p2 
-              JOIN reconciliation_uploads u ON p2.upload_id = u.id 
-              WHERE u.account_id = ${accountId}
-            )
-          )
-          AND COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at) >= ${startDate}::timestamp
-          AND COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at) <= ${endDate}::timestamp
-        GROUP BY TO_CHAR(COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at), 'YYYY-MM-DD')
-        ORDER BY day_date ASC
-      `
-    : sql`
-        SELECT 
-          TO_CHAR(COALESCE(t.order_date, o.order_date, t.created_at), 'YYYY-MM-DD') AS day_date,
-          COALESCE(SUM(t.quantity), 0)::numeric AS orders,
-          COALESCE(SUM(COALESCE(o.supplier_discounted_price, t.listing_price, t.total_sale_amount, 0)), 0)::numeric AS revenue,
-          COALESCE(SUM(t.payment), 0)::numeric AS settlement,
-          COALESCE(SUM(t.profit), 0)::numeric AS profit,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'return' OR LOWER(t.live_order_status) = 'return'), 0)::numeric AS returns,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'rto' OR LOWER(t.live_order_status) = 'rto'), 0)::numeric AS rto,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'delivered' OR LOWER(t.live_order_status) = 'delivered'), 0)::numeric AS delivered
-        FROM reconciliation_transactions t
-        LEFT JOIN reconciliation_orders_raw o ON (t.order_source_id = o.id OR t.source_order_id = o.id)
-        WHERE t.platform = ${platform}
-          AND (
-            t.account_id = ${accountId}
-            OR t.source_order_id IN (
-              SELECT o2.id FROM reconciliation_orders_raw o2 
-              JOIN reconciliation_uploads u ON o2.upload_id = u.id 
-              WHERE u.account_id = ${accountId}
-            )
-            OR t.source_payment_id IN (
-              SELECT p.id FROM reconciliation_payments_raw p 
-              JOIN reconciliation_uploads u ON p.upload_id = u.id 
-              WHERE u.account_id = ${accountId}
-            )
-          )
-        GROUP BY TO_CHAR(COALESCE(t.order_date, o.order_date, t.created_at), 'YYYY-MM-DD')
-        ORDER BY day_date ASC
-      `;
+  const dailyQuery = calculateDailyFinancialTrends(accountId, filter, platform);
 
   // 3. RM Ads Total (for loss concentration, kept at overall level per Section 33)
   const adsQuery = isDateFiltered
@@ -257,7 +279,7 @@ export async function calculateSkuAnalytics(
   `;
 
   // Execute database queries in parallel
-  const [skuRows, dailyRows, adsRes, masterRows] = await Promise.all([
+  const [skuRows, dailyTrends, adsRes, masterRows] = await Promise.all([
     skuQuery,
     dailyQuery,
     adsQuery,
@@ -409,16 +431,7 @@ export async function calculateSkuAnalytics(
   // --------------------------------------------------
   // Process Daily Financial Trends (Section 19)
   // --------------------------------------------------
-  const dailyTrends: DailyFinancialMetric[] = dailyRows.map((d: any) => ({
-    date: d.day_date || '',
-    orders: Math.round(Number(d.orders || 0)),
-    revenue: round2(Number(d.revenue || 0)),
-    settlement: round2(Number(d.settlement || 0)),
-    profit: round2(Number(d.profit || 0)),
-    returns: Math.round(Number(d.returns || 0)),
-    rto: Math.round(Number(d.rto || 0)),
-    delivered: Math.round(Number(d.delivered || 0)),
-  }));
+
 
   // --------------------------------------------------
   // Process Loss Concentration (Section 23)

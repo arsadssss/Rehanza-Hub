@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import {
@@ -55,68 +55,55 @@ export function FinanceOverview() {
   const [byPlatform, setByPlatform] = useState<PlatformTotal[]>([]);
   const [recentPayouts, setRecentPayouts] = useState<RecentPayout[]>([]);
   const [loading, setLoading] = useState(true);
+  const [recentLoading, setRecentLoading] = useState(true);
+  const requestVersion = useRef(0);
   const [error, setError] = useState<string | null>(null);
 
   const fetchOverview = useCallback(async (accountId: string) => {
+    const version = ++requestVersion.current;
+    const current = () => version === requestVersion.current;
     setLoading(true);
+    setRecentLoading(true);
     setError(null);
+    const headers = { 'x-account-id': accountId };
+    // Recent rows and other account summaries start immediately, rather
+    // than waiting for selected-account totals before starting the next read.
+    const recent = apiFetch('/api/payments?page=1&pageSize=5&platform=all', { headers })
+      .then(async res => res.ok ? res.json() : null)
+      .then(data => { if (current()) setRecentPayouts(Array.isArray(data?.payouts) ? data.payouts : []); })
+      .catch(() => { if (current()) setRecentPayouts([]); })
+      .finally(() => { if (current()) setRecentLoading(false); });
+    const payments = apiFetch('/api/payments-summary', { headers });
+    const finance = apiFetch('/api/finance-summary', { headers });
+    const global = apiFetch('/api/accounts').then(res => res.json()).then(async accountsData => {
+      if (!accountsData.success || !Array.isArray(accountsData.data) || accountsData.data.length === 0) return null;
+      const summaries = await Promise.all(accountsData.data.map((acc: any) =>
+        apiFetch('/api/payments-summary', { headers: { 'x-account-id': acc.id } })
+          .then(r => r.json()).catch(() => null)
+      ));
+      return summaries.reduce((sum, x) => sum + (Number(x?.total_received) || 0), 0);
+    }).catch(() => null);
     try {
-      const headers = { 'x-account-id': accountId };
-      const [paymentsRes, financeRes, recentRes] = await Promise.all([
-        apiFetch('/api/payments-summary', { headers }),
-        apiFetch('/api/finance-summary', { headers }),
-        // Recent payouts are additive: a failure here must not blank the
-        // whole overview, so it is handled separately below.
-        apiFetch('/api/payments?page=1&pageSize=5&platform=all', { headers }).catch(
-          () => null
-        ),
-      ]);
-      if (!paymentsRes.ok || !financeRes.ok) {
-        throw new Error('Failed to fetch finance overview');
-      }
-      const paymentsData = await paymentsRes.json();
-      const financeData = await financeRes.json();
+      const [paymentsRes, financeRes, globalTotal] = await Promise.all([payments, finance, global]);
+      if (!paymentsRes.ok || !financeRes.ok) throw new Error('Failed to fetch finance overview');
+      const [paymentsData, financeData] = await Promise.all([paymentsRes.json(), financeRes.json()]);
+      if (!current()) return;
       const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
-      setTotalReceived(round2(Number(paymentsData.total_received) || 0));
-      setByPlatform(
-        Array.isArray(paymentsData.by_platform) ? paymentsData.by_platform : []
-      );
-      // Net Cash Flow ek hi definition har jagah: dono account ka total
-      // received − total (global) expenses. Expenses tab bhi yahi use karta hai.
+      const selectedReceived = round2(Number(paymentsData.total_received) || 0);
+      setTotalReceived(selectedReceived);
+      setByPlatform(Array.isArray(paymentsData.by_platform) ? paymentsData.by_platform : []);
       const expensesTotal = round2(Number(financeData.total_expenses) || 0);
-      let globalReceived = round2(Number(paymentsData.total_received) || 0);
-      try {
-        const accountsRes = await apiFetch('/api/accounts');
-        const accountsData = await accountsRes.json();
-        if (accountsData.success && Array.isArray(accountsData.data) && accountsData.data.length > 0) {
-          const summaries = await Promise.all(
-            accountsData.data.map((acc: any) =>
-              apiFetch('/api/payments-summary', { headers: { 'x-account-id': acc.id } })
-                .then((r) => r.json())
-                .catch(() => null)
-            )
-          );
-          globalReceived = round2(summaries.reduce((sum, x) => sum + (Number(x?.total_received) || 0), 0));
-        }
-      } catch { /* fallback: selected account */ }
+      const globalReceived = globalTotal === null ? selectedReceived : round2(globalTotal);
       setNetCashFlow(round2(globalReceived - expensesTotal));
       setTotalExpenses(expensesTotal);
-      setWeeklySpend(
-        financeData.weekly_spend === undefined || financeData.weekly_spend === null
-          ? null
-          : Number(financeData.weekly_spend) || 0
-      );
-      if (recentRes && recentRes.ok) {
-        const recentData = await recentRes.json();
-        setRecentPayouts(Array.isArray(recentData.payouts) ? recentData.payouts : []);
-      } else {
-        setRecentPayouts([]);
-      }
+      setWeeklySpend(financeData.weekly_spend === undefined || financeData.weekly_spend === null
+        ? null : Number(financeData.weekly_spend) || 0);
     } catch (err: any) {
-      setError(err?.message || 'Failed to fetch finance overview');
+      if (current()) setError(err?.message || 'Failed to fetch finance overview');
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
+    await recent;
   }, []);
 
   useEffect(() => {
@@ -129,6 +116,7 @@ export function FinanceOverview() {
         fetchOverview(accountId);
       } else if (!cancelled) {
         setLoading(false);
+        setRecentLoading(false);
         setError('Account not selected');
       }
     }
@@ -141,6 +129,7 @@ export function FinanceOverview() {
     window.addEventListener(ACTIVE_ACCOUNT_CHANGED_EVENT, handleAccountChange);
     return () => {
       cancelled = true;
+      requestVersion.current++;
       window.removeEventListener(ACTIVE_ACCOUNT_CHANGED_EVENT, handleAccountChange);
     };
   }, [fetchOverview]);
@@ -360,7 +349,7 @@ export function FinanceOverview() {
           </div>
 
           <div className="px-5 sm:px-6 py-4">
-            {loading ? (
+            {recentLoading ? (
               <div className="space-y-3">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Skeleton key={i} className="h-11 w-full rounded-[1rem]" />

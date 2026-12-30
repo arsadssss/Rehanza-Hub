@@ -21,6 +21,9 @@ export async function GET() {
       formattedSettings.preferences = formattedSettings[`user_preferences_${userId}`];
     }
 
+    if (formattedSettings.preferences && typeof formattedSettings.preferences === "object") {
+      formattedSettings.preferences = { ...formattedSettings.preferences, theme: "classic" };
+    }
     return NextResponse.json(formattedSettings);
   } catch (error: any) {
     console.error("API Settings GET Error:", error);
@@ -34,7 +37,10 @@ export async function POST(request: Request) {
         const userId = (session?.user as any)?.id || session?.user?.email;
 
         const body = await request.json();
-        const { key, value } = body;
+        const { key } = body;
+        const value = key === "preferences" && body.value && typeof body.value === "object"
+          ? { ...body.value, theme: "classic" }
+          : body.value;
 
         if (!key || value === undefined) {
             return NextResponse.json({ message: 'Setting key and value are required' }, { status: 400 });

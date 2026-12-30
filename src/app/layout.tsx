@@ -3,7 +3,6 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { NextAuthProvider } from "@/components/auth-provider"
-import { ThemeProvider } from "@/components/theme-provider"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 
@@ -36,7 +35,7 @@ export default async function RootLayout({
   // first paint — no "U / User / Member" placeholder flicker in the shell.
   const session = await getServerSession(authOptions);
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="theme-classic" style={{ colorScheme: "light" }} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -46,10 +45,8 @@ export default async function RootLayout({
       </head>
       <body className="font-body antialiased transition-colors duration-300">
         <NextAuthProvider session={session}>
-          <ThemeProvider>
-            {children}
-            <Toaster />
-          </ThemeProvider>
+          {children}
+          <Toaster />
         </NextAuthProvider>
       </body>
     </html>

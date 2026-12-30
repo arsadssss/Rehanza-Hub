@@ -124,13 +124,19 @@ export function resolveDateFilter(filter?: ReconciliationDateFilter): DateFilter
  */
 const settingsCache = new Map<string, { at: number; value: { gstRate: number; returnFilingCharge: number } }>();
 const SETTINGS_CACHE_MS = 30_000;
+const settingsInFlight = new Map<string, Promise<{ gstRate: number; returnFilingCharge: number }>>();
 
 async function getReconciliationSettings(platform: ReconPlatform = 'Meesho'): Promise<{ gstRate: number; returnFilingCharge: number }> {
   const hit = settingsCache.get(platform);
   if (hit && Date.now() - hit.at < SETTINGS_CACHE_MS) return hit.value;
-  const value = await fetchReconciliationSettings(platform);
-  settingsCache.set(platform, { at: Date.now(), value });
-  return value;
+  const pending = settingsInFlight.get(platform);
+  if (pending) return pending;
+  const request = fetchReconciliationSettings(platform).then(value => {
+    settingsCache.set(platform, { at: Date.now(), value });
+    return value;
+  }).finally(() => settingsInFlight.delete(platform));
+  settingsInFlight.set(platform, request);
+  return request;
 }
 
 async function fetchReconciliationSettings(platform: ReconPlatform = 'Meesho'): Promise<{ gstRate: number; returnFilingCharge: number }> {

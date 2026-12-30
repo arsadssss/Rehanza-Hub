@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -42,7 +42,6 @@ import { useAiChat } from '@/components/ai/ai-chat-context';
 import {
   FinancialSummary,
   DailyTrendMetric,
-  ReconciliationDateFilter,
 } from '@/lib/reconciliation/types';
 
 // --- Sub-components ---
@@ -413,7 +412,10 @@ export default function DashboardPage() {
   const greetingHour = new Date().getHours();
   const greeting = greetingHour < 12 ? 'Good morning' : greetingHour < 17 ? 'Good afternoon' : 'Good evening';
   const [isMounted, setIsMounted] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [coreLoading, setCoreLoading] = useState(true);
+  const [reconLoading, setReconLoading] = useState(true);
+  const loading = coreLoading || reconLoading;
+  const requestVersion = useRef(0);
 
   // Operational Data States
   const [summary, setSummary] = useState<any>(null);
@@ -452,32 +454,32 @@ export default function DashboardPage() {
     return format(new Date(), 'MMMM yyyy');
   }, [periodLabel]);
 
-  const fetchAllData = useCallback(async (overrideFilter?: ReconciliationDateFilter) => {
-    // Dashboard hamesha DONO account combined dikhata hai (Sir, 17 Dec 2026 —
-    // header account switcher hata diya gaya). active_account par depend nahi.
-    void overrideFilter;
-    setLoading(true);
+  const fetchAllData = useCallback(async (force = false) => {
+    const version = ++requestVersion.current;
+    const current = () => version === requestVersion.current;
+    setCoreLoading(true);
+    setReconLoading(true);
     setFetchError(null);
     setFinancialsError(null);
+    const url = `/api/dashboard/combined?startDate=${last7.fromDate}&endDate=${last7.toDate}`;
+    const getPart = async (part: 'core' | 'reconciliation') => {
+      const res = await apiFetch(`${url}&part=${part}`, {
+        headers: { 'x-account-id': 'all' },
+        ...(force ? { cache: 'no-store' as const } : {}),
+      });
+      if (!res.ok) throw new Error('Failed to load dashboard data');
+      return res.json();
+    };
 
-    try {
-      // EK combined request (Sir, 30 Dec 2026): pehle browser 18 alag
-      // request bhejta tha (8 financials + 8 daily-analytics + dashboard
-      // + payments, usse pehle accounts) — dashboard slow tha. Ab server
-      // wahi saara data parallel nikal kar ek jawab me deta hai.
-      // Numbers/formula bilkul wahi, sirf request ek ho gayi.
-      const combinedRes = await apiFetch(
-        `/api/dashboard/combined?startDate=${last7.fromDate}&endDate=${last7.toDate}`,
-        { headers: { 'x-account-id': 'all' } }
-      );
-      if (!combinedRes.ok) {
-        throw new Error('Failed to load dashboard data');
-      }
-      const combined = await combinedRes.json();
-      const accounts: { id: string; label: string }[] = Array.isArray(combined.accounts)
-        ? combined.accounts
-        : [];
-
+    // Operational cards and reconciliation render independently; neither waits
+    // for the slower other part. The server calculations and account scope stay unchanged.
+    const core = (async () => {
+      try {
+        const combined = await getPart('core');
+        if (!current()) return;
+        if (!combined.dashboard || !combined.payments?.success) {
+          setFetchError('Some dashboard totals could not be loaded. Please retry.');
+        }
       // 1. Operational Dashboard data
       {
         const d = combined.dashboard;
@@ -498,6 +500,29 @@ export default function DashboardPage() {
         }
       }
 
+      // 4b. Dono account total payout (balance card headline)
+      {
+        const b = combined.payments;
+        if (b && b.success) {
+          setTotalPaymentReceived(Number(b.total_received || 0));
+          if (Array.isArray(b.by_platform)) setPlatformWallets(b.by_platform);
+        }
+      }
+
+      } catch (error: any) {
+        if (!current()) return;
+        setFetchError(error.message || 'Failed to load dashboard data');
+        toast({ variant: 'destructive', title: 'Intelligence Offline', description: error.message });
+      } finally {
+        if (current()) setCoreLoading(false);
+      }
+    })();
+    const reconciliation = (async () => {
+      try {
+        const combined = await getPart('reconciliation');
+        if (!current()) return;
+        const accounts: { id: string; label: string }[] = Array.isArray(combined.accounts)
+          ? combined.accounts : [];
       // 2. Reconciliation Financials — dono account jod kar (combined),
       //    saath me account-wise + platform-wise breakdown bhi rakho.
       {
@@ -546,33 +571,19 @@ export default function DashboardPage() {
       setChartLabel(active.length > 0 ? 'Reconciliation · latest available data' : 'No data');
       setReconciliationDailyTrends(trends);
 
-      // 4b. Dono account total payout (balance card headline)
-      {
-        const b = combined.payments;
-        if (b && b.success) {
-          setTotalPaymentReceived(Number(b.total_received || 0));
-          if (Array.isArray(b.by_platform)) setPlatformWallets(b.by_platform);
-        }
+      } catch (error: any) {
+        if (current()) setFinancialsError(error.message || 'Reconciliation financials API unavailable');
+      } finally {
+        if (current()) setReconLoading(false);
       }
-
-      // Platform wallets dono account ke total se aate hain (4b upar).
-
-    } catch (error: any) {
-      console.error('Failed to load dashboard data:', error);
-      setFetchError(error.message || 'Failed to load dashboard data');
-      toast({
-        variant: 'destructive',
-        title: 'Intelligence Offline',
-        description: error.message,
-      });
-    } finally {
-      setLoading(false);
-    }
+    })();
+    await Promise.all([core, reconciliation]);
   }, [toast, last7]);
 
   useEffect(() => {
     setIsMounted(true);
     fetchAllData();
+    return () => { requestVersion.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -613,7 +624,7 @@ export default function DashboardPage() {
               Live Sync
             </Badge>
             <Button
-              onClick={() => fetchAllData()}
+              onClick={() => fetchAllData(true)}
               variant="outline"
               size="icon"
               className="h-11 w-11"
@@ -631,7 +642,7 @@ export default function DashboardPage() {
             <AlertCircle className="h-5 w-5 text-amber-400 shrink-0" />
             <p className="text-sm font-bold">{fetchError}</p>
           </div>
-          <Button size="sm" variant="outline" onClick={() => fetchAllData()} className="text-xs">
+          <Button size="sm" variant="outline" onClick={() => fetchAllData(true)} className="text-xs">
             <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
             Retry
           </Button>
@@ -644,7 +655,7 @@ export default function DashboardPage() {
         <CardIn delay={60} className="md:col-span-1 xl:col-span-4">
           <BalanceCard
             value={totalPaymentReceived}
-            loading={loading}
+            loading={coreLoading}
             wallets={platformWallets}
           />
         </CardIn>
@@ -658,7 +669,7 @@ export default function DashboardPage() {
               icon={TrendingUp}
               description="Last 7 Days"
               variant="orange"
-              loading={loading}
+              loading={coreLoading}
               isCurrency
               spark={settlementSpark}
               sparkStroke="#ffffff"
@@ -673,7 +684,7 @@ export default function DashboardPage() {
               icon={Target}
               description="Reconciliation · Last 7 Days"
               variant="white"
-              loading={loading}
+              loading={reconLoading || (coreLoading && !reconciliationSummary)}
               isCurrency
               spark={profitSpark}
               sparkStroke="#10b981"
@@ -692,7 +703,7 @@ export default function DashboardPage() {
               icon={Undo2}
               description={`${returnsRtoRate}% return + RTO · Last 7 Days`}
               variant="white"
-              loading={loading}
+              loading={reconLoading}
               suffix=" units"
               spark={returnsSpark}
               sparkStroke="#f43f5e"
@@ -707,7 +718,7 @@ export default function DashboardPage() {
               icon={Zap}
               description="Pending execution"
               variant="black"
-              loading={loading}
+              loading={coreLoading}
               detail={taskProgress && taskProgress.total > 0
                 ? `${taskProgress.completed} of ${taskProgress.total} tasks completed`
                 : 'No tasks yet'}
@@ -723,7 +734,7 @@ export default function DashboardPage() {
         <CardIn delay={360} className="md:col-span-2 xl:col-span-4">
           <DailyFinancialTrends
             dailyTrends={reconciliationDailyTrends}
-            loading={loading}
+            loading={reconLoading}
             periodLabel={chartLabel}
           />
         </CardIn>
@@ -731,7 +742,7 @@ export default function DashboardPage() {
         {/* Quick Actions left, Recent Activities right (aligned) */}
         <CardIn delay={420} className="md:col-span-2 xl:col-span-4">
           <QuickActions
-            onSync={() => fetchAllData()}
+            onSync={() => fetchAllData(true)}
             syncing={loading}
           />
         </CardIn>
@@ -746,10 +757,10 @@ export default function DashboardPage() {
             compact
             summary={reconciliationSummary}
             breakdown={reconciliationBreakdown}
-            loading={loading}
+            loading={reconLoading}
             periodLabel={periodLabel}
             error={financialsError}
-            onRetry={() => fetchAllData()}
+            onRetry={() => fetchAllData(true)}
           />
         </CardIn>
       </div>

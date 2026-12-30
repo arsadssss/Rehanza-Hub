@@ -14,25 +14,6 @@ html {
   color: #141414;
 }
 
-:root:not(.theme-blue).dark body {
-  background-color: #0c0c0d;
-  color: #f5f5f4;
-  background-image:
-    radial-gradient(60rem 30rem at 85% -10%, rgba(8,115,70, 0.14), transparent 60%),
-    radial-gradient(50rem 26rem at -10% 30%, rgba(8,115,70, 0.05), transparent 60%);
-  background-position: center center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-}
-
-/* Blue Theme Canvas & Background */
-html.theme-blue,
-html.theme-blue body {
-  background-color: #f4f7fe !important;
-  background-image: none !important;
-  color: #0f172a !important;
-}
-
 body > * {
   position: relative;
   z-index: 1;
@@ -81,88 +62,6 @@ body > * {
     --chart-4: 38 92% 50%;
     --chart-5: 240 4% 46%;
   }
-
-  .dark {
-    /* Dark Glass — dark variant of the Finexy system */
-    --rehanza-chart: #7de4ab;
-    --background: 240 4% 6%;
-    --foreground: 0 0% 96%;
-    --card: 240 4% 10%;
-    --card-foreground: 0 0% 96%;
-    --popover: 240 4% 10%;
-    --popover-foreground: 0 0% 96%;
-    --primary: 155 87% 24%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 240 4% 15%;
-    --secondary-foreground: 0 0% 96%;
-    --muted: 240 4% 15%;
-    --muted-foreground: 240 5% 65%;
-    --accent: 153 36% 17%;
-    --accent-foreground: 143 35% 77%;
-    --destructive: 0 72% 55%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 240 4% 18%;
-    --input: 240 4% 18%;
-    --ring: 145 33% 59%;
-    --radius: 1.25rem;
-    --finexy-orange: #087346;
-    --finexy-black: #111111;
-    --finexy-canvas: #0c0c0d;
-
-    --sidebar-background: 240 4% 9%;
-    --sidebar-foreground: 0 0% 96%;
-    --sidebar-primary: 154 44.4% 28.2%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 4% 15%;
-    --sidebar-accent-foreground: 0 0% 96%;
-    --sidebar-border: 240 4% 18%;
-    --sidebar-ring: 145 33% 59%;
-
-    --chart-1: 145 33% 59%;
-    --chart-2: 0 0% 92%;
-    --chart-3: 160 84% 45%;
-    --chart-4: 38 92% 55%;
-    --chart-5: 240 5% 65%;
-  }
-
-  /* Blue Theme Tokens */
-  .theme-blue {
-    --background: 220 50% 98%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 214 32% 91%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 214 32% 91%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 214 32% 91%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 83% 53%;
-    --radius: 1rem;
-
-    --sidebar-background: 224 76% 48%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 0 0% 100%;
-    --sidebar-primary-foreground: 221 83% 53%;
-    --sidebar-accent: 224 76% 55%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 224 76% 40%;
-    --sidebar-ring: 221 83% 53%;
-
-    --chart-1: 221 83% 53%;
-    --chart-2: 160 84% 39%;
-    --chart-3: 38 92% 50%;
-    --chart-4: 262 83% 58%;
-    --chart-5: 199 89% 48%;
-  }
 }
 
 @layer base {
@@ -183,34 +82,6 @@ body > * {
 
   [data-sidebar="sidebar"] {
     background-color: transparent !important;
-  }
-
-  /* Classic Theme Glow Blobs */
-  :root.dark:not(.theme-blue) .dashboard-shell::before,
-  :root.dark:not(.theme-blue) .dashboard-shell::after {
-    content: "";
-    position: absolute;
-    inset: auto;
-    pointer-events: none;
-    z-index: 0;
-    filter: blur(80px);
-    opacity: 0.5;
-  }
-
-  :root.dark:not(.theme-blue) .dashboard-shell::before {
-    width: 28rem;
-    height: 28rem;
-    top: -6rem;
-    right: 12%;
-    background: radial-gradient(circle, rgba(129, 140, 248, 0.30), transparent 62%);
-  }
-
-  :root.dark:not(.theme-blue) .dashboard-shell::after {
-    width: 24rem;
-    height: 24rem;
-    bottom: 8%;
-    left: 12%;
-    background: radial-gradient(circle, rgba(79, 70, 229, 0.18), transparent 60%);
   }
 
   /* Classic Theme Glass Styles */
@@ -248,49 +119,6 @@ body > * {
 }
 
   /* Scoped Classic Theme Dark Overrides */
-  :root.dark:not(.theme-blue) .bg-white\/80,
-  :root.dark:not(.theme-blue) .bg-white\/60,
-  :root.dark:not(.theme-blue) .bg-white\/40,
-  :root.dark:not(.theme-blue) .bg-white\/5,
-  :root.dark:not(.theme-blue) .bg-white\/10,
-  :root.dark:not(.theme-blue) .bg-gray-50\/50,
-  :root.dark:not(.theme-blue) .bg-background,
-  :root.dark:not(.theme-blue) .bg-background\/40,
-  :root.dark:not(.theme-blue) .bg-background\/50,
-  :root.dark:not(.theme-blue) .bg-background\/80,
-  :root.dark:not(.theme-blue) .bg-muted,
-  :root.dark:not(.theme-blue) .bg-muted\/50,
-  :root:not(.theme-blue).dark .dark\:bg-slate-900\/80,
-  :root:not(.theme-blue).dark .dark\:bg-black\/50,
-  :root:not(.theme-blue).dark .dark\:bg-white\/5,
-  :root:not(.theme-blue).dark .dark\:bg-white\/10 {
-    background-color: rgba(15, 23, 42, 0.24) !important;
-    border-color: rgba(255,255,255,0.10) !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 18px 40px rgba(2, 6, 23, 0.18) !important;
-    backdrop-filter: blur(18px) saturate(1.15) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(1.15) !important;
-  }
-
-  :root.dark:not(.theme-blue) .border-border\/50,
-  :root.dark:not(.theme-blue) .border-border\/60,
-  :root.dark:not(.theme-blue) .border-white\/20,
-  :root.dark:not(.theme-blue) .border-white\/10,
-  :root.dark:not(.theme-blue) .border-white\/30,
-  :root.dark:not(.theme-blue) .border-white\/50,
-  :root.dark:not(.theme-blue) .border-transparent {
-    border-color: rgba(255,255,255,0.10) !important;
-  }
-
-  :root.dark:not(.theme-blue) .text-foreground,
-  :root.dark:not(.theme-blue) .text-slate-100,
-  :root.dark:not(.theme-blue) .text-black,
-  :root:not(.theme-blue).dark .text-white {
-    color: rgba(241,245,249,0.96) !important;
-  }
-
-  :root.dark:not(.theme-blue) .text-muted-foreground {
-    color: rgba(148, 163, 184, 0.85) !important;
-  }
 
   /* Solid & Action Buttons in Classic Theme */
   :root:not(.theme-blue) button.bg-primary,
@@ -302,8 +130,7 @@ body > * {
   :root:not(.theme-blue) button.bg-rose-600,
   :root:not(.theme-blue) button.bg-rose-500\/20,
   :root:not(.theme-blue) button.bg-red-600,
-  :root:not(.theme-blue) button[type="submit"],
-  :root.dark:not(.theme-blue) .btn-primary {
+  :root:not(.theme-blue) button[type="submit"] {
     color: #ffffff !important;
   }
 
@@ -312,378 +139,36 @@ body > * {
      ========================================================= */
 
   /* Shell & Canvas */
-  .theme-blue .dashboard-shell {
-    background: #f4f7fe !important;
-  }
-  .theme-blue .dashboard-shell::before,
-  .theme-blue .dashboard-shell::after {
-    display: none !important;
-  }
 
   /* Deep Royal Blue Sidebar */
-  .theme-blue [data-sidebar="sidebar"] {
-    background: linear-gradient(180deg, #17387e 0%, #1a56db 100%) !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
-    box-shadow: 4px 0 24px rgba(23, 56, 126, 0.12) !important;
-  }
-
-  .theme-blue [data-sidebar="sidebar"] * {
-    border-color: rgba(255, 255, 255, 0.12);
-  }
-
-  .theme-blue [data-sidebar="sidebar"] .glass-pill {
-    background: #ffffff !important;
-    color: #17387e !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12) !important;
-    border: none !important;
-    border-radius: 9999px !important;
-  }
-
-  .theme-blue [data-sidebar="sidebar"] .glass-pill span,
-  .theme-blue [data-sidebar="sidebar"] .glass-pill svg {
-    color: #17387e !important;
-  }
-
-  .theme-blue [data-sidebar="sidebar"] .glass-pill div.absolute {
-    display: none !important;
-  }
-
-  .theme-blue [data-sidebar="sidebar"] a:not(.glass-pill),
-  .theme-blue [data-sidebar="sidebar"] button:not(.glass-pill) {
-    color: #dbeafe !important;
-  }
-
-  .theme-blue [data-sidebar="sidebar"] a:not(.glass-pill):hover,
-  .theme-blue [data-sidebar="sidebar"] button:not(.glass-pill):hover {
-    background: rgba(255, 255, 255, 0.14) !important;
-    color: #ffffff !important;
-  }
-
-  .theme-blue [data-sidebar="sidebar"] a:not(.glass-pill):hover svg {
-    color: #ffffff !important;
-  }
-
-  .theme-blue [data-sidebar="sidebar"] .logout-wrapper button {
-    color: #bfdbfe !important;
-  }
-  .theme-blue [data-sidebar="sidebar"] .logout-wrapper button:hover {
-    color: #fca5a5 !important;
-    background-color: rgba(239, 68, 68, 0.2) !important;
-  }
 
   /* Pure White Cards & Panels */
-  .theme-blue .glass-panel,
-  .theme-blue .glass-panel-soft,
-  .theme-blue main .bg-slate-950\/60,
-  .theme-blue main .bg-slate-950\/40,
-  .theme-blue main .bg-slate-950\/45,
-  .theme-blue main .bg-slate-950\/70,
-  .theme-blue main .bg-slate-950\/80,
-  .theme-blue main .bg-slate-950\/90,
-  .theme-blue main .bg-slate-900\/30,
-  .theme-blue main .bg-slate-900\/40,
-  .theme-blue main .bg-slate-900\/50,
-  .theme-blue main .bg-slate-900\/60,
-  .theme-blue main .bg-slate-900\/70,
-  .theme-blue main .bg-slate-900\/80,
-  .theme-blue main .bg-slate-900\/90,
-  .theme-blue main .bg-slate-900,
-  .theme-blue main .bg-slate-950 {
-    background-color: #ffffff !important;
-    border-color: #e2e8f0 !important;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(241, 245, 249, 0.6) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
 
   /* =========================================================
      CTA BUTTON VISIBILITY & TEXT CONTRAST (BLUE THEME)
      ========================================================= */
 
   /* 1. Primary Action & Submit Buttons */
-  .theme-blue button.bg-primary,
-  .theme-blue button.bg-primary\/20,
-  .theme-blue button.bg-primary\/30,
-  .theme-blue button.bg-blue-600,
-  .theme-blue button.bg-blue-700,
-  .theme-blue button.bg-indigo-600,
-  .theme-blue button.bg-indigo-700,
-  .theme-blue button[type="submit"],
-  .theme-blue a.bg-primary,
-  .theme-blue a.bg-primary\/20,
-  .theme-blue a.bg-blue-600,
-  .theme-blue a.bg-indigo-600,
-  .theme-blue .btn-primary {
-    background-color: #1a56db !important;
-    border-color: #1a56db !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 8px -1px rgba(26, 86, 219, 0.35) !important;
-  }
-
-  .theme-blue button.bg-primary:hover,
-  .theme-blue button.bg-primary\/20:hover,
-  .theme-blue button.bg-primary\/30:hover,
-  .theme-blue button.bg-blue-600:hover,
-  .theme-blue button.bg-blue-700:hover,
-  .theme-blue button.bg-indigo-600:hover,
-  .theme-blue button.bg-indigo-700:hover,
-  .theme-blue button[type="submit"]:hover,
-  .theme-blue a.bg-primary:hover,
-  .theme-blue a.bg-primary\/20:hover,
-  .theme-blue a.bg-blue-600:hover,
-  .theme-blue a.bg-indigo-600:hover,
-  .theme-blue .btn-primary:hover {
-    background-color: #1545b2 !important;
-    border-color: #1545b2 !important;
-    color: #ffffff !important;
-  }
 
   /* 2. Success Action Buttons (Ingest, Save, Sync, Add) */
-  .theme-blue button.bg-emerald-600,
-  .theme-blue button.bg-emerald-500,
-  .theme-blue button.bg-emerald-700,
-  .theme-blue button.bg-green-600,
-  .theme-blue button.bg-green-500,
-  .theme-blue a.bg-emerald-600,
-  .theme-blue a.bg-green-600 {
-    background-color: #059669 !important;
-    border-color: #059669 !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 8px -1px rgba(5, 150, 105, 0.35) !important;
-  }
-  .theme-blue button.bg-emerald-600:hover,
-  .theme-blue button.bg-emerald-500:hover,
-  .theme-blue button.bg-emerald-700:hover,
-  .theme-blue button.bg-green-600:hover,
-  .theme-blue a.bg-emerald-600:hover,
-  .theme-blue a.bg-green-600:hover {
-    background-color: #047857 !important;
-    border-color: #047857 !important;
-    color: #ffffff !important;
-  }
 
   /* 3. Destructive Action Buttons (Delete, Remove, Cancel) */
-  .theme-blue button.bg-rose-600,
-  .theme-blue button.bg-rose-500,
-  .theme-blue button.bg-rose-500\/20,
-  .theme-blue button.bg-red-600,
-  .theme-blue button.bg-red-500,
-  .theme-blue button.bg-destructive,
-  .theme-blue button.bg-destructive\/20,
-  .theme-blue a.bg-rose-600,
-  .theme-blue a.bg-red-600 {
-    background-color: #dc2626 !important;
-    border-color: #dc2626 !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 8px -1px rgba(220, 38, 38, 0.35) !important;
-  }
-  .theme-blue button.bg-rose-600:hover,
-  .theme-blue button.bg-rose-500:hover,
-  .theme-blue button.bg-rose-500\/20:hover,
-  .theme-blue button.bg-red-600:hover,
-  .theme-blue button.bg-destructive:hover,
-  .theme-blue a.bg-rose-600:hover,
-  .theme-blue a.bg-red-600:hover {
-    background-color: #b91c1c !important;
-    border-color: #b91c1c !important;
-    color: #ffffff !important;
-  }
 
   /* 4. Secondary & Outline Action Buttons */
-  .theme-blue button.bg-slate-900\/20,
-  .theme-blue a.bg-slate-900\/20,
-  .theme-blue button.btn-secondary,
-  .theme-blue button.btn-outline {
-    background-color: #ffffff !important;
-    border: 1px solid #cbd5e1 !important;
-    color: #1e293b !important;
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
-  }
-  .theme-blue button.bg-slate-900\/20:hover,
-  .theme-blue a.bg-slate-900\/20:hover,
-  .theme-blue button.btn-secondary:hover,
-  .theme-blue button.btn-outline:hover {
-    background-color: #f8fafc !important;
-    border-color: #94a3b8 !important;
-    color: #0f172a !important;
-  }
-
-  .theme-blue .glass-pill {
-    background-color: #eff6ff !important;
-    border-color: #bfdbfe !important;
-    color: #1d4ed8 !important;
-    box-shadow: 0 1px 2px rgba(29, 78, 216, 0.08) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
 
   /* 5. ALL Elements Inside Solid/Colored CTA Buttons ALWAYS have Pure White Text */
-  .theme-blue button.bg-primary *,
-  .theme-blue button.bg-primary\/20 *,
-  .theme-blue button.bg-primary\/30 *,
-  .theme-blue button.bg-blue-600 *,
-  .theme-blue button.bg-blue-700 *,
-  .theme-blue button.bg-indigo-600 *,
-  .theme-blue button.bg-indigo-700 *,
-  .theme-blue button[type="submit"] *,
-  .theme-blue button.bg-emerald-600 *,
-  .theme-blue button.bg-emerald-500 *,
-  .theme-blue button.bg-green-600 *,
-  .theme-blue button.bg-rose-600 *,
-  .theme-blue button.bg-rose-500\/20 *,
-  .theme-blue button.bg-red-600 *,
-  .theme-blue button.bg-destructive *,
-  .theme-blue button.btn-primary *,
-  .theme-blue a.bg-primary *,
-  .theme-blue a.bg-blue-600 *,
-  .theme-blue a.bg-emerald-600 *,
-  .theme-blue a.bg-rose-600 *,
-  .theme-blue a.btn-primary * {
-    color: #ffffff !important;
-    fill: #ffffff !important;
-  }
 
   /* 6. Typography: Dark High-Contrast on White Surfaces */
-  .theme-blue main h1,
-  .theme-blue main h2,
-  .theme-blue main h3,
-  .theme-blue main h4,
-  .theme-blue main h5,
-  .theme-blue main h6 {
-    color: #0f172a !important;
-  }
-
-  .theme-blue main .text-slate-900,
-  .theme-blue main .text-slate-800 {
-    color: #0f172a !important;
-  }
-
-  .theme-blue main .text-slate-100,
-  .theme-blue main .text-slate-200 {
-    color: #1e293b !important;
-  }
-
-  .theme-blue main .text-slate-300 {
-    color: #334155 !important;
-  }
-
-  .theme-blue main .text-slate-400,
-  .theme-blue main .text-muted-foreground {
-    color: #64748b !important;
-  }
 
   /* Text-white on white cards should be slate-900, EXCEPT inside buttons/badges or sidebar */
-  .theme-blue main p.text-white,
-  .theme-blue main h1.text-white,
-  .theme-blue main h2.text-white,
-  .theme-blue main h3.text-white,
-  .theme-blue main h4.text-white {
-    color: #0f172a !important;
-  }
-
-  .theme-blue main span.text-white:not(button *):not(a *):not([data-sidebar="sidebar"] *),
-  .theme-blue main div.text-white:not(button *):not(a *):not([data-sidebar="sidebar"] *) {
-    color: #0f172a !important;
-  }
-
-  .theme-blue main .border-white\/5,
-  .theme-blue main .border-white\/10,
-  .theme-blue main .border-white\/15,
-  .theme-blue main .border-white\/20,
-  .theme-blue main .border-white\/30 {
-    border-color: #e2e8f0 !important;
-  }
 
   /* Form Elements & Inputs */
-  .theme-blue input:not([type="checkbox"]):not([type="radio"]),
-  .theme-blue textarea,
-  .theme-blue select {
-    background-color: #ffffff !important;
-    border-color: #cbd5e1 !important;
-    color: #0f172a !important;
-  }
-  .theme-blue input:focus,
-  .theme-blue textarea:focus,
-  .theme-blue select:focus {
-    border-color: #1a56db !important;
-    box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.15) !important;
-    outline: none !important;
-  }
-  .theme-blue input::placeholder,
-  .theme-blue textarea::placeholder {
-    color: #94a3b8 !important;
-  }
 
   /* Dialogs and Modals */
-  .theme-blue [role="dialog"] {
-    background-color: #ffffff !important;
-    border-color: #e2e8f0 !important;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
-    color: #0f172a !important;
-  }
-  .theme-blue [role="dialog"] .text-white,
-  .theme-blue [role="dialog"] h1,
-  .theme-blue [role="dialog"] h2,
-  .theme-blue [role="dialog"] h3,
-  .theme-blue [role="dialog"] h4 {
-    color: #0f172a !important;
-  }
-  .theme-blue [role="dialog"] .text-slate-300,
-  .theme-blue [role="dialog"] .text-slate-400 {
-    color: #64748b !important;
-  }
-  .theme-blue [role="dialog"] .border-white\/10,
-  .theme-blue [role="dialog"] .border-white\/15,
-  .theme-blue [role="dialog"] .border-white\/20 {
-    border-color: #e2e8f0 !important;
-  }
-  .theme-blue [role="dialog"] .bg-slate-900\/80,
-  .theme-blue [role="dialog"] .bg-slate-900\/75,
-  .theme-blue [role="dialog"] .bg-slate-900\/60,
-  .theme-blue [role="dialog"] .bg-slate-900\/40,
-  .theme-blue [role="dialog"] .bg-slate-950\/60 {
-    background-color: #f8fafc !important;
-    border-color: #e2e8f0 !important;
-  }
-  .theme-blue [role="dialog"] .text-slate-100,
-  .theme-blue [role="dialog"] .text-slate-200 {
-    color: #0f172a !important;
-  }
-  .theme-blue [role="dialog"] textarea {
-    background-color: #ffffff !important;
-    border-color: #cbd5e1 !important;
-    color: #0f172a !important;
-  }
 
   /* Tables */
-  .theme-blue table thead tr {
-    background-color: #f8fafc !important;
-    border-bottom: 1px solid #e2e8f0 !important;
-  }
-  .theme-blue table thead th {
-    color: #475569 !important;
-  }
-  .theme-blue table tbody tr {
-    border-bottom: 1px solid #f1f5f9 !important;
-  }
-  .theme-blue table tbody tr:hover {
-    background-color: #f8fafc !important;
-  }
-  .theme-blue table tbody td {
-    color: #1e293b !important;
-  }
 
   /* Mobile Header and Bottom Navigation in Blue Theme */
-  .theme-blue header.glass-panel,
-  .theme-blue nav.glass-panel {
-    background-color: #ffffff !important;
-    border-color: #e2e8f0 !important;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
-  }
-  .theme-blue header.glass-panel h1,
-  .theme-blue header.glass-panel button {
-    color: #0f172a !important;
-  }
 
 /* =========================================================
    REHANZA SELLER SUITE — PREMIUM DARK DESIGN SYSTEM
@@ -758,17 +243,6 @@ body > * {
 }
 
 /* Sidebar active item — blue→purple gradient with glow (dark theme only) */
-:root.dark:not(.theme-blue) .seller-nav-active {
-  background: linear-gradient(90deg, #2563eb, #7c3aed) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow:
-    0 10px 30px rgba(99, 102, 241, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
-}
-:root.dark:not(.theme-blue) .seller-nav-active svg {
-  color: #ffffff !important;
-}
 
 /* "New" badge — small gradient pill */
 .seller-badge-new {
@@ -790,36 +264,6 @@ body > * {
 }
 
 /* Table polish on dark theme */
-:root.dark:not(.theme-blue) .seller-table thead tr {
-  background: rgba(255, 255, 255, 0.02);
-}
-:root.dark:not(.theme-blue) .seller-table tbody tr {
-  transition: background-color 0.15s ease;
-}
-:root.dark:not(.theme-blue) .seller-table tbody tr:hover {
-  background: rgba(99, 102, 241, 0.07);
-}
-
-/* Blue theme fallbacks for the new design-system classes */
-.theme-blue .seller-card {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-.theme-blue .seller-input {
-  background-color: #ffffff !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
-}
-.theme-blue .seller-input::placeholder {
-  color: #94a3b8 !important;
-}
-.theme-blue .seller-input:focus {
-  border-color: #1a56db !important;
-  box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.15) !important;
-}
 
 /* Smooth theme transition */
 * {
@@ -1016,28 +460,20 @@ body > * {
   `.font-black.text-white` remap is 0-4-1 and outranked this guard (0-3-4);
   .text-white/.font-black in the target :is() raises the guard to 0-4-3.
 */
-html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.text-white, .font-black, h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(:is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background), :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background) *, .text-black)),
-html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.text-white, .font-black, h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(:is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background), :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background) *, .text-black)),
-:is(.finexy-card-black, .finexy-card-orange) :is(.text-white, .font-black, h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(:is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background), :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background) *, .text-black)) {
+html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.text-white, .font-black, h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(:is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background), :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background) *, .text-black)), :is(.finexy-card-black, .finexy-card-orange) :is(.text-white, .font-black, h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(:is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background), :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background) *, .text-black)) {
   color: #ffffff !important;
 }
 /* Secondary text on black/green cards: muted white, not full white */
-html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.finexy-sub, .text-muted-foreground, .text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/80, .text-white\/90),
-html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.finexy-sub, .text-muted-foreground, .text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/80, .text-white\/90),
-:is(.finexy-card-black, .finexy-card-orange) :is(.finexy-sub, .text-muted-foreground, .text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/80, .text-white\/90) {
+html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.finexy-sub, .text-muted-foreground, .text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/80, .text-white\/90), :is(.finexy-card-black, .finexy-card-orange) :is(.finexy-sub, .text-muted-foreground, .text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/80, .text-white\/90) {
   color: rgba(255, 255, 255, 0.74) !important;
 }
 /* Translucent chips/borders inside black/green cards: the legacy remap turns
    bg-white/5|/10 into near-white #f6f6f7 and border-white/* into #ececee,
    which hides white icons/text on the chip. Restore translucency. */
-html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.02\], .bg-white\/\[0\.03\], .bg-primary\/10, .bg-slate-800, .bg-slate-900, .bg-slate-950),
-html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.02\], .bg-white\/\[0\.03\], .bg-primary\/10, .bg-slate-800, .bg-slate-900, .bg-slate-950),
-:is(.finexy-card-black, .finexy-card-orange) :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.02\], .bg-white\/\[0\.03\], .bg-primary\/10) {
+html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.02\], .bg-white\/\[0\.03\], .bg-primary\/10, .bg-slate-800, .bg-slate-900, .bg-slate-950), :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.02\], .bg-white\/\[0\.03\], .bg-primary\/10) {
   background-color: rgba(255, 255, 255, 0.14) !important;
 }
-html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20, .border-white\/30),
-html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20, .border-white\/30),
-:is(.finexy-card-black, .finexy-card-orange) :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20, .border-white\/30) {
+html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20, .border-white\/30), :is(.finexy-card-black, .finexy-card-orange) :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20, .border-white\/30) {
   border-color: rgba(255, 255, 255, 0.18) !important;
 }
 /* Brand-on-brand icon chips (text-primary on the green card) */
@@ -1051,20 +487,10 @@ html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange
   Only known broken text classes are overridden so accent colours survive;
   nested light surfaces are excluded as above.
 */
-html.theme-classic:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
-html.theme-blue:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
-:is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
-html.theme-classic:not(.dark) body main :is(button, a):is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
-html.theme-blue:not(.dark) body main :is(button, a):is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
-:is(button, a):is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
-html.theme-classic:not(.dark) body main .bg-foreground.text-white,
-html.theme-blue:not(.dark) body main .bg-foreground.text-white,
-.bg-foreground.text-white {
+html.theme-classic:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground), :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground), html.theme-classic:not(.dark) body main :is(button, a):is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient), :is(button, a):is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient), html.theme-classic:not(.dark) body main .bg-foreground.text-white, .bg-foreground.text-white {
   color: #ffffff !important;
 }
-html.theme-classic:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)),
-html.theme-blue:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)),
-:is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)) {
+html.theme-classic:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)), :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)) {
   color: #ffffff !important;
 }
 
@@ -1080,8 +506,6 @@ button:disabled:is(.bg-primary, .bg-destructive, .bg-\[\#111111\], .bg-\[\#08734
 
 /* Settlement wave is black on the light card; flip to near-white in dark
    glass so it stays visible there too (dashboard Financial Trends). */
-.dark .finexy-area-settlement .recharts-area-curve { stroke: #f4f4f5; }
-.dark .finexy-area-settlement .recharts-area-area { fill: rgba(244, 244, 245, 0.12); }
 
 /* Dashboard card entrance motion (Finexy reference) */
 @keyframes card-in {
@@ -1128,9 +552,6 @@ button:disabled:is(.bg-primary, .bg-destructive, .bg-\[\#111111\], .bg-\[\#08734
   /* Unobstructed mobile form fields in Radix modal portals; keep desktop sizes and form logic unchanged. */
   [role="dialog"], [role="alertdialog"] { max-width: calc(100vw - 1.5rem); max-height: calc(100dvh - 2rem); overflow-y: auto; }
 }
-
-/* Keep brand text legible on the existing dark UI without changing its surfaces. */
-:root.dark:not(.theme-blue) main :is(.text-\[\#087346\], .text-\[\#147b4f\]) { color: #8de8b5; }
 
 /* Mobile-only density for explicitly marked numerical summary cards. */
 @media (max-width: 639px) {

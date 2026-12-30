@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { formatINR } from '@/lib/format';
 import { apiFetch } from '@/lib/apiFetch';
@@ -69,38 +69,41 @@ export function WebsiteOrdersPanel() {
   const [todayLoading, setTodayLoading] = useState(true);
   const [todayAvailable, setTodayAvailable] = useState(true);
 
+  const panelVersion = useRef(0);
   const fetchPanel = useCallback(async () => {
+    const version = ++panelVersion.current;
+    const current = () => version === panelVersion.current;
     setLoading(true);
     setError('');
+    // Product thumbnails are optional and must never hold up live order rows.
+    void apiFetch('/api/website/products?page=1&per_page=100')
+      .then(async res => res.ok ? res.json() : null)
+      .then(productsJson => {
+        if (!current() || !productsJson?.success || !Array.isArray(productsJson.data)) return;
+        const map: Record<number, string> = {};
+        for (const p of productsJson.data as RehanzaProduct[]) {
+          if (p.image) map[p.id] = p.image;
+        }
+        setProductImages(map);
+      })
+      .catch(() => { /* rows still display their existing fallback icon */ });
     try {
-      const [ordersRes, productsRes] = await Promise.all([
-        apiFetch('/api/website/orders?page=1&per_page=5'),
-        apiFetch('/api/website/products?page=1&per_page=100'),
-      ]);
+      const ordersRes = await apiFetch('/api/website/orders?page=1&per_page=5');
       const ordersJson = await ordersRes.json();
       if (!ordersRes.ok || !ordersJson.success) {
         throw new Error(ordersJson.message || 'Unable to load store orders.');
       }
-      setOrders(ordersJson.data as RehanzaOrder[]);
-      if (productsRes.ok) {
-        const productsJson = await productsRes.json();
-        if (productsJson.success && Array.isArray(productsJson.data)) {
-          const map: Record<number, string> = {};
-          for (const p of productsJson.data as RehanzaProduct[]) {
-            if (p.image) map[p.id] = p.image;
-          }
-          setProductImages(map);
-        }
-      }
+      if (current()) setOrders(ordersJson.data as RehanzaOrder[]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load store orders.');
+      if (current()) setError(err instanceof Error ? err.message : 'Unable to load store orders.');
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     fetchPanel();
+    return () => { panelVersion.current++; };
   }, [fetchPanel]);
 
   // Today summary (merged WebsiteToday) — independent failure, never breaks panel

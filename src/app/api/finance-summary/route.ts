@@ -11,15 +11,16 @@ export async function GET(request: Request) {
     }
 
     // Payouts are SCOPED, Expenses are GLOBAL
-    const [payoutRes, expenseRes, weeklyRes] = await Promise.all([
+    const [payoutRes, expenseRes] = await Promise.all([
       sql`SELECT COALESCE(SUM(amount), 0) as total FROM platform_payouts WHERE is_deleted = false AND account_id = ${accountId}`,
-      sql`SELECT COALESCE(SUM(amount), 0) as total FROM business_expenses WHERE is_deleted = false`,
-      sql`SELECT COALESCE(SUM(amount), 0) as total FROM business_expenses WHERE is_deleted = false AND expense_date >= DATE_TRUNC('week', CURRENT_DATE)`
+      sql`SELECT COALESCE(SUM(amount), 0) as total,
+        COALESCE(SUM(amount) FILTER (WHERE expense_date >= DATE_TRUNC('week', CURRENT_DATE)), 0) as weekly_total
+        FROM business_expenses WHERE is_deleted = false`
     ]);
 
     const totalReceived = Number(payoutRes[0]?.total || 0);
     const totalExpenses = Number(expenseRes[0]?.total || 0);
-    const weeklySpend = Number(weeklyRes[0]?.total || 0);
+    const weeklySpend = Number(expenseRes[0]?.weekly_total || 0);
     const netCashFlow = totalReceived - totalExpenses;
 
     return NextResponse.json({

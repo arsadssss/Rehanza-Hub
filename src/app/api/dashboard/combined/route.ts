@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { sql } from '@/lib/db';
 import { getDashboardData, getPaymentsSummary } from '@/lib/dashboard-data';
 import { calculateReconciliationFinancials } from '@/lib/reconciliation/financial-calculator';
-import { calculateSkuAnalytics } from '@/lib/reconciliation/sku-analytics-calculator';
+import { calculateDailyFinancialTrends } from '@/lib/reconciliation/sku-analytics-calculator';
 import { RECON_PLATFORMS } from '@/lib/reconciliation/platform';
 import { autoConfigureKnownSkuCosts } from '@/lib/reconciliation/sku-master-service';
 import { ReconciliationDateFilter } from '@/lib/reconciliation/types';
@@ -65,6 +65,27 @@ export async function GET(request: NextRequest) {
       endDate: endDate || undefined,
     };
 
+    // Optional parts let the home page render operational KPIs without waiting
+    // for the heavier reconciliation computations. The default response contract
+    // stays exactly the same for any existing callers.
+    const part = searchParams.get('part');
+    if (part !== null && part !== 'core' && part !== 'reconciliation') {
+      return NextResponse.json({ success: false, message: 'Invalid dashboard part' }, { status: 400 });
+    }
+    if (part === 'core') {
+      const [dashboard, payments] = await Promise.all([
+        getDashboardData('all', startDate, endDate, true).catch((err) => {
+          console.error('Combined dashboard data failed:', err);
+          return null;
+        }),
+        getPaymentsSummary('all', null, null).catch((err) => {
+          console.error('Combined payments summary failed:', err);
+          return null;
+        }),
+      ]);
+      return NextResponse.json({ success: true, dashboard, payments });
+    }
+
     // Accounts — wahi query jo /api/accounts chalata tha.
     let accounts: { id: string; label: string }[] = [];
     try {
@@ -100,11 +121,11 @@ export async function GET(request: NextRequest) {
     );
 
     const [dashboard, payments, finResults, dailyResults] = await Promise.all([
-      getDashboardData('all', startDate, endDate).catch((err) => {
+      part === 'reconciliation' ? Promise.resolve(null) : getDashboardData('all', startDate, endDate).catch((err) => {
         console.error('Combined dashboard data failed:', err);
         return null;
       }),
-      getPaymentsSummary('all', null, null).catch((err) => {
+      part === 'reconciliation' ? Promise.resolve(null) : getPaymentsSummary('all', null, null).catch((err) => {
         console.error('Combined payments summary failed:', err);
         return null;
       }),
@@ -115,7 +136,7 @@ export async function GET(request: NextRequest) {
       ),
       Promise.allSettled(
         combos.map(({ account, platform }) =>
-          calculateSkuAnalytics(account.id, {}, platform)
+          calculateDailyFinancialTrends(account.id, {}, platform)
         )
       ),
     ]);
@@ -144,7 +165,7 @@ export async function GET(request: NextRequest) {
         accountId: account.id,
         accountLabel: account.label,
         platform,
-        dailyTrends: r.status === 'fulfilled' ? r.value.dailyTrends : [],
+        dailyTrends: r.status === 'fulfilled' ? r.value : [],
       };
     });
 

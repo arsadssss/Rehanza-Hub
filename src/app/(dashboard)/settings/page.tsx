@@ -7,7 +7,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useToast } from '@/hooks/use-toast';
-import { useTheme } from '@/components/theme-provider';
 import {
   Card,
   CardContent,
@@ -46,8 +45,7 @@ import { apiFetch } from '@/lib/apiFetch';
 import { navItems } from '@/app/(dashboard)/_components/top-nav';
 import { ReportsTab } from './_components/reports-tab';
 import { MeeshoCleanupButton } from './_components/meesho-cleanup-button';
-import { Moon, Sun, Monitor, Palette, Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Palette, Check } from 'lucide-react';
 
 const businessConfigSchema = z.object({
   businessName: z.string().min(1, 'Business name is required.'),
@@ -77,7 +75,7 @@ const inventorySchema = z.object({
 });
 
 const preferencesSchema = z.object({
-  theme: z.enum(['classic', 'blue', 'light', 'dark', 'system']),
+  theme: z.literal('classic'),
   notifications: z.boolean(),
 });
 
@@ -112,7 +110,6 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  const { setTheme } = useTheme();
 
   useEffect(() => {
     async function fetchSettings() {
@@ -125,6 +122,7 @@ export default function SettingsPage() {
         const mergedSettings = {
           ...DEFAULT_SETTINGS,
           ...loadedSettings,
+          preferences: { ...DEFAULT_SETTINGS.preferences, ...(loadedSettings.preferences || {}), theme: 'classic' as const },
           sidebar_config: {
             ...DEFAULT_SETTINGS.sidebar_config,
             ...(loadedSettings.sidebar_config || {}),
@@ -158,10 +156,6 @@ export default function SettingsPage() {
             throw new Error(errorData.message);
         }
         
-        if (setting_key === 'preferences' && setting_value.theme) {
-          setTheme(setting_value.theme);
-        }
-
         toast({
             title: 'Settings Saved',
             description: `Your changes to ${setting_key.replace(/_/g, ' ')} have been saved.`,
@@ -468,166 +462,21 @@ export default function SettingsPage() {
         <TabsContent value="preferences" className="space-y-6">
           <OrderPush />
             <SettingsForm
-                title="Appearance & Theme"
-                description="Choose your preferred workspace theme. Your choice is saved per session and persisted to your account."
+                title="Appearance & Notifications"
+                description="Emerald Glow is your default workspace theme. Manage in-app notifications below."
                 settingKey="preferences"
                 initialData={settings.preferences!}
                 schema={preferencesSchema}
                 onSave={handleSave}
                 render={({ form }) => (
                 <div className="space-y-8">
-                    <FormField
-                        control={form.control}
-                        name="theme"
-                        render={({ field }) => (
-                            <FormItem className="space-y-4">
-                            <div>
-                              <FormLabel className="font-bold text-sm uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                                <Palette className="h-4 w-4 text-primary" />
-                                Select Workspace Theme
-                              </FormLabel>
-                              <FormDescription className="text-xs text-muted-foreground mt-1">
-                                Choose between the Classic Theme and the Dark Glass Theme.
-                              </FormDescription>
-                            </div>
-                            <FormControl>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
-                                  {/* Classic Theme Card */}
-                                  <div
-                                    onClick={() => {
-                                      field.onChange('classic');
-                                      setTheme('classic');
-                                    }}
-                                    className={cn(
-                                      "group relative cursor-pointer rounded-[1.5rem] border-2 bg-card p-5 transition-all duration-200 overflow-hidden",
-                                      field.value === 'classic'
-                                      ? "border-primary bg-primary/5 ring-2 ring-primary/30"
-                                      : "border-border/60 hover:border-border hover:bg-muted/30"
-                                    )}
-                                  >
-                                    <div className="flex items-start justify-between mb-4">
-                                      <div className="space-y-1">
-                                        <div className="flex items-center gap-2">
-                                          <h4 className="font-bold text-base text-foreground">Classic Theme</h4>
-                                          <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground">
-                                            Default
-                                          </span>
-                                        </div>
-                                        <p className="text-xs text-muted-foreground">
-                                          Light Rehanza workspace — white cards, black pills and forest-green accents.
-                                        </p>
-                                      </div>
-                                      <div className={cn(
-                                        "h-6 w-6 rounded-full flex items-center justify-center transition-all",
-                                        field.value === 'classic'
-                                        ? "bg-primary text-white"
-                                        : "border border-border text-transparent"
-                                      )}>
-                                        <Check className="h-3.5 w-3.5" />
-                                      </div>
-                                    </div>
-
-                                    {/* Mini Visual Preview of Classic Theme */}
-                                    <div className="rounded-2xl border border-border bg-[#f4f4f5] p-3">
-                                      <div className="flex items-center gap-2 mb-2 pb-2 border-b border-zinc-800">
-                                        <div className="h-2 w-2 rounded-full bg-red-400/80" />
-                                        <div className="h-2 w-2 rounded-full bg-yellow-400/80" />
-                                        <div className="h-2 w-2 rounded-full bg-emerald-400/80" />
-                                        <span className="text-[10px] text-zinc-500 ml-auto font-mono">Classic</span>
-                                      </div>
-                                      <div className="flex gap-2">
-                                        <div className="w-1/4 h-16 rounded-xl bg-white border border-zinc-200 p-1.5 flex flex-col gap-1">
-                                          <div className="h-2 w-full bg-zinc-900 rounded-full" />
-                                          <div className="h-1.5 w-3/4 bg-zinc-200 rounded-full" />
-                                          <div className="h-1.5 w-2/3 bg-zinc-200 rounded-full" />
-                                        </div>
-                                        <div className="flex-1 grid grid-cols-2 gap-1.5">
-                                          <div className="h-7 rounded-xl bg-zinc-900 p-1.5">
-                                            <div className="h-1.5 w-8 bg-white/50 rounded-full mb-1" />
-                                            <div className="h-2 w-12 bg-white rounded-full" />
-                                          </div>
-                                          <div className="h-7 rounded-xl bg-[#087346] p-1.5">
-                                            <div className="h-1.5 w-8 bg-white/50 rounded-full mb-1" />
-                                            <div className="h-2 w-12 bg-white rounded-full" />
-                                          </div>
-                                          <div className="col-span-2 h-7 rounded-xl bg-white border border-zinc-200" />
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  {/* Dark Glass Theme Card */}
-                                  <div
-                                    onClick={() => {
-                                      field.onChange('dark');
-                                      setTheme('dark');
-                                    }}
-                                    className={cn(
-                                      "group relative cursor-pointer rounded-[1.5rem] border-2 bg-card p-5 transition-all duration-200 overflow-hidden",
-                                      field.value === 'dark'
-                                      ? "border-primary bg-primary/5 ring-2 ring-primary/30"
-                                      : "border-border/60 hover:border-border hover:bg-muted/30"
-                                    )}
-                                  >
-                                    <div className="flex items-start justify-between mb-4">
-                                      <div className="space-y-1">
-                                        <div className="flex items-center gap-2">
-                                          <h4 className="font-bold text-base text-foreground">Dark Glass</h4>
-                                          <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground">
-                                            Glass
-                                          </span>
-                                        </div>
-                                        <p className="text-xs text-muted-foreground">
-                                          Dark workspace with black cards and forest-green accents.
-                                        </p>
-                                      </div>
-                                      <div className={cn(
-                                        "h-6 w-6 rounded-full flex items-center justify-center transition-all",
-                                        field.value === 'dark'
-                                        ? "bg-primary text-white"
-                                        : "border border-border text-transparent"
-                                      )}>
-                                        <Check className="h-3.5 w-3.5" />
-                                      </div>
-                                    </div>
-
-                                    {/* Mini Visual Preview of Dark Glass Theme */}
-                                    <div className="rounded-2xl border border-zinc-800 bg-[#111111] p-3">
-                                      <div className="flex items-center gap-2 mb-2 pb-2 border-b border-zinc-800">
-                                        <div className="h-2 w-2 rounded-full bg-red-400/80" />
-                                        <div className="h-2 w-2 rounded-full bg-yellow-400/80" />
-                                        <div className="h-2 w-2 rounded-full bg-emerald-400/80" />
-                                        <span className="text-[10px] text-muted-foreground ml-auto font-mono">Dark Glass</span>
-                                      </div>
-                                      <div className="flex gap-2">
-                                        <div className="w-1/4 h-16 rounded-xl bg-zinc-900 border border-zinc-800 p-1.5 flex flex-col gap-1">
-                                          <div className="h-2 w-full bg-[#087346] rounded-full" />
-                                          <div className="h-1.5 w-3/4 bg-zinc-700 rounded-full" />
-                                          <div className="h-1.5 w-2/3 bg-zinc-700 rounded-full" />
-                                        </div>
-                                        <div className="flex-1 grid grid-cols-2 gap-1.5">
-                                          <div className="h-7 rounded-xl bg-zinc-900 border border-zinc-800 p-1.5">
-                                            <div className="h-1.5 w-8 bg-emerald-400/70 rounded-full mb-1" />
-                                            <div className="h-2 w-12 bg-white/70 rounded-full" />
-                                          </div>
-                                          <div className="h-7 rounded-xl bg-zinc-900 border border-zinc-800 p-1.5">
-                                            <div className="h-1.5 w-8 bg-[#087346] rounded-full mb-1" />
-                                            <div className="h-2 w-12 bg-white/70 rounded-full" />
-                                          </div>
-                                          <div className="col-span-2 h-7 rounded-xl bg-zinc-900 border border-zinc-800" />
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                            </FormControl>
-                            <FormDescription className="text-xs">
-                                Clicking a theme updates your view instantly. Click &quot;Save Changes&quot; to remember your choice across devices.
-                            </FormDescription>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
+                    <div className="flex items-center justify-between gap-3 rounded-[1.5rem] border border-primary/30 bg-primary/5 p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Palette className="h-5 w-5" /></div>
+                        <div><h4 className="font-bold text-foreground">Emerald Glow</h4><p className="text-xs text-muted-foreground">Default workspace theme</p></div>
+                      </div>
+                      <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary"><Check className="h-4 w-4" /> Active</span>
+                    </div>
 
                     <FormField
                         control={form.control}
