@@ -60,46 +60,90 @@ export function MonthlyProfitChart({
 }: MonthlyProfitChartProps) {
   const [data, setData] = useState<MonthPoint[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const fetchSeqRef = useRef(0);
 
   useEffect(() => {
     if (!accountId) return;
     const seq = ++fetchSeqRef.current;
     setLoading(true);
-    const months = lastSixMonths();
-    Promise.all(
-      months.map(async ({ month, label }) => {
-        try {
-          const res = await apiFetch(
-            `/api/reconciliation/financials?month=${month}&platform=${platform}`,
-            { headers: { 'x-account-id': accountId } }
-          );
-          if (!res.ok) throw new Error('fetch failed');
-          const json = await res.json();
-          const s = json.summary;
-          return {
-            month,
-            label,
-            profit: Number(s?.finalPayoutNetProfit || 0),
-            orders: Number(s?.orders?.totalOrders || 0),
-            settlement: Number(s?.settlementAmount || 0),
-          } as MonthPoint;
-        } catch {
-          return { month, label, profit: 0, orders: 0, settlement: 0 } as MonthPoint;
-        }
+    setError(false);
+    // One request for all 6 months. The old version fired 6 parallel
+    // /financials calls; on Meesho (heaviest data) they were slow
+    // enough that the chart stayed on its skeleton and looked missing.
+    apiFetch(`/api/reconciliation/monthly-profit?platform=${platform}`, {
+      headers: { 'x-account-id': accountId },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('fetch failed');
+        const json = await res.json();
+        return (json.months || []) as MonthPoint[];
       })
-    ).then((points) => {
-      if (seq !== fetchSeqRef.current) return;
-      setData(points);
-      setLoading(false);
-    });
+      .then((points) => {
+        if (seq !== fetchSeqRef.current) return;
+        setData(points);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (seq !== fetchSeqRef.current) return;
+        setError(true);
+        setLoading(false);
+      });
   }, [accountId, platform, refreshTrigger]);
 
-  if (loading || !data) {
+  // Header stays visible in every state so the chart section is never
+  // missing from the page while data loads or if a fetch fails.
+  const header = (totalProfit: number | null) => (
+    <CardHeader className="pb-3 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <CardTitle className="text-base font-semibold text-foreground">
+          Monthly Profit / Loss
+        </CardTitle>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          {platform} net profit by order month. Green is profit, red is loss. Tap a month to view it.
+        </p>
+      </div>
+      <div className="flex items-center gap-4 text-xs font-bold">
+        <span className="flex items-center gap-1.5 text-foreground">
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-500/30" /> Profit
+        </span>
+        <span className="flex items-center gap-1.5 text-foreground">
+          <span className="h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-rose-500/30" /> Loss
+        </span>
+        {totalProfit !== null && (
+          <span className={totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
+            6 Months: {formatINRWithDecimals(totalProfit)}
+          </span>
+        )}
+      </div>
+    </CardHeader>
+  );
+
+  if (loading || (!data && !error)) {
     return (
-      <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden p-6 space-y-4">
-        <Skeleton className="h-6 w-48 bg-muted/50" />
-        <Skeleton className="h-64 w-full bg-muted/50" />
+      <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden shadow-sm">
+        {header(null)}
+        <CardContent className="p-4 sm:p-6">
+          <Skeleton className="h-[280px] w-full bg-muted/50" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden shadow-sm">
+        {header(null)}
+        <CardContent className="p-4 sm:p-6">
+          <div className="flex items-center gap-3 py-6">
+            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
+              <BarChart3 className="h-5 w-5" />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Monthly {platform} profit could not be loaded. Please refresh the page.
+            </p>
+          </div>
+        </CardContent>
       </Card>
     );
   }
@@ -109,27 +153,7 @@ export function MonthlyProfitChart({
 
   return (
     <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden shadow-sm">
-      <CardHeader className="pb-3 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <CardTitle className="text-base font-semibold text-foreground">
-            Monthly Profit / Loss
-          </CardTitle>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {platform} net profit by order month. Green is profit, red is loss. Tap a month to view it.
-          </p>
-        </div>
-        <div className="flex items-center gap-4 text-xs font-bold">
-          <span className="flex items-center gap-1.5 text-foreground">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-500/30" /> Profit
-          </span>
-          <span className="flex items-center gap-1.5 text-foreground">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-rose-500/30" /> Loss
-          </span>
-          <span className={totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
-            6 Months: {formatINRWithDecimals(totalProfit)}
-          </span>
-        </div>
-      </CardHeader>
+      {header(totalProfit)}
 
       <CardContent className="p-4 sm:p-6">
         {isEmpty ? (
