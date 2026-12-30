@@ -14,15 +14,18 @@ import { Button } from '@/components/ui/button';
 import { AlertCircle, RotateCcw, Inbox, UploadCloud } from 'lucide-react';
 import { FinancialSummary, ReconciliationDateFilter } from '@/lib/reconciliation/types';
 import { exportFinancialSummaryToCSV } from '@/lib/reconciliation/export-utils';
+import type { ReconPlatform } from '@/lib/reconciliation/platform';
 
 interface FinancialDashboardProps {
   accountId: string;
+  platform?: ReconPlatform;
   refreshTrigger?: number; // Increment to trigger refresh from parent
   onSummaryChange?: (summary: FinancialSummary | null) => void;
 }
 
 export function FinancialDashboard({
   accountId,
+  platform = 'Meesho',
   refreshTrigger,
   onSummaryChange,
 }: FinancialDashboardProps) {
@@ -45,6 +48,7 @@ export function FinancialDashboard({
       if (activeFilter.year) params.set('year', activeFilter.year.toString());
       if (activeFilter.startDate) params.set('startDate', activeFilter.startDate);
       if (activeFilter.endDate) params.set('endDate', activeFilter.endDate);
+      params.set('platform', platform);
 
       const res = await apiFetch(`/api/reconciliation/financials?${params.toString()}`);
       if (!res.ok) {
@@ -62,7 +66,7 @@ export function FinancialDashboard({
     } finally {
       setLoading(false);
     }
-  }, [accountId, onSummaryChange]);
+  }, [accountId, onSummaryChange, platform]);
 
   useEffect(() => {
     fetchFinancials(filter);
@@ -126,7 +130,7 @@ export function FinancialDashboard({
               <div>
                 <h4 className="font-black text-sm text-foreground">No Reconciliation Data for this Period</h4>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  Import Meesho Order, Payment, and Ads files below to generate the financial overview.
+                  Import {platform} Order, Payment, and Ads files above to generate the financial overview.
                 </p>
               </div>
             </div>
@@ -172,6 +176,7 @@ export function FinancialDashboard({
       {/* 9. PHASE 3: SKU Profitability & Financial Analytics */}
       <SkuAnalyticsSection
         accountId={accountId}
+        platform={platform}
         filter={filter}
         refreshTrigger={refreshTrigger}
       />

@@ -19,15 +19,22 @@ import {
 import { Upload, FileSpreadsheet } from 'lucide-react';
 import { UploadSection } from './upload-section';
 import { cn } from '@/lib/utils';
+import {
+  adsLabelForPlatform,
+  importHintForPlatform,
+  type ReconPlatform,
+} from '@/lib/reconciliation/platform';
 
 interface ImportMeeshoDialogProps {
   accountId: string | null;
+  platform?: ReconPlatform;
   onUploadComplete?: (result: any) => void;
   className?: string;
 }
 
 export function ImportMeeshoDialog({
   accountId,
+  platform = 'Meesho',
   onUploadComplete,
   className,
 }: ImportMeeshoDialogProps) {
@@ -46,7 +53,7 @@ export function ImportMeeshoDialog({
               type="button"
               variant="outline"
               size="sm"
-              aria-label="Import Meesho Data"
+              aria-label={`Import ${platform} Data`}
               onClick={() => setOpen(true)}
               className={cn(
                 'h-9 w-9 p-0 rounded-full border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary transition-all shadow-sm flex items-center justify-center flex-shrink-0',
@@ -60,7 +67,7 @@ export function ImportMeeshoDialog({
             side="bottom"
             className="bg-card border-border rounded-xl text-foreground text-xs font-semibold shadow-xl"
           >
-            Import Meesho Data
+            Import {platform} Data
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
@@ -75,10 +82,10 @@ export function ImportMeeshoDialog({
                 </div>
                 <div>
                   <DialogTitle className="text-base font-semibold text-foreground tracking-tight">
-                    Import Meesho Data
+                    Import {platform} Data
                   </DialogTitle>
                   <DialogDescription className="text-sm text-muted-foreground mt-0.5">
-                    Upload Orders, Payments, or RM Ads CSV with auto-detection & deduplication
+                    {importHintForPlatform(platform)}
                   </DialogDescription>
                 </div>
               </div>
@@ -91,7 +98,7 @@ export function ImportMeeshoDialog({
                   Payments
                 </Badge>
                 <Badge variant="outline" className="rounded-full text-[10px] font-bold border-border bg-card text-muted-foreground">
-                  RM Ads
+                  {adsLabelForPlatform(platform)}
                 </Badge>
               </div>
             </div>
@@ -100,6 +107,7 @@ export function ImportMeeshoDialog({
           <div className="pt-2">
             <UploadSection
               accountId={accountId}
+              platform={platform}
               onUploadComplete={handleUploadComplete}
               embedded
               onCloseDialog={() => setOpen(false)}

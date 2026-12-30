@@ -15,6 +15,7 @@ import {
   FinancialCostMetrics,
   FinancialSummary,
 } from './types';
+import type { ReconPlatform } from './platform';
 
 /**
  * Format a numeric value safely to 2 decimal places
@@ -118,14 +119,14 @@ export function resolveDateFilter(filter?: ReconciliationDateFilter): DateFilter
 /**
  * Fetch dynamic configuration settings (GST rate, Return filing charge)
  */
-async function getReconciliationSettings(): Promise<{ gstRate: number; returnFilingCharge: number }> {
+async function getReconciliationSettings(platform: ReconPlatform = 'Meesho'): Promise<{ gstRate: number; returnFilingCharge: number }> {
   let gstRate = 0.18; // Default 18%
   let returnFilingCharge = 0.0;
 
   try {
     const reconSettings = await sql`
       SELECT setting_key, setting_value FROM reconciliation_settings 
-      WHERE platform = 'Meesho'
+      WHERE platform = ${platform}
     `;
 
     for (const s of reconSettings) {
@@ -163,7 +164,8 @@ async function getReconciliationSettings(): Promise<{ gstRate: number; returnFil
  */
 export async function calculateReconciliationFinancials(
   accountId: string,
-  filter?: ReconciliationDateFilter
+  filter?: ReconciliationDateFilter,
+  platform: ReconPlatform = 'Meesho'
 ): Promise<FinancialSummary> {
   if (!accountId) {
     throw new Error('Account context missing for financial calculation');
@@ -214,7 +216,7 @@ export async function calculateReconciliationFinancials(
           -- Order-level Working Sheet Profit
           COALESCE(SUM(profit), 0)::numeric AS working_sheet_profit_total
         FROM reconciliation_transactions t
-        WHERE t.platform = 'Meesho'
+        WHERE t.platform = ${platform}
           AND (
             t.account_id = ${accountId}
             OR t.source_order_id IN (
@@ -278,7 +280,7 @@ export async function calculateReconciliationFinancials(
           -- Order-level Working Sheet Profit
           COALESCE(SUM(profit), 0)::numeric AS working_sheet_profit_total
         FROM reconciliation_transactions t
-        WHERE t.platform = 'Meesho'
+        WHERE t.platform = ${platform}
           AND (
             t.account_id = ${accountId}
             OR t.source_order_id IN (
@@ -302,7 +304,7 @@ export async function calculateReconciliationFinancials(
         SELECT COALESCE(SUM(o.supplier_discounted_price), 0)::numeric AS total_sales_invoice
         FROM reconciliation_orders_raw o
         JOIN reconciliation_transactions t ON (t.order_source_id = o.id OR t.source_order_id = o.id)
-        WHERE t.platform = 'Meesho'
+        WHERE t.platform = ${platform}
           AND t.account_id = ${accountId}
           AND (
             (t.order_date IS NOT NULL AND t.order_date >= ${startDate}::timestamp AND t.order_date <= ${endDate}::timestamp)
@@ -313,7 +315,7 @@ export async function calculateReconciliationFinancials(
         SELECT COALESCE(SUM(o.supplier_discounted_price), 0)::numeric AS total_sales_invoice
         FROM reconciliation_orders_raw o
         JOIN reconciliation_transactions t ON (t.order_source_id = o.id OR t.source_order_id = o.id)
-        WHERE t.platform = 'Meesho'
+        WHERE t.platform = ${platform}
           AND t.account_id = ${accountId}
       `;
 
@@ -324,7 +326,7 @@ export async function calculateReconciliationFinancials(
     ? sql`
         SELECT COALESCE(SUM(a.total_ads_cost), 0)::numeric AS total_ads_cost
         FROM reconciliation_rm_ads_raw a
-        WHERE a.platform = 'Meesho'
+        WHERE a.platform = ${platform}
           AND (
             a.account_id = ${accountId}
             OR a.upload_id IN (
@@ -338,7 +340,7 @@ export async function calculateReconciliationFinancials(
     : sql`
         SELECT COALESCE(SUM(a.total_ads_cost), 0)::numeric AS total_ads_cost
         FROM reconciliation_rm_ads_raw a
-        WHERE a.platform = 'Meesho'
+        WHERE a.platform = ${platform}
           AND (
             a.account_id = ${accountId}
             OR a.upload_id IN (
@@ -361,7 +363,7 @@ export async function calculateReconciliationFinancials(
     salesQuery,
     adsQuery,
     reasonsQuery,
-    getReconciliationSettings(),
+    getReconciliationSettings(platform),
   ]);
 
   const txData = txRes[0] || {};
@@ -464,23 +466,39 @@ export async function calculateReconciliationFinancials(
   // Workbook Final!A24:
   // A24 = B8 - B20 - (-A11) - (-B11) - (-G6) - (-H6) - (-H9) - (-G12) - (-H12)
   // Deducting positive expenses from settlement:
-  const a24NetCashflow = round2(
-    settlementAmount
-      - Math.abs(returnFilingCharge)
-      - Math.abs(purchaseCost)
-      - Math.abs(packagingCost)
-      - Math.abs(adsCost)
-      - Math.abs(recoveryFees)
-      - Math.abs(fixedFee)
-      - Math.abs(meeshoCommission)
-      - Math.abs(warehousingFee)
-  );
+  // Meesho keeps the exact workbook formula. Flipkart/Amazon/Myntra
+  // settlement amounts are already net of commission, fixed and
+  // logistics fees, so profit follows the researched method:
+  // settlement - purchase - packaging - ads (+ TCS/TDS added back below).
+  // Subtracting those fees again would double-count them.
+  const a24NetCashflow =
+    platform === 'Meesho'
+      ? round2(
+          settlementAmount
+            - Math.abs(returnFilingCharge)
+            - Math.abs(purchaseCost)
+            - Math.abs(packagingCost)
+            - Math.abs(adsCost)
+            - Math.abs(recoveryFees)
+            - Math.abs(fixedFee)
+            - Math.abs(meeshoCommission)
+            - Math.abs(warehousingFee)
+        )
+      : round2(
+          settlementAmount
+            - Math.abs(purchaseCost)
+            - Math.abs(packagingCost)
+            - Math.abs(adsCost)
+        );
 
   // Workbook Final!A23 / B23:
   // B23 = G9 + (-A17) + (-B17) + A24
   // Claims + TCS credit + TDS credit + A24
+  // Claims/SPF credits are already inside Flipkart/Amazon/Myntra
+  // settlement rows, so only Meesho adds claims on top. TCS/TDS are
+  // claimable tax credits on every platform and are added back.
   const finalPayoutNetProfit = round2(
-    claims
+    (platform === 'Meesho' ? claims : 0)
       + Math.abs(tcs)
       + Math.abs(tds)
       + a24NetCashflow

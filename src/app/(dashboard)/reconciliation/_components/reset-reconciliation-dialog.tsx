@@ -26,9 +26,11 @@ import {
   Lock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { ReconPlatform } from '@/lib/reconciliation/platform';
 
 interface ResetReconciliationDialogProps {
   accountId: string | null;
+  platform?: ReconPlatform;
   accountName: string;
   onResetComplete: () => void;
   className?: string;
@@ -37,6 +39,7 @@ interface ResetReconciliationDialogProps {
 
 export function ResetReconciliationDialog({
   accountId,
+  platform = 'Meesho',
   accountName,
   onResetComplete,
   className,
@@ -59,7 +62,7 @@ export function ResetReconciliationDialog({
   useEffect(() => {
     if (open && accountId) {
       setPreviewLoading(true);
-      apiFetch('/api/reconciliation/reset')
+      apiFetch(`/api/reconciliation/reset?platform=${platform}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data?.success && data.counts) {
@@ -69,14 +72,14 @@ export function ResetReconciliationDialog({
         .catch((err) => console.error('Failed to preview reset counts:', err))
         .finally(() => setPreviewLoading(false));
     }
-  }, [open, accountId]);
+  }, [open, accountId, platform]);
 
   const handleReset = async () => {
     if (!accountId || isResetting) return;
 
     setIsResetting(true);
     try {
-      const res = await apiFetch('/api/reconciliation/reset', {
+      const res = await apiFetch(`/api/reconciliation/reset?platform=${platform}`, {
         method: 'POST',
       });
 
@@ -85,7 +88,7 @@ export function ResetReconciliationDialog({
       if (res.ok && data.success) {
         toast({
           title: 'Reconciliation Data Cleared',
-          description: `Successfully reset reports for ${accountName}. SKU Cost Master (${data.skuMasterPreserved?.totalSkus ?? 'all'} SKUs) preserved intact.`,
+          description: `Successfully reset ${platform} reports for ${accountName}. SKU Cost Master (${data.skuMasterPreserved?.totalSkus ?? 'all'} SKUs) preserved intact.`,
         });
         setOpen(false);
         onResetComplete();

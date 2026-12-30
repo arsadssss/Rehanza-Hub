@@ -26,10 +26,15 @@ import {
 import { cn } from '@/lib/utils';
 import Papa from 'papaparse';
 import { detectCsvFileTypeFromRows } from '@/lib/reconciliation/csv-parser';
+import {
+  adsLabelForPlatform,
+  type ReconPlatform,
+} from '@/lib/reconciliation/platform';
 
 interface UploadSectionProps {
   onUploadComplete?: (result: any) => void;
   accountId: string | null;
+  platform?: ReconPlatform;
   embedded?: boolean;
   onCloseDialog?: () => void;
 }
@@ -79,6 +84,7 @@ const PIPELINE_STAGES = [
 export function UploadSection({
   onUploadComplete,
   accountId,
+  platform = 'Meesho',
   embedded = false,
   onCloseDialog,
 }: UploadSectionProps) {
@@ -99,7 +105,7 @@ export function UploadSection({
       toast({
         variant: 'destructive',
         title: 'Invalid file type',
-        description: 'Please select a valid Meesho .csv export file.',
+        description: `Please select a valid ${platform} .csv export file.`,
       });
       return;
     }
@@ -121,7 +127,7 @@ export function UploadSection({
               cell !== undefined && cell !== null ? String(cell).replace(/^["']|["']$/g, '').trim() : ''
             )
           );
-          const detected = detectCsvFileTypeFromRows(candidateRows);
+          const detected = detectCsvFileTypeFromRows(candidateRows, platform);
           setDetectedType(detected);
           if (detected !== 'unknown') {
             setSelectedSourceType(detected);
@@ -155,6 +161,7 @@ export function UploadSection({
       const formData = new FormData();
       formData.append('file', selectedFile);
       formData.append('sourceType', selectedSourceType);
+      formData.append('platform', platform);
 
       const response = await fetch('/api/reconciliation/upload?stream=true', {
         method: 'POST',
@@ -568,12 +575,12 @@ export function UploadSection({
             >
               <FileUp className="h-9 w-9 mx-auto mb-2 text-primary" />
               <p className="font-bold text-sm text-foreground">
-                {selectedFile ? selectedFile.name : 'Click to select or drag & drop Meesho CSV export'}
+                {selectedFile ? selectedFile.name : `Click to select or drag & drop ${platform} CSV export`}
               </p>
               <p className="text-xs text-muted-foreground mt-1 font-medium">
                 {selectedFile
                   ? `${formatFileSize(selectedFile.size)} • Click to choose a different file`
-                  : 'Orders, Payments Settlement, or RM Ads CSV files are automatically identified'}
+                  : `Orders, Payments Settlement, or ${adsLabelForPlatform(platform)} CSV files are automatically identified`}
               </p>
             </div>
 
@@ -648,7 +655,7 @@ export function UploadSection({
                       )}
                     >
                       <Zap className="h-3.5 w-3.5" />
-                      <span>RM Ads</span>
+                      <span>{adsLabelForPlatform(platform)}</span>
                     </button>
                   </div>
                 </div>
@@ -689,7 +696,7 @@ export function UploadSection({
             </div>
             <div>
               <CardTitle className="text-base font-semibold text-foreground">
-                Meesho Reconciliation Import Center
+                {platform} Reconciliation Import Center
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-0.5">
                 Automatic file-type recognition and duplicate checks
@@ -705,7 +712,7 @@ export function UploadSection({
               Payments
             </Badge>
             <Badge variant="outline" className="rounded-full text-[10px] font-bold border-border bg-card text-muted-foreground">
-              RM Ads
+              {adsLabelForPlatform(platform)}
             </Badge>
 
             <Button

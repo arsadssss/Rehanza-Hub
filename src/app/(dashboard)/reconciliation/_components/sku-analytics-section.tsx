@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/apiFetch';
+import type { ReconPlatform } from '@/lib/reconciliation/platform';
 import { SkuRankingCards } from './sku-ranking-cards';
 import { BusinessIntelligence } from './business-intelligence';
 import { DailyFinancialChart } from './daily-financial-chart';
@@ -25,12 +26,14 @@ import {
 
 interface SkuAnalyticsSectionProps {
   accountId: string;
+  platform?: ReconPlatform;
   filter: ReconciliationDateFilter;
   refreshTrigger?: number;
 }
 
 export function SkuAnalyticsSection({
   accountId,
+  platform = 'Meesho',
   filter,
   refreshTrigger,
 }: SkuAnalyticsSectionProps) {
@@ -60,6 +63,7 @@ export function SkuAnalyticsSection({
       if (filter.year) params.set('year', filter.year.toString());
       if (filter.startDate) params.set('startDate', filter.startDate);
       if (filter.endDate) params.set('endDate', filter.endDate);
+      params.set('platform', platform);
 
       const res = await apiFetch(`/api/reconciliation/sku-analytics?${params.toString()}`);
       if (!res.ok) {
@@ -80,7 +84,7 @@ export function SkuAnalyticsSection({
     } finally {
       setLoading(false);
     }
-  }, [accountId, filter]);
+  }, [accountId, filter, platform]);
 
   useEffect(() => {
     fetchSkuAnalytics();
@@ -175,6 +179,7 @@ export function SkuAnalyticsSection({
       {/* 2. PHASE 4: Business Intelligence & Scaling Decisions */}
       <BusinessIntelligence
         accountId={accountId}
+        platform={platform}
         filter={filter}
         refreshTrigger={refreshTrigger}
       />

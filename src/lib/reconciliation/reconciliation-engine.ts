@@ -1,5 +1,6 @@
 /**
- * Authoritative Meesho Reconciliation Engine (Excel Parity)
+ * Authoritative Marketplace Reconciliation Engine (Meesho Excel Parity;
+ * Flipkart / Amazon / Myntra follow the same working-sheet model)
  *
  * Implements the exact logic of the reference Meesho Reconciliation.xlsx workbook:
  * 1. Upload Orders raw data -> Working Sheet order rows (preserves order-side rows without deduplication)
@@ -11,6 +12,8 @@
 
 import { sql } from '@/lib/db';
 import { normalizeSku } from './sku-master-service';
+import { normalizeReconciliationStatus } from './status-normalizer';
+import { normalizeReconPlatform, type ReconPlatform } from './platform';
 
 export interface PaymentPivotRecord {
   sub_order_no: string;
@@ -35,14 +38,17 @@ export interface PaymentPivotRecord {
  * Generate Payment Pivot Table aggregation from raw payments for an account.
  * Groups by Sub Order No and aggregates exactly like Excel's 'Payment Pivot Table' tab.
  */
-export async function generatePaymentPivot(accountId: string): Promise<Map<string, PaymentPivotRecord>> {
-  // Fetch all raw payments for this account
+export async function generatePaymentPivot(
+  accountId: string,
+  platform: ReconPlatform = 'Meesho'
+): Promise<Map<string, PaymentPivotRecord>> {
+  // Fetch all raw payments for this account + platform
   const rawPayments = await sql`
     SELECT * FROM reconciliation_payments_raw
-    WHERE account_id = ${accountId}
-       OR upload_id IN (
-         SELECT id FROM reconciliation_uploads 
-         WHERE account_id = ${accountId} AND upload_type = 'payments' AND status != 'failed'
+    WHERE upload_id IN (
+         SELECT id FROM reconciliation_uploads
+         WHERE account_id = ${accountId} AND platform = ${platform}
+           AND upload_type = 'payments' AND status != 'failed'
        )
     ORDER BY row_number ASC, id ASC
   `;
@@ -60,9 +66,17 @@ export async function generatePaymentPivot(accountId: string): Promise<Map<strin
     const raw = (p.raw_data || {}) as Record<string, any>;
     const finalAmt = p.final_settlement_amount !== null ? Number(p.final_settlement_amount) : 0;
     
-    // Live Order Status in Excel
+    // Live Order Status in Excel. Other platforms' statuses are
+    // normalized to the canonical set (Delivered/Shipped/Return/RTO/Cancel).
     const rawLiveStatus = raw['Live Order Status'] || p.live_order_status;
-    const liveStatusStr = rawLiveStatus ? String(rawLiveStatus).trim() : '';
+    const liveStatusRaw = rawLiveStatus ? String(rawLiveStatus).trim() : '';
+    const liveStatusStr =
+      platform === 'Meesho' || !liveStatusRaw
+        ? liveStatusRaw
+        : (() => {
+            const n = normalizeReconciliationStatus(liveStatusRaw);
+            return n === 'Unknown' ? '' : n;
+          })();
 
     const shippingCharge = p.shipping_charge !== null ? Number(p.shipping_charge) : 0;
     const returnShippingCharge = p.return_shipping_charge !== null ? Number(p.return_shipping_charge) : 0;
@@ -131,10 +145,14 @@ export async function generatePaymentPivot(accountId: string): Promise<Map<strin
     }
   }
 
-  // If status is still blank after checking all rows, Excel Payment Pivot defaults to "Recovery"
-  for (const [, rec] of pivot.entries()) {
-    if (!rec.status) {
-      rec.status = 'Recovery';
+  // If status is still blank after checking all rows, Excel Payment Pivot
+  // defaults to "Recovery" (Meesho only; other platforms fall back to the
+  // order-side status during rebuild).
+  if (platform === 'Meesho') {
+    for (const [, rec] of pivot.entries()) {
+      if (!rec.status) {
+        rec.status = 'Recovery';
+      }
     }
   }
 
@@ -147,7 +165,8 @@ export async function generatePaymentPivot(accountId: string): Promise<Map<strin
  */
 export async function rebuildAccountReconciliation(
   accountId: string,
-  onProgress?: (processed: number, total: number) => void
+  onProgress?: (processed: number, total: number) => void,
+  platform: ReconPlatform = 'Meesho'
 ): Promise<{ count: number }> {
   // 1. Fetch SKU Master map for this account
   const skuRecords = await sql`
@@ -168,21 +187,24 @@ export async function rebuildAccountReconciliation(
   }
 
   // 2. Build Payment Pivot Table for this account
-  const paymentPivot = await generatePaymentPivot(accountId);
+  const paymentPivot = await generatePaymentPivot(accountId, platform);
 
   // 3. Fetch all completed Orders for this account
   const rawOrders = await sql`
     SELECT * FROM reconciliation_orders_raw
-    WHERE account_id = ${accountId}
-       OR upload_id IN (
-         SELECT id FROM reconciliation_uploads 
-         WHERE account_id = ${accountId} AND upload_type = 'orders' AND status != 'failed'
+    WHERE upload_id IN (
+         SELECT id FROM reconciliation_uploads
+         WHERE account_id = ${accountId} AND platform = ${platform}
+           AND upload_type = 'orders' AND status != 'failed'
        )
     ORDER BY row_number ASC, id ASC
   `;
 
   // 4. Clean existing transactions for this account to guarantee 1-to-1 parity with Working Sheet
-  await sql`DELETE FROM reconciliation_transactions WHERE account_id = ${accountId};`;
+  await sql`
+    DELETE FROM reconciliation_transactions
+    WHERE account_id = ${accountId} AND platform = ${platform};
+  `;
 
   if (rawOrders.length === 0) {
     return { count: 0 };
@@ -205,7 +227,24 @@ export async function rebuildAccountReconciliation(
       const pivot = paymentPivot.get(subOrder);
       // Working Sheet Status formula:
       // =IF(ISBLANK(A2), "", IFERROR(VLOOKUP(A2, 'Payment Pivot Table'!A:C, 3, FALSE), "Cancel"))
-      const status = pivot ? pivot.status : 'Cancel';
+      // Other platforms: settlement status first, then the order-side
+      // status from the Orders report, then Shipped if payment exists.
+      let status: string;
+      if (platform === 'Meesho') {
+        status = pivot ? pivot.status : 'Cancel';
+      } else if (pivot && pivot.status) {
+        status = pivot.status;
+      } else {
+        const orderStatus = normalizeReconciliationStatus(
+          order.status || order.credit_entry_reason
+        );
+        status =
+          orderStatus !== 'Unknown'
+            ? orderStatus
+            : pivot
+            ? 'Shipped'
+            : 'Cancel';
+      }
 
       // Working Sheet Cost formula:
       // =IF(B2="","",IF((E2="RTO")+(E2="Return")+(E2="Cancel")+(E2="Recovery"), "", VLOOKUP(B2, SKU_Pivot, 2, 0)))
@@ -295,7 +334,7 @@ export async function rebuildAccountReconciliation(
           account_id
         )
         VALUES (
-          'Meesho',
+          ${platform},
           ${order.order_no || null},
           ${subOrder},
           ${sku},
@@ -381,7 +420,11 @@ export async function processReconciliation(uploadId: number): Promise<void> {
 
     // Rebuild authoritative Working Sheet transactions for this account
     if (accountId) {
-      await rebuildAccountReconciliation(accountId);
+      await rebuildAccountReconciliation(
+        accountId,
+        undefined,
+        normalizeReconPlatform(uploadInfo[0].platform)
+      );
     }
   } catch (error: any) {
     console.error('Reconciliation processing error:', error);
@@ -398,18 +441,24 @@ export async function processReconciliation(uploadId: number): Promise<void> {
  * Resync all existing transactions for an account using authoritative Excel logic.
  */
 export async function resyncAllTransactions(accountId?: string): Promise<{ updated: number }> {
-  if (!accountId) {
-    // Get all accounts
-    const accounts = await sql`SELECT DISTINCT account_id FROM reconciliation_uploads WHERE account_id IS NOT NULL`;
-    let total = 0;
-    for (const acc of accounts) {
-      const res = await rebuildAccountReconciliation(acc.account_id);
-      total += res.count;
-    }
-    return { updated: total };
+  const combos = accountId
+    ? await sql`
+        SELECT DISTINCT account_id, platform FROM reconciliation_uploads
+        WHERE account_id = ${accountId}
+      `
+    : await sql`
+        SELECT DISTINCT account_id, platform FROM reconciliation_uploads
+        WHERE account_id IS NOT NULL
+      `;
+  let total = 0;
+  for (const combo of combos) {
+    const res = await rebuildAccountReconciliation(
+      combo.account_id,
+      undefined,
+      normalizeReconPlatform(combo.platform)
+    );
+    total += res.count;
   }
-
-  const res = await rebuildAccountReconciliation(accountId);
-  return { updated: res.count };
+  return { updated: total };
 }
 

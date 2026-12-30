@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { ReconciliationResetService } from '@/lib/reconciliation/reset-service';
+import { normalizeReconPlatform } from '@/lib/reconciliation/platform';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -23,7 +24,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const counts = await ReconciliationResetService.getDataCounts(accountId);
+    const platform = normalizeReconPlatform(request.nextUrl.searchParams.get('platform'));
+    const counts = await ReconciliationResetService.getDataCounts(accountId, platform);
 
     return NextResponse.json({
       success: true,
@@ -57,7 +59,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await ReconciliationResetService.resetReconciliationData(accountId);
+    const platform = normalizeReconPlatform(request.nextUrl.searchParams.get('platform'));
+    const result = await ReconciliationResetService.resetReconciliationData(accountId, platform);
 
     return NextResponse.json(result);
   } catch (error: any) {

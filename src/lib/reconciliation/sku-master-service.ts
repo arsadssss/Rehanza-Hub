@@ -430,7 +430,6 @@ export async function recalculateTransactionsForSku(
     SELECT id, status, live_order_status, quantity, payment
     FROM reconciliation_transactions
     WHERE account_id = ${accountId}
-      AND platform = 'Meesho'
       AND LOWER(TRIM(sku)) = LOWER(TRIM(${normSku}));
   `;
 

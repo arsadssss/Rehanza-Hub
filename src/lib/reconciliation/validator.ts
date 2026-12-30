@@ -1,5 +1,5 @@
 /**
- * CSV Validation for Meesho Reconciliation
+ * CSV Validation for Marketplace Reconciliation (Meesho, Flipkart, Amazon, Myntra)
  * Validates file format, headers, and data types
  */
 
@@ -10,6 +10,7 @@ import {
   parseNumeric,
   parseDate
 } from './csv-parser';
+import type { ReconPlatform } from './platform';
 
 export interface ValidationError {
   rowNumber?: number;
@@ -31,15 +32,26 @@ export interface ValidationResult {
 function validateHeadersExist(
   headers: string[],
   sourceType: 'order' | 'payment' | 'ads',
-  columnMapping: Record<string, number>
+  columnMapping: Record<string, number>,
+  platform: ReconPlatform = 'Meesho'
 ): ValidationError[] {
   const errors: ValidationError[] = [];
 
-  const requiredFields: Record<string, string[]> = {
-    order: ['subOrderNo', 'sku', 'quantity', 'orderDate'],
-    payment: ['subOrderNo', 'transactionId', 'finalSettlementAmount'],
-    ads: ['campaignId', 'adCost', 'deductionDate']
-  };
+  // Meesho keeps its original strict requirements. Other platforms'
+  // standard reports do not always carry quantity / transaction id,
+  // so those default (quantity 1) or stay optional there.
+  const requiredFields: Record<string, string[]> =
+    platform === 'Meesho'
+      ? {
+          order: ['subOrderNo', 'sku', 'quantity', 'orderDate'],
+          payment: ['subOrderNo', 'transactionId', 'finalSettlementAmount'],
+          ads: ['campaignId', 'adCost', 'deductionDate'],
+        }
+      : {
+          order: ['subOrderNo', 'sku', 'orderDate'],
+          payment: ['subOrderNo', 'finalSettlementAmount'],
+          ads: ['adCost', 'deductionDate'],
+        };
 
   const required = requiredFields[sourceType] || [];
 
@@ -63,14 +75,15 @@ export function validateOrderCSV(
   csvData: {
     headers: string[];
     rows: Array<{ rowNumber: number; values: string[]; parsed: Record<string, any> }>;
-  }
+  },
+  platform: ReconPlatform = 'Meesho'
 ): ValidationResult {
   const errors: ValidationError[] = [];
   const warnings: ValidationError[] = [];
   const headerMapping = findOrderColumns(csvData.headers);
 
   // Check if critical headers exist
-  const headerErrors = validateHeadersExist(csvData.headers, 'order', headerMapping);
+  const headerErrors = validateHeadersExist(csvData.headers, 'order', headerMapping, platform);
   errors.push(...headerErrors);
 
   if (errors.length > 0) {
@@ -164,6 +177,11 @@ export function validateOrderCSV(
     }
   }
 
+  if (platform !== 'Meesho' && errors.length > 0) {
+    warnings.push(...errors.map((e) => ({ ...e, severity: 'warning' as const })));
+    return { isValid: true, errors: [], warnings, headerMapping };
+  }
+
   return {
     isValid: errors.length === 0,
     errors,
@@ -179,14 +197,15 @@ export function validatePaymentCSV(
   csvData: {
     headers: string[];
     rows: Array<{ rowNumber: number; values: string[]; parsed: Record<string, any> }>;
-  }
+  },
+  platform: ReconPlatform = 'Meesho'
 ): ValidationResult {
   const errors: ValidationError[] = [];
   const warnings: ValidationError[] = [];
   const headerMapping = findPaymentColumns(csvData.headers);
 
   // Check if critical headers exist
-  const headerErrors = validateHeadersExist(csvData.headers, 'payment', headerMapping);
+  const headerErrors = validateHeadersExist(csvData.headers, 'payment', headerMapping, platform);
   errors.push(...headerErrors);
 
   if (errors.length > 0) {
@@ -285,6 +304,11 @@ export function validatePaymentCSV(
     }
   }
 
+  if (platform !== 'Meesho' && errors.length > 0) {
+    warnings.push(...errors.map((e) => ({ ...e, severity: 'warning' as const })));
+    return { isValid: true, errors: [], warnings, headerMapping };
+  }
+
   return {
     isValid: errors.length === 0,
     errors,
@@ -300,14 +324,15 @@ export function validateAdsCSV(
   csvData: {
     headers: string[];
     rows: Array<{ rowNumber: number; values: string[]; parsed: Record<string, any> }>;
-  }
+  },
+  platform: ReconPlatform = 'Meesho'
 ): ValidationResult {
   const errors: ValidationError[] = [];
   const warnings: ValidationError[] = [];
   const headerMapping = findAdsColumns(csvData.headers);
 
   // Check if critical headers exist
-  const headerErrors = validateHeadersExist(csvData.headers, 'ads', headerMapping);
+  const headerErrors = validateHeadersExist(csvData.headers, 'ads', headerMapping, platform);
   errors.push(...headerErrors);
 
   if (errors.length > 0) {
@@ -378,6 +403,11 @@ export function validateAdsCSV(
         });
       }
     }
+  }
+
+  if (platform !== 'Meesho' && errors.length > 0) {
+    warnings.push(...errors.map((e) => ({ ...e, severity: 'warning' as const })));
+    return { isValid: true, errors: [], warnings, headerMapping };
   }
 
   return {

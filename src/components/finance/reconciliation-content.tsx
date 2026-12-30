@@ -21,6 +21,10 @@ import { cn } from '@/lib/utils';
 import { apiFetch } from '@/lib/apiFetch';
 import { resolveActiveAccount, setStoredAccount } from '@/lib/account';
 import { formatINRWithDecimals } from '@/lib/format';
+import {
+  RECON_PLATFORMS,
+  type ReconPlatform,
+} from '@/lib/reconciliation/platform';
 
 export function ReconciliationContent() {
   const { toast } = useToast();
@@ -35,6 +39,7 @@ export function ReconciliationContent() {
   const [netProfit, setNetProfit] = useState<number | null>(null);
   const [netProfitLoading, setNetProfitLoading] = useState<boolean>(true);
   const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
+  const [platform, setPlatform] = useState<ReconPlatform>('Meesho');
 
   // Fetch initial net profit for header
   const fetchHeaderNetProfit = useCallback(async () => {
@@ -45,7 +50,7 @@ export function ReconciliationContent() {
     }
     setNetProfitLoading(true);
     try {
-      const res = await apiFetch('/api/reconciliation/financials');
+      const res = await apiFetch(`/api/reconciliation/financials?platform=${platform}`);
       if (res.ok) {
         const data = await res.json();
         setNetProfit(data.summary?.finalPayoutNetProfit ?? 0);
@@ -55,7 +60,7 @@ export function ReconciliationContent() {
     } finally {
       setNetProfitLoading(false);
     }
-  }, [activeAccountId]);
+  }, [activeAccountId, platform]);
 
   useEffect(() => {
     fetchHeaderNetProfit();
@@ -112,7 +117,7 @@ export function ReconciliationContent() {
   const fetchUploads = useCallback(async () => {
     if (!activeAccountId) return;
     try {
-      const res = await apiFetch('/api/reconciliation/uploads?limit=25&offset=0');
+      const res = await apiFetch(`/api/reconciliation/uploads?limit=25&offset=0&platform=${platform}`);
       if (res.ok) {
         const data = await res.json();
         setUploads(data.uploads || []);
@@ -122,7 +127,7 @@ export function ReconciliationContent() {
     } finally {
       setLoadingUploads(false);
     }
-  }, [activeAccountId]);
+  }, [activeAccountId, platform]);
 
   useEffect(() => {
     if (activeAccountId) {
@@ -174,6 +179,16 @@ export function ReconciliationContent() {
     setFinancialRefreshTrigger((prev) => prev + 1);
   };
 
+  const handlePlatformSwitch = (next: ReconPlatform) => {
+    if (next === platform) return;
+    setPlatform(next);
+    setUploads([]);
+    setLoadingUploads(true);
+    setNetProfit(null);
+    setSkuMasterRefreshTrigger((prev) => prev + 1);
+    setFinancialRefreshTrigger((prev) => prev + 1);
+  };
+
   const handleResetComplete = () => {
     fetchUploads();
     setSkuMasterRefreshTrigger((prev) => prev + 1);
@@ -200,7 +215,24 @@ export function ReconciliationContent() {
               </span>
               <span>Reconciliation</span>
             </h2>
-            <p className="text-sm text-muted-foreground mt-1">Meesho settlement, SKU costs and net profit.</p>
+            <p className="text-sm text-muted-foreground mt-1">{platform} settlement, SKU costs and net profit.</p>
+          </div>
+          <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm">
+            {RECON_PLATFORMS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => handlePlatformSwitch(p)}
+                className={cn(
+                  'h-7 px-3 rounded-full text-xs font-semibold transition-all',
+                  p === platform
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {p}
+              </button>
+            ))}
           </div>
           {activeAccountId && accounts.length > 1 ? (
             <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm">
@@ -299,12 +331,14 @@ export function ReconciliationContent() {
           {/* Compact Import Meesho Data Icon Button */}
           <ImportMeeshoDialog
             accountId={activeAccountId}
+            platform={platform}
             onUploadComplete={handleUploadComplete}
           />
 
           {/* Compact Reset Data Icon Button */}
           <ResetReconciliationDialog
             accountId={activeAccountId}
+            platform={platform}
             accountName={activeAccountName}
             onResetComplete={handleResetComplete}
             compact
@@ -381,6 +415,7 @@ export function ReconciliationContent() {
             </div>
             <FinancialDashboard
               accountId={activeAccountId}
+              platform={platform}
               refreshTrigger={financialRefreshTrigger}
               onSummaryChange={(s) => {
                 if (s) {

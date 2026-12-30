@@ -19,6 +19,7 @@ import {
   TopReturnRtoItem,
   TopPerformingProductItem,
 } from './types';
+import type { ReconPlatform } from './platform';
 
 function round2(num: number): number {
   const sign = num < 0 ? -1 : 1;
@@ -31,7 +32,8 @@ function round2(num: number): number {
  */
 export async function calculateSkuAnalytics(
   accountId: string,
-  filter?: ReconciliationDateFilter
+  filter?: ReconciliationDateFilter,
+  platform: ReconPlatform = 'Meesho'
 ): Promise<SkuAnalyticsResult> {
   if (!accountId) {
     throw new Error('Account context missing for SKU analytics calculation');
@@ -80,7 +82,7 @@ export async function calculateSkuAnalytics(
         FROM reconciliation_transactions t
         LEFT JOIN reconciliation_orders_raw o ON (t.order_source_id = o.id OR t.source_order_id = o.id)
         LEFT JOIN reconciliation_payments_raw p ON t.source_payment_id = p.id
-        WHERE t.platform = 'Meesho'
+        WHERE t.platform = ${platform}
           AND (
             t.account_id = ${accountId}
             OR t.source_order_id IN (
@@ -134,7 +136,7 @@ export async function calculateSkuAnalytics(
           AVG(t.total_sale_amount) FILTER (WHERE t.total_sale_amount > 0 AND t.status IS NOT NULL AND t.status != '')::numeric AS aov
         FROM reconciliation_transactions t
         LEFT JOIN reconciliation_orders_raw o ON (t.order_source_id = o.id OR t.source_order_id = o.id)
-        WHERE t.platform = 'Meesho'
+        WHERE t.platform = ${platform}
           AND (
             t.account_id = ${accountId}
             OR t.source_order_id IN (
@@ -167,7 +169,7 @@ export async function calculateSkuAnalytics(
         FROM reconciliation_transactions t
         LEFT JOIN reconciliation_orders_raw o ON (t.order_source_id = o.id OR t.source_order_id = o.id)
         LEFT JOIN reconciliation_payments_raw p ON t.source_payment_id = p.id
-        WHERE t.platform = 'Meesho'
+        WHERE t.platform = ${platform}
           AND (
             t.account_id = ${accountId}
             OR t.source_order_id IN (
@@ -198,7 +200,7 @@ export async function calculateSkuAnalytics(
           COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'delivered' OR LOWER(t.live_order_status) = 'delivered'), 0)::numeric AS delivered
         FROM reconciliation_transactions t
         LEFT JOIN reconciliation_orders_raw o ON (t.order_source_id = o.id OR t.source_order_id = o.id)
-        WHERE t.platform = 'Meesho'
+        WHERE t.platform = ${platform}
           AND (
             t.account_id = ${accountId}
             OR t.source_order_id IN (
@@ -221,7 +223,7 @@ export async function calculateSkuAnalytics(
     ? sql`
         SELECT COALESCE(SUM(total_ads_cost), 0)::numeric AS total_ads_cost
         FROM reconciliation_rm_ads_raw a
-        WHERE a.platform = 'Meesho'
+        WHERE a.platform = ${platform}
           AND (
             a.account_id = ${accountId}
             OR a.upload_id IN (
@@ -238,7 +240,7 @@ export async function calculateSkuAnalytics(
     : sql`
         SELECT COALESCE(SUM(total_ads_cost), 0)::numeric AS total_ads_cost
         FROM reconciliation_rm_ads_raw a
-        WHERE a.platform = 'Meesho'
+        WHERE a.platform = ${platform}
           AND (
             a.account_id = ${accountId}
             OR a.upload_id IN (
@@ -473,7 +475,7 @@ export async function calculateSkuAnalytics(
     { name: 'TCS Deductions', amount: -round2(totalTcs), classification: 'Tax' },
     { name: 'TDS Deductions', amount: -round2(totalTds), classification: 'Tax' },
     { name: 'Fixed Platform Fees', amount: -round2(totalFixedFee), classification: 'Fee' },
-    { name: 'Meesho Commission', amount: -round2(totalCommission), classification: 'Fee' },
+    { name: `${platform} Commission`, amount: -round2(totalCommission), classification: 'Fee' },
     { name: 'Warehousing Fees', amount: -round2(totalWarehousing), classification: 'Fee' },
   ];
 

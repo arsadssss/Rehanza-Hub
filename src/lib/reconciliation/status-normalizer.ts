@@ -1,8 +1,9 @@
 /**
- * Centralized Canonical Status Normalization for Meesho Reconciliation
- * 
- * Maps raw status strings from Meesho Orders CSV (e.g. DELIVERED, RTO_COMPLETE, CANCELLED)
- * and Payments CSV (Live Order Status) into the 6 canonical statuses established by the workbook:
+ * Centralized Canonical Status Normalization for Marketplace Reconciliation
+ *
+ * Maps raw status strings from Meesho, Flipkart, Amazon and Myntra
+ * Orders/Settlement CSVs (e.g. DELIVERED, RTO_COMPLETE, CANCELLED,
+ * In Transit, Canceled, Refund) into the 6 canonical statuses:
  * - Delivered
  * - Shipped
  * - Exchange
@@ -39,7 +40,7 @@ export function normalizeReconciliationStatus(rawStatus?: string | null): Canoni
   const upper = clean.toUpperCase();
 
   // 1. Delivered
-  if (upper === 'DELIVERED') {
+  if (upper === 'DELIVERED' || upper === 'DELIVERY' || upper === 'COMPLETED' || upper === 'FORWARD') {
     return 'Delivered';
   }
 
@@ -48,6 +49,10 @@ export function normalizeReconciliationStatus(rawStatus?: string | null): Canoni
     upper === 'RETURN' ||
     upper === 'CUSTOMER_RETURN' ||
     upper === 'COURIER_RETURN' ||
+    upper === 'REFUND' ||
+    upper === 'REFUNDED' ||
+    upper === 'CUSTOMER RETURN' ||
+    upper === 'REVERSE' ||
     (upper.includes('RETURN') && !upper.includes('RTO'))
   ) {
     return 'Return';
@@ -63,7 +68,8 @@ export function normalizeReconciliationStatus(rawStatus?: string | null): Canoni
     upper === 'RTO' ||
     upper === 'RTO_COMPLETE' ||
     upper === 'RTO_LOCKED' ||
-    upper.startsWith('RTO')
+    upper.startsWith('RTO') ||
+    upper === 'LOGISTICS RETURN'
   ) {
     return 'RTO';
   }
@@ -72,7 +78,16 @@ export function normalizeReconciliationStatus(rawStatus?: string | null): Canoni
   if (
     upper === 'SHIPPED' ||
     upper === 'READY_TO_SHIP' ||
-    upper === 'IN_TRANSIT'
+    upper === 'READY TO SHIP' ||
+    upper === 'IN_TRANSIT' ||
+    upper === 'IN TRANSIT' ||
+    upper === 'OUT FOR DELIVERY' ||
+    upper === 'PICKED' ||
+    upper === 'PACKED' ||
+    upper === 'PARTIALLYSHIPPED' ||
+    upper === 'UNSHIPPED' ||
+    upper === 'PENDING' ||
+    upper === 'PROCESSING'
   ) {
     return 'Shipped';
   }
@@ -82,6 +97,7 @@ export function normalizeReconciliationStatus(rawStatus?: string | null): Canoni
     upper === 'CANCEL' ||
     upper === 'CANCELLED' ||
     upper === 'CANCELED' ||
+    upper === 'CANCELLATION' ||
     upper === 'LOST'
   ) {
     return 'Cancel';

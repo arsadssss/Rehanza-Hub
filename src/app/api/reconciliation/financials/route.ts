@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { calculateReconciliationFinancials } from '@/lib/reconciliation/financial-calculator';
 import { DateRangePreset, ReconciliationDateFilter } from '@/lib/reconciliation/types';
+import { normalizeReconPlatform } from '@/lib/reconciliation/platform';
 
 export const revalidate = 0;
 
@@ -70,7 +71,8 @@ export async function GET(request: NextRequest) {
     };
 
     // 4. Calculate financial summary
-    const summary = await calculateReconciliationFinancials(accountId, filter);
+    const platform = normalizeReconPlatform(searchParams.get('platform'));
+    const summary = await calculateReconciliationFinancials(accountId, filter, platform);
 
     return NextResponse.json(
       {

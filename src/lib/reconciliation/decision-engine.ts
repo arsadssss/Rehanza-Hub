@@ -15,6 +15,7 @@ import {
   DecisionEngineResult,
   ReconciliationDateFilter,
 } from './types';
+import type { ReconPlatform } from './platform';
 
 export type { DecisionEngineSummary, SkuDecisionRecommendation, DecisionEngineResult };
 import { calculateSkuAnalytics } from './sku-analytics-calculator';
@@ -275,10 +276,11 @@ export function evaluateSkuDecision(sku: SkuProfitabilityMetric): SkuDecisionRec
  */
 export async function generateDecisionEngineRecommendations(
   accountId: string,
-  filter?: ReconciliationDateFilter
+  filter?: ReconciliationDateFilter,
+  platform: ReconPlatform = 'Meesho'
 ): Promise<DecisionEngineResult> {
   // 1. Fetch Phase 3 aggregated SKU analytics
-  const analytics = await calculateSkuAnalytics(accountId, filter);
+  const analytics = await calculateSkuAnalytics(accountId, filter, platform);
   const skus = analytics.skus;
 
   // 2. Evaluate decisions for each SKU

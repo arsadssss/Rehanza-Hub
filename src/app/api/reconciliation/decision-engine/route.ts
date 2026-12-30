@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { generateDecisionEngineRecommendations } from '@/lib/reconciliation/decision-engine';
 import { DateRangePreset, ReconciliationDateFilter } from '@/lib/reconciliation/types';
+import { normalizeReconPlatform } from '@/lib/reconciliation/platform';
 
 export const revalidate = 0;
 
@@ -65,7 +66,8 @@ export async function GET(request: NextRequest) {
       endDate: endDate || undefined,
     };
 
-    const result = await generateDecisionEngineRecommendations(accountId, filter);
+    const platform = normalizeReconPlatform(searchParams.get('platform'));
+    const result = await generateDecisionEngineRecommendations(accountId, filter, platform);
 
     return NextResponse.json(
       {

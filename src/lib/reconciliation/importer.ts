@@ -6,6 +6,7 @@
 import { sql } from '@/lib/db';
 import crypto from 'crypto';
 import { parseDate } from './csv-parser';
+import type { ReconPlatform } from './platform';
 
 export interface ProcessedRow {
   rowNumber: number;
@@ -26,7 +27,8 @@ export function calculateFileHash(content: string): string {
  */
 export function calculateRowHash(
   sourceType: 'order' | 'payment' | 'ads',
-  data: Record<string, any>
+  data: Record<string, any>,
+  platform: ReconPlatform = 'Meesho'
 ): string {
   let key = '';
   if (sourceType === 'order') {
@@ -70,7 +72,10 @@ export function calculateRowHash(
     ).toFixed(2);
     key = `ads|${campaignId}|${duration}|${dedDate}|${cost}`;
   }
-  return crypto.createHash('sha256').update(key).digest('hex');
+  // Meesho hashes stay byte-identical to the original scheme so existing
+  // imports keep deduplicating; other platforms get a platform prefix.
+  const scopedKey = platform === 'Meesho' ? key : `${platform.toLowerCase()}|${key}`;
+  return crypto.createHash('sha256').update(scopedKey).digest('hex');
 }
 
 /**
@@ -79,7 +84,8 @@ export function calculateRowHash(
  */
 export async function getExistingRowHashes(
   accountId: string,
-  sourceType: 'order' | 'payment' | 'ads'
+  sourceType: 'order' | 'payment' | 'ads',
+  platform: ReconPlatform = 'Meesho'
 ): Promise<{ hashes: Set<string>; subOrders: Set<string> }> {
   const hashes = new Set<string>();
   const subOrders = new Set<string>();
@@ -90,10 +96,12 @@ export async function getExistingRowHashes(
 
   if (sourceType === 'order') {
     const rows = await sql`
-      SELECT row_hash, sub_order_no 
-      FROM reconciliation_orders_raw 
-      WHERE account_id = ${accountId}
-         OR upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+      SELECT row_hash, sub_order_no
+      FROM reconciliation_orders_raw
+      WHERE upload_id IN (
+        SELECT id FROM reconciliation_uploads
+        WHERE account_id = ${accountId} AND platform = ${platform}
+      );
     `;
     for (const r of rows) {
       if (r.row_hash) hashes.add(r.row_hash);
@@ -101,20 +109,24 @@ export async function getExistingRowHashes(
     }
   } else if (sourceType === 'payment') {
     const rows = await sql`
-      SELECT row_hash 
-      FROM reconciliation_payments_raw 
-      WHERE account_id = ${accountId}
-         OR upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+      SELECT row_hash
+      FROM reconciliation_payments_raw
+      WHERE upload_id IN (
+        SELECT id FROM reconciliation_uploads
+        WHERE account_id = ${accountId} AND platform = ${platform}
+      );
     `;
     for (const r of rows) {
       if (r.row_hash) hashes.add(r.row_hash);
     }
   } else if (sourceType === 'ads') {
     const rows = await sql`
-      SELECT row_hash 
-      FROM reconciliation_rm_ads_raw 
-      WHERE account_id = ${accountId}
-         OR upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+      SELECT row_hash
+      FROM reconciliation_rm_ads_raw
+      WHERE upload_id IN (
+        SELECT id FROM reconciliation_uploads
+        WHERE account_id = ${accountId} AND platform = ${platform}
+      );
     `;
     for (const r of rows) {
       if (r.row_hash) hashes.add(r.row_hash);
@@ -350,6 +362,7 @@ export async function insertPaymentsRaw(
   uploadId: number,
   rows: ProcessedRow[],
   accountId?: string,
+  platform: ReconPlatform = 'Meesho',
   onProgress?: (processed: number, total: number) => void
 ): Promise<{ successCount: number; errorIds: number[]; errors: Array<{ rowNumber: number; field: string; message: string }> }> {
   const errorIds: number[] = [];
@@ -413,7 +426,7 @@ export async function insertPaymentsRaw(
         VALUES (
           ${uploadId},
           ${row.rowNumber},
-          'Meesho',
+          ${platform},
           ${row.data.orderNo || null},
           ${row.data.subOrderNo || null},
           ${row.data.transactionId || null},
@@ -483,7 +496,7 @@ export async function insertPaymentsRaw(
               claims_reason, compensation_reason, recovery_reason, created_at, account_id, row_hash
             )
             VALUES (
-              ${uploadId}, ${row.rowNumber}, 'Meesho', ${row.data.orderNo || null},
+              ${uploadId}, ${row.rowNumber}, ${platform}, ${row.data.orderNo || null},
               ${row.data.subOrderNo || null}, ${row.data.transactionId || null},
               ${row.data.paymentType || null}, ${row.data.paymentStatus || null},
               ${safePaymentDate}, ${row.data.finalSettlementAmount || row.data.amount || null},
@@ -531,6 +544,7 @@ export async function insertAdsRaw(
   uploadId: number,
   rows: ProcessedRow[],
   accountId?: string,
+  platform: ReconPlatform = 'Meesho',
   onProgress?: (processed: number, total: number) => void
 ): Promise<{ successCount: number; errorIds: number[]; errors: Array<{ rowNumber: number; field: string; message: string }> }> {
   const errorIds: number[] = [];
@@ -574,7 +588,7 @@ export async function insertAdsRaw(
         VALUES (
           ${uploadId},
           ${row.rowNumber},
-          'Meesho',
+          ${platform},
           ${safeDuration},
           ${safeDate},
           ${row.data.campaignId || null},
@@ -608,7 +622,7 @@ export async function insertAdsRaw(
               gst, total_ads_cost, raw_data, account_id, row_hash, created_at
             )
             VALUES (
-              ${uploadId}, ${row.rowNumber}, 'Meesho', ${safeDuration},
+              ${uploadId}, ${row.rowNumber}, ${platform}, ${safeDuration},
               ${safeDate}, ${row.data.campaignId || null},
               ${row.data.adCost || null}, ${row.data.creditsWaivers || null},
               ${row.data.adCostInclCredits || null}, ${row.data.gst || null},

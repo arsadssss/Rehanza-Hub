@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '@/lib/apiFetch';
+import type { ReconPlatform } from '@/lib/reconciliation/platform';
 import { DecisionSummary } from './decision-summary';
 import { PriorityActions } from './priority-actions';
 import { ProfitabilityMatrix } from './profitability-matrix';
@@ -20,12 +21,14 @@ import {
 
 interface BusinessIntelligenceProps {
   accountId: string;
+  platform?: ReconPlatform;
   filter: ReconciliationDateFilter;
   refreshTrigger?: number;
 }
 
 export function BusinessIntelligence({
   accountId,
+  platform = 'Meesho',
   filter,
   refreshTrigger,
 }: BusinessIntelligenceProps) {
@@ -49,6 +52,7 @@ export function BusinessIntelligence({
       if (filter.year) params.set('year', filter.year.toString());
       if (filter.startDate) params.set('startDate', filter.startDate);
       if (filter.endDate) params.set('endDate', filter.endDate);
+      params.set('platform', platform);
 
       const res = await apiFetch(`/api/reconciliation/decision-engine?${params.toString()}`);
       if (!res.ok) {
@@ -66,7 +70,7 @@ export function BusinessIntelligence({
     } finally {
       setLoading(false);
     }
-  }, [accountId, filter]);
+  }, [accountId, filter, platform]);
 
   useEffect(() => {
     fetchDecisions();

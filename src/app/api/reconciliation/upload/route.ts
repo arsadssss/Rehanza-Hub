@@ -16,6 +16,7 @@ import {
 import { rebuildAccountReconciliation } from '@/lib/reconciliation/reconciliation-engine';
 import { syncSkusFromOrders } from '@/lib/reconciliation/sku-master-service';
 import { syncSkusFromReconciliation } from '@/lib/products/sku-registry-service';
+import { normalizeReconPlatform, type ReconPlatform } from '@/lib/reconciliation/platform';
 
 export const revalidate = 0;
 
@@ -31,6 +32,7 @@ interface UploadPipelineParams {
   file: File;
   sourceType: 'order' | 'payment' | 'ads';
   accountId: string;
+  platform?: ReconPlatform;
   onProgress?: (event: ProgressEvent) => void;
 }
 
@@ -63,6 +65,7 @@ export async function executeUploadPipeline({
   file,
   sourceType,
   accountId,
+  platform = 'Meesho',
   onProgress,
 }: UploadPipelineParams): Promise<UploadPipelineResult> {
   // --- Stage 1: Reading file ---
@@ -79,7 +82,7 @@ export async function executeUploadPipeline({
 
   let csvData;
   try {
-    csvData = parseCSV(fileContent, sourceType);
+    csvData = parseCSV(fileContent, sourceType, platform);
   } catch (error: any) {
     throw new Error(`CSV parsing error: ${error.message}`);
   }
@@ -97,11 +100,11 @@ export async function executeUploadPipeline({
 
   let validationResult;
   if (sourceType === 'order') {
-    validationResult = validateOrderCSV(csvData);
+    validationResult = validateOrderCSV(csvData, platform);
   } else if (sourceType === 'payment') {
-    validationResult = validatePaymentCSV(csvData);
+    validationResult = validatePaymentCSV(csvData, platform);
   } else {
-    validationResult = validateAdsCSV(csvData);
+    validationResult = validateAdsCSV(csvData, platform);
   }
 
   if (!validationResult.isValid) {
@@ -113,11 +116,28 @@ export async function executeUploadPipeline({
   }
 
   // Process rows into standard structure
-  const processedRows: ProcessedRow[] = [];
-  for (const row of csvData.rows) {
-    const processedRow = processRowData(row, validationResult.headerMapping, sourceType);
-    if (processedRow) {
-      processedRows.push(processedRow);
+  let processedRows: ProcessedRow[] = [];
+  const isAmazonSettlementFlatFile =
+    platform === 'Amazon' &&
+    sourceType === 'payment' &&
+    csvData.headers.some((h) => h.trim().toLowerCase() === 'transaction-type') &&
+    csvData.headers.some((h) => h.trim().toLowerCase() === 'total-amount');
+  if (isAmazonSettlementFlatFile) {
+    // Amazon settlement flat file is long-format (one row per price/fee
+    // component); aggregate to one payment row per order + SKU.
+    processedRows = aggregateAmazonSettlementRows(csvData);
+  } else {
+    for (const row of csvData.rows) {
+      const processedRow = processRowData(
+        row,
+        validationResult.headerMapping,
+        sourceType,
+        platform,
+        csvData.headers
+      );
+      if (processedRow) {
+        processedRows.push(processedRow);
+      }
     }
   }
 
@@ -130,7 +150,8 @@ export async function executeUploadPipeline({
 
   const { hashes: existingHashes } = await getExistingRowHashes(
     accountId,
-    sourceType
+    sourceType,
+    platform
   );
 
   const newRows: ProcessedRow[] = [];
@@ -138,7 +159,7 @@ export async function executeUploadPipeline({
   const seenInBatch = new Set<string>();
 
   for (const row of processedRows) {
-    const hash = calculateRowHash(sourceType, row.data);
+    const hash = calculateRowHash(sourceType, row.data, platform);
     row.rowHash = hash;
 
     const isDup = existingHashes.has(hash) || seenInBatch.has(hash);
@@ -160,7 +181,7 @@ export async function executeUploadPipeline({
     });
 
     const uploadRecord = await createUploadRecord(
-      'Meesho',
+      platform,
       sourceType,
       file.name,
       fileHash,
@@ -210,7 +231,7 @@ export async function executeUploadPipeline({
 
   // SCENARIO B: Some or all new rows to import
   const uploadRecord = await createUploadRecord(
-    'Meesho',
+    platform,
     sourceType,
     file.name,
     fileHash,
@@ -245,7 +266,7 @@ export async function executeUploadPipeline({
       });
     });
   } else if (sourceType === 'payment') {
-    importResult = await insertPaymentsRaw(uploadRecord.id, newRows, accountId, (processed, total) => {
+    importResult = await insertPaymentsRaw(uploadRecord.id, newRows, accountId, platform, (processed, total) => {
       const pct = 45 + Math.round((processed / total) * 30);
       onProgress?.({
         stage: 'Importing records',
@@ -256,7 +277,7 @@ export async function executeUploadPipeline({
       });
     });
   } else {
-    importResult = await insertAdsRaw(uploadRecord.id, newRows, accountId, (processed, total) => {
+    importResult = await insertAdsRaw(uploadRecord.id, newRows, accountId, platform, (processed, total) => {
       const pct = 45 + Math.round((processed / total) * 30);
       onProgress?.({
         stage: 'Importing records',
@@ -317,7 +338,7 @@ export async function executeUploadPipeline({
         total,
         message: `Reconciling transactions (${inserted} / ${total})...`,
       });
-    });
+    }, platform);
   } catch (reconErr) {
     console.error('Reconciliation transaction rebuild error:', reconErr);
   }
@@ -397,6 +418,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get('file') as File;
     const sourceType = formData.get('sourceType') as string;
+    const platform = normalizeReconPlatform(formData.get('platform') as string | null);
     const accountId = request.headers.get('x-account-id');
 
     // Validation
@@ -435,6 +457,7 @@ export async function POST(request: NextRequest) {
               file,
               sourceType: sourceType as 'order' | 'payment' | 'ads',
               accountId,
+              platform,
               onProgress: (p) => send({ type: 'progress', ...p }),
             });
             send({ type: 'complete', ...result });
@@ -468,6 +491,7 @@ export async function POST(request: NextRequest) {
         file,
         sourceType: sourceType as 'order' | 'payment' | 'ads',
         accountId,
+        platform,
       });
       return NextResponse.json(result, { status: 200 });
     } catch (err: any) {
@@ -509,7 +533,9 @@ export async function POST(request: NextRequest) {
 function processRowData(
   row: { rowNumber: number; values: string[]; parsed: Record<string, any> },
   headerMapping: Record<string, number>,
-  sourceType: string
+  sourceType: string,
+  platform: ReconPlatform = 'Meesho',
+  headers: string[] = []
 ): {
   rowNumber: number;
   data: Record<string, any>;
@@ -588,7 +614,164 @@ function processRowData(
     data.totalAdsCost = parseNumeric(row.values[headerMapping['totalAdsCost']]);
   }
 
+  if (platform !== 'Meesho') {
+    // Skip blank/service rows that carry no order reference.
+    // Myntra NOD rows are non-order service charges (see research doc).
+    if (
+      (sourceType === 'order' || sourceType === 'payment') &&
+      (!data.subOrderNo || String(data.subOrderNo).trim().toUpperCase() === 'NOD')
+    ) {
+      return null;
+    }
+    if (sourceType === 'order') {
+      if (!data.sku) return null;
+      if (!data.quantity || Number(data.quantity) <= 0) data.quantity = 1;
+      // Flipkart "Selling Price Per Item" is per unit; revenue needs line total.
+      const priceHeader = String(headers[headerMapping['supplierDiscountedPrice']] || '')
+        .trim()
+        .toLowerCase();
+      if (
+        priceHeader.includes('per item') &&
+        data.supplierDiscountedPrice &&
+        Number(data.quantity) > 1
+      ) {
+        data.supplierDiscountedPrice =
+          Number(data.supplierDiscountedPrice) * Number(data.quantity);
+      }
+    }
+    if (sourceType === 'payment') {
+      // Amazon Date Range Transaction report: type Order = settled sale,
+      // Refund = return. Other types without an order id are skipped above.
+      const rawStatus = String(data.liveOrderStatus || '').trim().toUpperCase();
+      if (rawStatus === 'ORDER') data.liveOrderStatus = 'Delivered';
+      else if (rawStatus === 'REFUND') data.liveOrderStatus = 'Return';
+      // Fee sign convention matches Meesho: deductions negative, claims positive.
+      const feeFields = [
+        'fixedFee', 'warehousingFee', 'commission', 'shippingCharge',
+        'returnShippingCharge', 'tcs', 'tds', 'recovery',
+        'otherSupportServiceCharges', 'netOtherSupportServiceCharges',
+      ];
+      // Return/refund rows carry fee reversals as positive amounts;
+      // forcing them negative would double-count TCS/TDS addback.
+      const isReturnRow =
+        rawStatus === 'REFUND' ||
+        rawStatus === 'REVERSE' ||
+        rawStatus.includes('RETURN');
+      if (!isReturnRow) {
+        for (const f of feeFields) {
+          if (data[f] !== null && data[f] !== undefined && !isNaN(Number(data[f]))) {
+            data[f] = -Math.abs(Number(data[f]));
+          }
+        }
+      }
+      if (data.claims !== null && data.claims !== undefined && !isNaN(Number(data.claims))) {
+        data.claims = Math.abs(Number(data.claims));
+      }
+      // Engine reads status/claims/recovery from raw_data (Meesho keys).
+      if (data.liveOrderStatus) raw['Live Order Status'] = data.liveOrderStatus;
+      if (data.claims) raw['Claims'] = String(data.claims);
+      if (data.recovery) raw['Recovery'] = String(data.recovery);
+    }
+    if (sourceType === 'ads') {
+      if (!data.campaignId) data.campaignId = `${platform} Ads`;
+      if (!data.totalAdsCost && data.adCost) data.totalAdsCost = Math.abs(Number(data.adCost));
+      if (data.totalAdsCost) data.totalAdsCost = Math.abs(Number(data.totalAdsCost));
+      if (data.adCost) data.adCost = Math.abs(Number(data.adCost));
+    }
+  }
+
   return { rowNumber: row.rowNumber, data, raw };
+}
+
+/**
+ * Aggregate Amazon Settlement Report flat file (long format: one row per
+ * price / fee component) into one payment row per order + SKU.
+ * finalSettlementAmount = SUM(total-amount); sale = Principal price;
+ * commission / fulfilment fees split by fee type.
+ */
+function aggregateAmazonSettlementRows(csvData: {
+  headers: string[];
+  rows: Array<{ rowNumber: number; values: string[]; parsed: Record<string, any> }>;
+}): ProcessedRow[] {
+  const idx = (name: string) =>
+    csvData.headers.findIndex((h) => h.trim().toLowerCase() === name);
+  const col = {
+    settlementId: idx('settlement-id'),
+    transactionType: idx('transaction-type'),
+    orderId: idx('order-id'),
+    sku: idx('sku'),
+    quantity: idx('quantity-purchased'),
+    priceType: idx('price-type'),
+    priceAmount: idx('price-amount'),
+    feeType: idx('item-related-fee-type'),
+    feeAmount: idx('item-related-fee-amount'),
+    totalAmount: idx('total-amount'),
+    postedDate: idx('posted-date'),
+  };
+  const get = (row: { values: string[] }, i: number) =>
+    i >= 0 ? String(row.values[i] || '').trim() : '';
+  const num = (row: { values: string[] }, i: number) =>
+    i >= 0 ? parseNumeric(row.values[i]) || 0 : 0;
+
+  const groups = new Map<string, ProcessedRow & { _hasOrder: boolean; _hasRefund: boolean }>();
+  for (const row of csvData.rows) {
+    const orderId = get(row, col.orderId);
+    if (!orderId) continue; // service-fee / transfer rows carry no order
+    const sku = get(row, col.sku);
+    const key = `${orderId}|${sku.toLowerCase()}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        rowNumber: row.rowNumber,
+        data: {
+          subOrderNo: orderId,
+          orderNo: orderId,
+          transactionId: get(row, col.settlementId) || null,
+          paymentDate: get(row, col.postedDate) || null,
+          supplierSku: sku || null,
+          quantity: num(row, col.quantity) || 1,
+          finalSettlementAmount: 0,
+          totalSaleAmount: 0,
+          commission: 0,
+          shippingCharge: 0,
+          fixedFee: 0,
+          liveOrderStatus: 'Delivered',
+        },
+        raw: { 'Live Order Status': 'Delivered' },
+        _hasOrder: false,
+        _hasRefund: false,
+      };
+      groups.set(key, group);
+    }
+    const type = get(row, col.transactionType).toLowerCase();
+    if (type === 'order') group._hasOrder = true;
+    if (type === 'refund') group._hasRefund = true;
+    group.data.finalSettlementAmount += num(row, col.totalAmount);
+    const priceType = get(row, col.priceType).toLowerCase();
+    if (priceType === 'principal') {
+      group.data.totalSaleAmount += num(row, col.priceAmount);
+    }
+    const feeType = get(row, col.feeType).toLowerCase();
+    const feeAmount = num(row, col.feeAmount);
+    if (feeType.includes('commission')) {
+      group.data.commission += feeAmount;
+    } else if (feeType.includes('fulfillment') || feeType.includes('fba')) {
+      group.data.shippingCharge += feeAmount;
+    } else if (feeType) {
+      group.data.fixedFee += feeAmount;
+    }
+    const qty = num(row, col.quantity);
+    if (qty > Number(group.data.quantity || 0)) group.data.quantity = qty;
+  }
+
+  return Array.from(groups.values()).map((group) => {
+    if (group._hasRefund && !group._hasOrder) {
+      group.data.liveOrderStatus = 'Return';
+      group.raw['Live Order Status'] = 'Return';
+    }
+    const { _hasOrder, _hasRefund, ...rest } = group;
+    return rest;
+  });
 }
 
 /**

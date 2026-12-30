@@ -2,7 +2,8 @@
  * Safe Reconciliation Data Reset Service
  * 
  * Safely removes uploaded reconciliation reports, raw staging data,
- * and calculated transactions for a specific account while STRICTLY PRESERVING:
+ * and calculated transactions for a specific account + platform
+ * (other platforms' data is untouched) while STRICTLY PRESERVING:
  * - SKU Cost Master (unit economics & packaging)
  * - CRM Orders, Returns, Tasks, Expenses, Payments
  * - Marketplace connections and Live Meesho order sync data
@@ -10,6 +11,7 @@
 
 import { sql } from '@/lib/db';
 import { neon } from '@neondatabase/serverless';
+import type { ReconPlatform } from './platform';
 
 export interface ReconciliationDataCounts {
   ordersRaw: number;
@@ -47,54 +49,69 @@ export class ReconciliationResetService {
   /**
    * Fetch current reconciliation data counts for an account.
    */
-  static async getDataCounts(accountId: string): Promise<ReconciliationDataCounts> {
+  static async getDataCounts(
+    accountId: string,
+    platform: ReconPlatform = 'Meesho'
+  ): Promise<ReconciliationDataCounts> {
     if (!accountId) {
       throw new Error('Account ID is required to inspect reconciliation data.');
     }
 
     const [ordersRawRes] = await sql`
-      SELECT COUNT(*)::int as c FROM reconciliation_orders_raw 
-      WHERE account_id = ${accountId} 
-         OR upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+      SELECT COUNT(*)::int as c FROM reconciliation_orders_raw
+      WHERE upload_id IN (
+        SELECT id FROM reconciliation_uploads
+        WHERE account_id = ${accountId} AND platform = ${platform}
+      );
     `;
 
     const [paymentsRawRes] = await sql`
-      SELECT COUNT(*)::int as c FROM reconciliation_payments_raw 
-      WHERE account_id = ${accountId} 
-         OR upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+      SELECT COUNT(*)::int as c FROM reconciliation_payments_raw
+      WHERE upload_id IN (
+        SELECT id FROM reconciliation_uploads
+        WHERE account_id = ${accountId} AND platform = ${platform}
+      );
     `;
 
     const [adsRawRes] = await sql`
-      SELECT COUNT(*)::int as c FROM reconciliation_rm_ads_raw 
-      WHERE account_id = ${accountId} 
-         OR upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+      SELECT COUNT(*)::int as c FROM reconciliation_rm_ads_raw
+      WHERE upload_id IN (
+        SELECT id FROM reconciliation_uploads
+        WHERE account_id = ${accountId} AND platform = ${platform}
+      );
     `;
 
     const [transactionsRes] = await sql`
-      SELECT COUNT(*)::int as c FROM reconciliation_transactions 
-      WHERE account_id = ${accountId};
+      SELECT COUNT(*)::int as c FROM reconciliation_transactions
+      WHERE account_id = ${accountId} AND platform = ${platform};
     `;
 
     const [uploadsRes] = await sql`
-      SELECT COUNT(*)::int as c FROM reconciliation_uploads 
-      WHERE account_id = ${accountId};
+      SELECT COUNT(*)::int as c FROM reconciliation_uploads
+      WHERE account_id = ${accountId} AND platform = ${platform};
     `;
 
     const [errorsRes] = await sql`
-      SELECT COUNT(*)::int as c FROM reconciliation_import_errors 
-      WHERE upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+      SELECT COUNT(*)::int as c FROM reconciliation_import_errors
+      WHERE upload_id IN (
+        SELECT id FROM reconciliation_uploads
+        WHERE account_id = ${accountId} AND platform = ${platform}
+      );
     `;
 
     const [overridesRes] = await sql`
-      SELECT COUNT(*)::int as c FROM reconciliation_overrides 
-      WHERE transaction_id IN (SELECT id FROM reconciliation_transactions WHERE account_id = ${accountId});
+      SELECT COUNT(*)::int as c FROM reconciliation_overrides
+      WHERE transaction_id IN (
+        SELECT id FROM reconciliation_transactions
+        WHERE account_id = ${accountId} AND platform = ${platform}
+      );
     `;
 
     const [runsRes] = await sql`
-      SELECT COUNT(*)::int as c FROM reconciliation_runs 
-      WHERE orders_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId})
-         OR payments_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId})
-         OR rm_ads_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+      SELECT COUNT(*)::int as c FROM reconciliation_runs
+      WHERE orders_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId} AND platform = ${platform})
+         OR payments_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId} AND platform = ${platform})
+         OR rm_ads_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId} AND platform = ${platform});
     `;
 
     const [skuMasterRes] = await sql`
@@ -119,7 +136,10 @@ export class ReconciliationResetService {
    * Safely resets all imported reconciliation reports and transactions
    * for the given account while strictly preserving SKU Cost Master and CRM tables.
    */
-  static async resetReconciliationData(accountId: string): Promise<ResetReconciliationResult> {
+  static async resetReconciliationData(
+    accountId: string,
+    platform: ReconPlatform = 'Meesho'
+  ): Promise<ResetReconciliationResult> {
     if (!accountId) {
       throw new Error('Account ID is required for reconciliation data reset.');
     }
@@ -134,7 +154,7 @@ export class ReconciliationResetService {
     const accountName = accCheck[0].name || 'Unknown Account';
 
     // 2. Snapshot state before reset
-    const before = await this.getDataCounts(accountId);
+    const before = await this.getDataCounts(accountId, platform);
 
     // 3. Snapshot Color-Purple-3in1 in SKU Cost Master before deletion
     const [purpleSkuBefore] = await sql`
@@ -162,48 +182,58 @@ export class ReconciliationResetService {
     // 8) reconciliation_uploads
     await client.transaction([
       client`
-        DELETE FROM reconciliation_overrides 
+        DELETE FROM reconciliation_overrides
         WHERE transaction_id IN (
-          SELECT id FROM reconciliation_transactions WHERE account_id = ${accountId}
+          SELECT id FROM reconciliation_transactions
+          WHERE account_id = ${accountId} AND platform = ${platform}
         );
       `,
       client`
-        DELETE FROM reconciliation_transactions 
-        WHERE account_id = ${accountId};
+        DELETE FROM reconciliation_transactions
+        WHERE account_id = ${accountId} AND platform = ${platform};
       `,
       client`
-        DELETE FROM reconciliation_orders_raw 
-        WHERE account_id = ${accountId} 
-           OR upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+        DELETE FROM reconciliation_orders_raw
+        WHERE upload_id IN (
+          SELECT id FROM reconciliation_uploads
+          WHERE account_id = ${accountId} AND platform = ${platform}
+        );
       `,
       client`
-        DELETE FROM reconciliation_payments_raw 
-        WHERE account_id = ${accountId} 
-           OR upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+        DELETE FROM reconciliation_payments_raw
+        WHERE upload_id IN (
+          SELECT id FROM reconciliation_uploads
+          WHERE account_id = ${accountId} AND platform = ${platform}
+        );
       `,
       client`
-        DELETE FROM reconciliation_rm_ads_raw 
-        WHERE account_id = ${accountId} 
-           OR upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+        DELETE FROM reconciliation_rm_ads_raw
+        WHERE upload_id IN (
+          SELECT id FROM reconciliation_uploads
+          WHERE account_id = ${accountId} AND platform = ${platform}
+        );
       `,
       client`
-        DELETE FROM reconciliation_import_errors 
-        WHERE upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+        DELETE FROM reconciliation_import_errors
+        WHERE upload_id IN (
+          SELECT id FROM reconciliation_uploads
+          WHERE account_id = ${accountId} AND platform = ${platform}
+        );
       `,
       client`
-        DELETE FROM reconciliation_runs 
-        WHERE orders_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId})
-           OR payments_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId})
-           OR rm_ads_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId});
+        DELETE FROM reconciliation_runs
+        WHERE orders_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId} AND platform = ${platform})
+           OR payments_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId} AND platform = ${platform})
+           OR rm_ads_upload_id IN (SELECT id FROM reconciliation_uploads WHERE account_id = ${accountId} AND platform = ${platform});
       `,
       client`
-        DELETE FROM reconciliation_uploads 
-        WHERE account_id = ${accountId};
+        DELETE FROM reconciliation_uploads
+        WHERE account_id = ${accountId} AND platform = ${platform};
       `,
     ]);
 
     // 5. Snapshot state after reset
-    const after = await this.getDataCounts(accountId);
+    const after = await this.getDataCounts(accountId, platform);
 
     // 6. Verify Color-Purple-3in1 and SKU Cost Master after deletion
     const [purpleSkuAfter] = await sql`

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
+import { normalizeReconPlatform } from '@/lib/reconciliation/platform';
 
 export const revalidate = 0;
 
@@ -13,6 +14,7 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '20', 10);
     const offset = parseInt(searchParams.get('offset') || '0', 10);
     const sourceType = searchParams.get('sourceType');
+    const platform = normalizeReconPlatform(searchParams.get('platform'));
     const status = searchParams.get('status');
     const accountId = request.headers.get('x-account-id');
 
@@ -21,9 +23,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Build query
-    let whereClause = 'WHERE account_id = $1';
-    let params: any[] = [accountId];
-    let paramIndex = 2;
+    let whereClause = 'WHERE account_id = $1 AND platform = $2';
+    let params: any[] = [accountId, platform];
+    let paramIndex = 3;
 
     if (sourceType && sourceType !== 'all') {
       whereClause += ` AND source_type = $${paramIndex++}`;

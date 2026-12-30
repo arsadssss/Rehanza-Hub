@@ -1,8 +1,11 @@
 import Papa from 'papaparse';
+import type { ReconPlatform } from './platform';
 
 /**
- * CSV Parser for Meesho Reconciliation
- * Handles three file types: Order, Payments, RM Ads
+ * CSV Parser for Marketplace Reconciliation (Meesho, Flipkart, Amazon, Myntra)
+ * Handles three file types per platform: Order, Payments/Settlement, Ads.
+ * Column matching is flexible (exact match first, then guarded substring)
+ * so standard panel report formats work even when headers vary slightly.
  */
 
 export interface ParsedCSVRow {
@@ -41,13 +44,66 @@ const ADS_SIGNATURES = [
   'credits / waivers / discounts', 'total ads cost', 'gst', 'ad cost incl'
 ];
 
+// Header signatures for the other marketplaces' standard panel reports.
+// Flipkart: Orders report + order-wise Settlement report.
+// Amazon: All Orders report (tab-delimited) + Settlement flat file /
+//         Date Range Transaction report.
+// Myntra: Orders report + Payment/Settlement report.
+const PLATFORM_SIGNATURES: Record<string, Record<'order' | 'payment' | 'ads', string[]>> = {
+  Flipkart: {
+    order: [
+      'order id', 'order item id', 'order date', 'sku', 'fsn', 'product',
+      'quantity', 'selling price', 'invoice amount', 'order state', 'dispatch by'
+    ],
+    payment: [
+      'order id', 'order item id', 'bank settlement value', 'sale amount',
+      'marketplace fee', 'commission', 'shipping fee', 'settlement date',
+      'tcs', 'tds', 'my share', 'protection fund'
+    ],
+    ads: ['campaign', 'date', 'spend', 'cost', 'impressions', 'clicks'],
+  },
+  Amazon: {
+    order: [
+      'amazon-order-id', 'purchase-date', 'order-status', 'sku', 'product-name',
+      'quantity', 'item-price', 'asin', 'fulfillment-channel'
+    ],
+    payment: [
+      'settlement-id', 'transaction-type', 'order-id', 'total-amount',
+      'product sales', 'selling fees', 'total', 'posted-date', 'sku'
+    ],
+    ads: ['campaign', 'date', 'spend', 'cost', 'impressions', 'clicks'],
+  },
+  Myntra: {
+    order: [
+      'order id', 'packet id', 'style id', 'sku', 'quantity', 'mrp',
+      'order status', 'created date', 'article type'
+    ],
+    payment: [
+      'order id', 'packet id', 'style id', 'net payable', 'settlement amount',
+      'commission', 'logistics', 'tds', 'tcs', 'selling price', 'payment date'
+    ],
+    ads: ['campaign', 'date', 'spend', 'cost', 'impressions', 'clicks'],
+  },
+};
+
 /**
  * Score a candidate row against source signatures
  */
-function scoreRowForType(row: string[], type: 'order' | 'payment' | 'ads'): number {
+function scoreRowForType(
+  row: string[],
+  type: 'order' | 'payment' | 'ads',
+  platform: ReconPlatform = 'Meesho'
+): number {
   if (!row || row.length === 0) return 0;
   const normalized = row.map(normalizeHeader).filter(Boolean);
-  const signatures = type === 'order' ? ORDER_SIGNATURES : type === 'payment' ? PAYMENT_SIGNATURES : ADS_SIGNATURES;
+  const signatures =
+    platform !== 'Meesho' && PLATFORM_SIGNATURES[platform]
+      ? PLATFORM_SIGNATURES[platform][type]
+      : type === 'order'
+      ? ORDER_SIGNATURES
+      : type === 'payment'
+      ? PAYMENT_SIGNATURES
+      : ADS_SIGNATURES;
   let score = 0;
 
   for (const sig of signatures) {
@@ -96,7 +152,8 @@ export function isFormulaOrMetadataRow(values: string[]): boolean {
  */
 export function parseCSV(
   csvText: string,
-  expectedSourceType?: 'order' | 'payment' | 'ads'
+  expectedSourceType?: 'order' | 'payment' | 'ads',
+  platform: ReconPlatform = 'Meesho'
 ): {
   headers: string[];
   rows: Array<{ rowNumber: number; values: string[]; parsed: Record<string, any> }>;
@@ -113,8 +170,16 @@ export function parseCSV(
   // Remove UTF-8 BOM if present
   const cleanText = csvText.replace(/^\uFEFF/, '');
 
+  // Amazon flat-file reports are tab-delimited; everything else is CSV.
+  const firstLine = cleanText.split(/\r?\n/, 1)[0] || '';
+  const delimiter =
+    (firstLine.match(/\t/g) || []).length > (firstLine.match(/,/g) || []).length
+      ? '\t'
+      : ',';
+
   const parseResult = Papa.parse<string[]>(cleanText, {
     skipEmptyLines: 'greedy',
+    delimiter,
   });
 
   const allRows = parseResult.data;
@@ -130,7 +195,7 @@ export function parseCSV(
 
   if (expectedSourceType) {
     for (let i = 0; i < candidateLimit; i++) {
-      const score = scoreRowForType(allRows[i], expectedSourceType);
+      const score = scoreRowForType(allRows[i], expectedSourceType, platform);
       if (score > highestScore) {
         highestScore = score;
         bestHeaderRowIndex = i;
@@ -140,7 +205,7 @@ export function parseCSV(
     const types: Array<'order' | 'payment' | 'ads'> = ['order', 'payment', 'ads'];
     for (const t of types) {
       for (let i = 0; i < candidateLimit; i++) {
-        const score = scoreRowForType(allRows[i], t);
+        const score = scoreRowForType(allRows[i], t, platform);
         if (score > highestScore) {
           highestScore = score;
           bestHeaderRowIndex = i;
@@ -203,188 +268,235 @@ export function parseCSV(
   };
 }
 
+
 /**
- * Map CSV headers for Order upload
+ * Shared flexible column matcher: exact header match first (alias order
+ * matters — most specific first), then guarded substring match.
+ */
+function matchColumns(
+  headers: string[],
+  columnMappings: Record<string, string[]>,
+  guards?: Record<string, (header: string) => boolean>
+): Record<string, number> {
+  const normalized = headers.map(normalizeHeader);
+  const mapping: Record<string, number> = {};
+
+  for (const [key, aliases] of Object.entries(columnMappings)) {
+    for (const alias of aliases) {
+      const idx = normalized.findIndex((h) => h === alias);
+      if (idx !== -1) {
+        mapping[key] = idx;
+        break;
+      }
+    }
+  }
+
+  for (const [key, aliases] of Object.entries(columnMappings)) {
+    if (mapping[key] !== undefined) continue;
+    for (const alias of aliases) {
+      const idx = normalized.findIndex((h) => {
+        if (!h.includes(alias)) return false;
+        if (guards && guards[key] && !guards[key](h)) return false;
+        return true;
+      });
+      if (idx !== -1) {
+        mapping[key] = idx;
+        break;
+      }
+    }
+  }
+
+  return mapping;
+}
+
+/**
+ * Map CSV headers for Order upload (Meesho, Flipkart, Amazon, Myntra).
+ * Internal field names stay the Meesho ones so the rest of the pipeline
+ * (importer, engine, financials) is platform-agnostic:
+ * subOrderNo = item-level order id, supplierDiscountedPrice = sale price,
+ * supplierListedPrice = MRP/list price, reasonForCredit = order status.
  */
 export function findOrderColumns(headers: string[]): Record<string, number> {
-  const normalized = headers.map(normalizeHeader);
-  const mapping: Record<string, number> = {};
-
-  const columnMappings: Record<string, string[]> = {
-    'reasonForCredit': ['reason for credit entry', 'reason'],
-    'subOrderNo': ['sub order no', 'sub order number', 'sub_order_no'],
-    'catalogId': ['catalog id', 'catalog'],
-    'orderDate': ['order date', 'orderdate'],
-    'orderSource': ['order source', 'source'],
-    'customerState': ['customer state', 'state'],
-    'productName': ['product name', 'name'],
-    'sku': ['sku', 'supplier sku', 'product sku'],
-    'size': ['size', 'product size'],
-    'quantity': ['quantity', 'qty'],
-    'supplierListedPrice': ['supplier listed price', 'listing price', 'supplier price'],
-    'supplierDiscountedPrice': ['supplier discounted price', 'discounted price'],
-    'packetId': ['packet id', 'packet', 'transaction id']
-  };
-
-  for (const [key, aliases] of Object.entries(columnMappings)) {
-    let foundIdx = -1;
-    for (const alias of aliases) {
-      const idx = normalized.findIndex(h => h === alias);
-      if (idx !== -1) {
-        foundIdx = idx;
-        break;
-      }
+  return matchColumns(
+    headers,
+    {
+      reasonForCredit: [
+        'reason for credit entry', 'order state', 'order-status', 'order status',
+        'live order status', 'status', 'reason',
+      ],
+      subOrderNo: [
+        'sub order no', 'order item id', 'amazon-order-id', 'packet id',
+        'order-id', 'order id', 'sub order number', 'sub_order_no',
+      ],
+      catalogId: ['catalog id', 'fsn', 'asin', 'style id', 'catalog'],
+      orderDate: [
+        'order date', 'purchase-date', 'created date', 'order created date',
+        'orderdate', 'date',
+      ],
+      orderSource: ['order source', 'sales channel', 'source'],
+      customerState: ['customer state', 'ship-state', 'buyer state', 'order state (ship)'],
+      productName: ['product name', 'product-name', 'product', 'article type', 'title', 'name'],
+      sku: ['seller sku', 'supplier sku', 'sku id', 'product sku', 'sku', 'style id'],
+      size: ['size', 'product size'],
+      quantity: ['quantity-purchased', 'quantity', 'qty', 'units'],
+      supplierListedPrice: [
+        'supplier listed price', 'mrp', 'list price', 'listing price', 'supplier price',
+      ],
+      supplierDiscountedPrice: [
+        'supplier discounted price', 'selling price per item', 'item-price',
+        'total price', 'selling price', 'sale amount', 'customer paid amount',
+        'invoice amount',
+        'discounted price',
+      ],
+      packetId: ['packet id', 'tracking id', 'shipment id', 'packet', 'transaction id'],
+    },
+    {
+      // 'order state' is Flipkart order status, never the customer state.
+      customerState: (h) => !h.includes('order state'),
+      supplierListedPrice: (h) => !h.includes('discounted'),
+      sku: (h) => !h.includes('name'),
     }
-    if (foundIdx === -1) {
-      for (let i = 0; i < normalized.length; i++) {
-        if (aliases.some(alias => normalized[i].includes(alias))) {
-          foundIdx = i;
-          break;
-        }
-      }
-    }
-    if (foundIdx !== -1) {
-      mapping[key] = foundIdx;
-    }
-  }
-
-  return mapping;
+  );
 }
 
 /**
- * Map CSV headers for Payment upload
+ * Map CSV headers for Payment/Settlement upload (all platforms).
+ * finalSettlementAmount = bank settlement / net payable / total amount.
  */
 export function findPaymentColumns(headers: string[]): Record<string, number> {
-  const normalized = headers.map(normalizeHeader);
-  const mapping: Record<string, number> = {};
-
-  const columnMappings: Record<string, string[]> = {
-    'subOrderNo': ['sub order no', 'sub order number'],
-    'orderDate': ['order date'],
-    'dispatchDate': ['dispatch date'],
-    'productName': ['product name'],
-    'supplierSku': ['supplier sku', 'sku'],
-    'catalogId': ['catalog id'],
-    'orderSource': ['order source'],
-    'liveOrderStatus': ['live order status'],
-    'productGstPercent': ['product gst %', 'product gst percent', 'gst %'],
-    'listingPrice': ['listing price (incl. taxes)', 'listing price'],
-    'quantity': ['quantity', 'qty'],
-    'transactionId': ['transaction id', 'transaction'],
-    'paymentDate': ['payment date'],
-    'finalSettlementAmount': ['final settlement amount'],
-    'priceType': ['price type'],
-    'totalSaleAmount': ['total sale amount (incl. shipping & gst)', 'total sale amount'],
-    'totalSaleReturnAmount': ['total sale return amount (incl. shipping & gst)', 'total sale return amount'],
-    'fixedFee': ['fixed fee (incl. gst)', 'fixed fee'],
-    'warehousingFee': ['warehousing fee (inc gst)', 'warehousing fee (incl. gst)', 'warehousing fee'],
-    'returnPremium': ['return premium (incl gst)', 'return premium'],
-    'returnPremiumOfReturn': ['return premium (incl gst) of return', 'return premium of return'],
-    'commissionPercentage': ['meesho commission percentage', 'commission percentage'],
-    'commission': ['meesho commission (incl. gst)', 'meesho commission'],
-    'goldPlatformFee': ['meesho gold platform fee (incl. gst)', 'meesho gold platform fee', 'gold platform fee'],
-    'mallPlatformFee': ['meesho mall platform fee (incl. gst)', 'meesho mall platform fee', 'mall platform fee'],
-    'returnShippingCharge': ['return shipping charge (incl. gst)', 'return shipping charge'],
-    'gstCompensation': ['gst compensation (prp shipping)', 'gst compensation'],
-    'shippingCharge': ['shipping charge (incl. gst)', 'shipping charge'],
-    'otherSupportServiceCharges': ['other support service charges (excl. gst)', 'other support service charges'],
-    'waivers': ['waivers (excl. gst)', 'waivers'],
-    'netOtherSupportServiceCharges': ['net other support service charges (excl. gst)', 'net other support service charges'],
-    'gstOnNetOtherSupportServiceCharges': ['gst on net other support service charges'],
-    'tcs': ['tcs'],
-    'tdsRate': ['tds rate %', 'tds rate'],
-    'tds': ['tds'],
-    'compensation': ['compensation'],
-    'claims': ['claims'],
-    'recovery': ['recovery'],
-    'compensationReason': ['compensation reason'],
-    'claimsReason': ['claims reason'],
-    'recoveryReason': ['recovery reason']
-  };
-
-  // 1. Exact matches first
-  for (const [key, aliases] of Object.entries(columnMappings)) {
-    for (const alias of aliases) {
-      const idx = normalized.findIndex(h => h === alias);
-      if (idx !== -1) {
-        mapping[key] = idx;
-        break;
-      }
+  return matchColumns(
+    headers,
+    {
+      subOrderNo: [
+        'sub order no', 'order item id', 'amazon-order-id', 'packet id',
+        'order release number', 'order release id',
+        'order-id', 'order id', 'sub order number',
+      ],
+      orderNo: ['order no', 'order number'],
+      orderDate: ['order date', 'purchase-date', 'created date'],
+      dispatchDate: ['dispatch date', 'shipped date'],
+      productName: ['product name', 'product-name', 'product', 'article type'],
+      supplierSku: ['seller sku', 'supplier sku', 'sku'],
+      catalogId: ['catalog id', 'fsn', 'asin', 'style id'],
+      orderSource: ['order source', 'sales channel'],
+      liveOrderStatus: [
+        'live order status', 'order status', 'order state', 'event type',
+        'return type', 'status', 'type',
+      ],
+      productGstPercent: ['product gst %', 'product gst percent', 'gst %'],
+      listingPrice: ['listing price (incl. taxes)', 'listing price', 'mrp'],
+      quantity: ['quantity-purchased', 'quantity', 'qty'],
+      transactionId: [
+        'transaction id', 'settlement-id', 'settlement id', 'neft id', 'utr',
+        'payment reference', 'transaction',
+      ],
+      paymentDate: [
+        'payment date', 'settlement date', 'posted-date', 'posted date',
+        'date/time', 'date',
+      ],
+      finalSettlementAmount: [
+        'final settlement amount', 'bank settlement value (rs.)',
+        'bank settlement value', 'net payable amount', 'net payable',
+        'settlement amount', 'net settlement amount', 'net settlement',
+        'settled amount', 'payable amount', 'total-amount', 'total amount', 'total',
+      ],
+      priceType: ['price type', 'price-type'],
+      totalSaleAmount: [
+        'total sale amount (incl. shipping & gst)', 'total sale amount',
+        'sale amount (rs.)', 'sale amount', 'product sales', 'gross amount',
+        'customer paid amount', 'invoice amount', 'selling price',
+      ],
+      totalSaleReturnAmount: [
+        'total sale return amount (incl. shipping & gst)',
+        'total sale return amount', 'refund amount',
+      ],
+      fixedFee: [
+        'fixed fee (incl. gst)', 'fixed fee (rs.)', 'fixed fee',
+        'closing fee', 'collection fee (rs.)', 'collection fee',
+      ],
+      warehousingFee: [
+        'warehousing fee (inc gst)', 'warehousing fee (incl. gst)',
+        'warehousing fee', 'storage fee',
+      ],
+      returnPremium: ['return premium (incl gst)', 'return premium'],
+      returnPremiumOfReturn: ['return premium (incl gst) of return', 'return premium of return'],
+      commissionPercentage: [
+        'meesho commission percentage', 'commission percentage', 'commission rate',
+      ],
+      commission: [
+        'meesho commission (incl. gst)', 'meesho commission',
+        'commission (rs.)', 'commission fee', 'commission amount', 'selling fees',
+        'referral fee', 'commission', 'total marketplace fee (rs.)',
+        'marketplace fee',
+      ],
+      goldPlatformFee: ['meesho gold platform fee (incl. gst)', 'meesho gold platform fee', 'gold platform fee'],
+      mallPlatformFee: ['meesho mall platform fee (incl. gst)', 'meesho mall platform fee', 'mall platform fee'],
+      returnShippingCharge: [
+        'return shipping charge (incl. gst)', 'return shipping charge',
+        'reverse shipping fee (rs.)', 'reverse shipping fee',
+        'return shipping fee', 'return shipping', 'reverse logistics fee', 'reverse logistics',
+      ],
+      gstCompensation: ['gst compensation (prp shipping)', 'gst compensation'],
+      shippingCharge: [
+        'shipping charge (incl. gst)', 'shipping charge',
+        'shipping fee (rs.)', 'shipping fee', 'total convenience commission',
+        'logistics commission', 'logistics fee',
+        'logistics charge', 'delivery charge', 'fba fees',
+      ],
+      otherSupportServiceCharges: [
+        'other support service charges (excl. gst)',
+        'other support service charges', 'other transaction fees',
+        'taxes (gst on mp fees)', 'gst on mp fees', 'royalty charges',
+      ],
+      waivers: ['waivers (excl. gst)', 'waivers'],
+      netOtherSupportServiceCharges: [
+        'net other support service charges (excl. gst)',
+        'net other support service charges',
+      ],
+      gstOnNetOtherSupportServiceCharges: ['gst on net other support service charges'],
+      tcs: ['tcs'],
+      tdsRate: ['tds rate %', 'tds rate'],
+      tds: ['tds'],
+      compensation: ['compensation'],
+      claims: ['claims', 'protection fund', 'reimbursement'],
+      recovery: ['recovery', 'recoveries', 'penalty'],
+      compensationReason: ['compensation reason'],
+      claimsReason: ['claims reason'],
+      recoveryReason: ['recovery reason'],
+    },
+    {
+      commission: (h) =>
+        !h.includes('percentage') && !h.includes('rate'),
+      shippingCharge: (h) => !h.includes('return') && !h.includes('reverse'),
+      returnPremium: (h) => !h.includes('of return'),
+      tcs: (h) => h === 'tcs' || h.startsWith('tcs '),
+      tds: (h) => h === 'tds' || h.startsWith('tds '),
+      finalSettlementAmount: (h) => !h.includes('sale'),
     }
-  }
-
-  // 2. Controlled substring matches with negative guards
-  for (const [key, aliases] of Object.entries(columnMappings)) {
-    if (mapping[key] !== undefined) continue;
-
-    for (const alias of aliases) {
-      const idx = normalized.findIndex((h) => {
-        if (!h.includes(alias)) return false;
-        // Negative guards
-        if (key === 'commission' && h.includes('percentage')) return false;
-        if (key === 'shippingCharge' && h.includes('return')) return false;
-        if (key === 'returnPremium' && h.includes('of return')) return false;
-        return true;
-      });
-
-      if (idx !== -1) {
-        mapping[key] = idx;
-        break;
-      }
-    }
-  }
-
-  return mapping;
+  );
 }
 
 /**
- * Map CSV headers for RM Ads upload
+ * Map CSV headers for Ads upload (Meesho RM Ads, Flipkart Ads,
+ * Amazon Ads, Myntra Ads).
  */
 export function findAdsColumns(headers: string[]): Record<string, number> {
-  const normalized = headers.map(normalizeHeader);
-  const mapping: Record<string, number> = {};
-
-  const columnMappings: Record<string, string[]> = {
-    'deductionDuration': ['deduction duration'],
-    'deductionDate': ['deduction date'],
-    'campaignId': ['campaign id'],
-    'adCost': ['ad cost', 'cost'],
-    'creditsWaivers': ['credits / waivers / discounts', 'credits/waivers/discounts'],
-    'adCostInclCredits': ['ad cost incl. credits/waivers/discounts', 'ad cost incl'],
-    'gst': ['gst'],
-    'totalAdsCost': ['total ads cost']
-  };
-
-  // 1. Exact matches first
-  for (const [key, aliases] of Object.entries(columnMappings)) {
-    for (const alias of aliases) {
-      const idx = normalized.findIndex(h => h === alias);
-      if (idx !== -1) {
-        mapping[key] = idx;
-        break;
-      }
+  return matchColumns(
+    headers,
+    {
+      deductionDuration: ['deduction duration', 'duration'],
+      deductionDate: ['deduction date', 'date', 'start date', 'day'],
+      campaignId: ['campaign id', 'campaign name', 'campaign'],
+      adCost: ['ad cost', 'spend', 'amount spent', 'cost'],
+      creditsWaivers: ['credits / waivers / discounts', 'credits/waivers/discounts'],
+      adCostInclCredits: ['ad cost incl. credits/waivers/discounts', 'ad cost incl'],
+      gst: ['gst'],
+      totalAdsCost: ['total ads cost', 'total spend', 'spend', 'cost'],
+    },
+    {
+      adCost: (h) => !h.includes('incl'),
     }
-  }
-
-  // 2. Controlled substring matches with negative guards
-  for (const [key, aliases] of Object.entries(columnMappings)) {
-    if (mapping[key] !== undefined) continue;
-
-    for (const alias of aliases) {
-      const idx = normalized.findIndex((h) => {
-        if (!h.includes(alias)) return false;
-        if (key === 'adCost' && h.includes('incl')) return false;
-        return true;
-      });
-
-      if (idx !== -1) {
-        mapping[key] = idx;
-        break;
-      }
-    }
-  }
-
-  return mapping;
+  );
 }
 
 /**
@@ -456,7 +568,10 @@ export function parseBoolean(value: any): boolean {
 /**
  * Automatically detects the Meesho reconciliation file type across candidate rows
  */
-export function detectCsvFileTypeFromRows(candidateRows: string[][]): 'order' | 'payment' | 'ads' | 'unknown' {
+export function detectCsvFileTypeFromRows(
+  candidateRows: string[][],
+  platform: ReconPlatform = 'Meesho'
+): 'order' | 'payment' | 'ads' | 'unknown' {
   if (!candidateRows || candidateRows.length === 0) return 'unknown';
 
   let bestType: 'order' | 'payment' | 'ads' | 'unknown' = 'unknown';
@@ -467,7 +582,7 @@ export function detectCsvFileTypeFromRows(candidateRows: string[][]): 'order' | 
 
   for (const t of types) {
     for (let i = 0; i < limit; i++) {
-      const score = scoreRowForType(candidateRows[i], t);
+      const score = scoreRowForType(candidateRows[i], t, platform);
       if (score > highestScore) {
         highestScore = score;
         bestType = t;
@@ -481,7 +596,10 @@ export function detectCsvFileTypeFromRows(candidateRows: string[][]): 'order' | 
 /**
  * Automatically detects the Meesho reconciliation file type based on CSV headers
  */
-export function detectCsvFileType(headers: string[]): 'order' | 'payment' | 'ads' | 'unknown' {
-  return detectCsvFileTypeFromRows([headers]);
+export function detectCsvFileType(
+  headers: string[],
+  platform: ReconPlatform = 'Meesho'
+): 'order' | 'payment' | 'ads' | 'unknown' {
+  return detectCsvFileTypeFromRows([headers], platform);
 }
 
