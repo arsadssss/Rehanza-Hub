@@ -478,17 +478,22 @@ export default function DashboardPage() {
         }
       } catch { /* neeche fallback */ }
 
+      // Reconciliation APIs account + platform-wise hain — dono account ke
+      // chaaro platform (Meesho + Flipkart + Amazon + Myntra) jod kar.
+      const reconCombos = accountIds.flatMap((id) =>
+        PLATFORM_ORDER.map((platform) => ({ id, platform }))
+      );
       const [dashRes, bothRes, finResults, dailyResults]: [Response, Response, PromiseSettledResult<Response>[], PromiseSettledResult<Response>[]] = await Promise.all([
         apiFetch(`/api/dashboard${rangeQs}`, { headers: { 'x-account-id': 'all' } }),
         apiFetch(`/api/payments-summary?accountId=all`), // dono account total payout + wallets
         Promise.allSettled(
-          accountIds.map((id) =>
-            apiFetch(`/api/reconciliation/financials${qs}`, { headers: { 'x-account-id': id } })
+          reconCombos.map(({ id, platform }) =>
+            apiFetch(`/api/reconciliation/financials${qs}&platform=${platform}`, { headers: { 'x-account-id': id } })
           )
         ),
         Promise.allSettled(
-          accountIds.map((id) =>
-            apiFetch(`/api/reconciliation/daily-analytics`, { headers: { 'x-account-id': id } })
+          reconCombos.map(({ id, platform }) =>
+            apiFetch(`/api/reconciliation/daily-analytics?platform=${platform}`, { headers: { 'x-account-id': id } })
           )
         ),
       ]);
