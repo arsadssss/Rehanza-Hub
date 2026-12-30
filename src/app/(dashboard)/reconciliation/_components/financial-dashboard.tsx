@@ -5,6 +5,7 @@ import { apiFetch } from '@/lib/apiFetch';
 import { PeriodFilter } from './period-filter';
 import { FinancialKpiGrid } from './financial-kpi-grid';
 import { ProfitLossChart } from './profit-loss-chart';
+import { MonthlyProfitChart } from './monthly-profit-chart';
 import { OrderPerformance } from './order-performance';
 import { FinancialBreakdown } from './financial-breakdown';
 import { FinancialTable } from './financial-table';
@@ -157,6 +158,14 @@ export function FinancialDashboard({
 
       {/* 5. Profit / Loss Flow Chart */}
       <ProfitLossChart summary={summary} loading={loading} platform={platform} />
+
+      {/* 5b. Month-wise Profit / Loss (tap a month to filter) */}
+      <MonthlyProfitChart
+        accountId={accountId}
+        platform={platform}
+        refreshTrigger={refreshTrigger}
+        onMonthSelect={(month) => handleFilterChange({ month })}
+      />
 
       {/* 6. Order Performance (Donut Chart & Status Breakdown Table) */}
       <div id="order-performance" className="scroll-mt-6">

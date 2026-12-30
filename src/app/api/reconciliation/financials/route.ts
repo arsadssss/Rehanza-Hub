@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { calculateReconciliationFinancials } from '@/lib/reconciliation/financial-calculator';
 import { DateRangePreset, ReconciliationDateFilter } from '@/lib/reconciliation/types';
 import { normalizeReconPlatform } from '@/lib/reconciliation/platform';
+import { autoConfigureKnownSkuCosts } from '@/lib/reconciliation/sku-master-service';
 
 export const revalidate = 0;
 
@@ -70,7 +71,15 @@ export async function GET(request: NextRequest) {
       endDate: endDate || undefined,
     };
 
-    // 4. Calculate financial summary
+    // 4. Auto-configure pending SKUs with owner-confirmed costs so
+    // profit never runs on zero cost (no-op once configured).
+    try {
+      await autoConfigureKnownSkuCosts(accountId);
+    } catch (skuErr) {
+      console.error('Auto-configuring known SKU costs failed:', skuErr);
+    }
+
+    // 5. Calculate financial summary
     const platform = normalizeReconPlatform(searchParams.get('platform'));
     const summary = await calculateReconciliationFinancials(accountId, filter, platform);
 

@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db';
+import { knownSkuCostConfig } from './sku-cost-defaults';
 
 export interface SkuMasterItem {
   id: number;
@@ -98,6 +99,7 @@ export async function syncSkusFromOrders(
   let configuredCount = 0;
   let existingPendingCount = 0;
   const newSkusToInsert: Array<{ sku: string; productName: string | null }> = [];
+  const pendingToConfigure: Array<{ sku: string; costPrice: number; packagingCost: number }> = [];
 
   for (const [lowerKey, data] of orderSkuMap.entries()) {
     const existing = existingMap.get(lowerKey);
@@ -112,7 +114,16 @@ export async function syncSkusFromOrders(
       if (isConfigured) {
         configuredCount++;
       } else {
-        existingPendingCount++;
+        // Owner-confirmed known costs auto-configure pending SKUs so
+        // profit is never computed with zero cost. Already-configured
+        // SKUs are never overwritten.
+        const known = knownSkuCostConfig(existing.sku);
+        if (known) {
+          pendingToConfigure.push({ sku: existing.sku, ...known });
+          configuredCount++;
+        } else {
+          existingPendingCount++;
+        }
       }
     } else {
       newSkusToInsert.push({
@@ -125,6 +136,7 @@ export async function syncSkusFromOrders(
   // 3. Perform ONE bulk insert for completely new SKUs (if any)
   if (newSkusToInsert.length > 0) {
     for (const item of newSkusToInsert) {
+      const known = knownSkuCostConfig(item.sku);
       await sql`
         INSERT INTO reconciliation_sku_master (
           account_id,
@@ -141,20 +153,42 @@ export async function syncSkusFromOrders(
           ${accountId},
           ${item.sku},
           ${item.productName},
-          0,
-          0,
-          0,
-          'pending',
+          ${known ? known.costPrice : 0},
+          ${known ? known.packagingCost : 0},
+          ${known ? known.packagingCost : 0},
+          ${known ? 'configured' : 'pending'},
           true,
           NOW(),
           NOW()
         )
         ON CONFLICT (account_id, sku) DO NOTHING;
       `;
+      if (known) {
+        configuredCount++;
+        pendingToConfigure.push({ sku: item.sku, ...known });
+      }
     }
   }
 
-  const totalPending = existingPendingCount + newSkusToInsert.length;
+  // Persist auto-configured pending SKUs and recalculate their
+  // existing transactions with the real cost + packaging.
+  for (const item of pendingToConfigure) {
+    await sql`
+      UPDATE reconciliation_sku_master
+      SET cost_price = ${item.costPrice},
+          packaging_cost = ${item.packagingCost},
+          packing = ${item.packagingCost},
+          cost_status = 'configured',
+          updated_at = NOW()
+      WHERE account_id = ${accountId} AND sku = ${item.sku}
+        AND (cost_status = 'pending' OR cost_status IS NULL);
+    `;
+    await recalculateTransactionsForSku(accountId, item.sku, item.costPrice, item.packagingCost);
+  }
+
+  const totalPending =
+    existingPendingCount +
+    newSkusToInsert.filter((item) => !knownSkuCostConfig(item.sku)).length;
   return {
     configuredCount,
     pendingCount: totalPending,
@@ -179,6 +213,39 @@ export async function syncSkusFromExistingRawOrders(accountId: string): Promise<
     accountId,
     rawOrders.map((r: any) => ({ sku: r.sku, productName: r.product_name }))
   );
+}
+
+/**
+ * Auto-configure every pending SKU whose cost is owner-confirmed
+ * (see sku-cost-defaults) and recalculate its transactions.
+ * Cheap no-op once nothing pending remains. Never overwrites a
+ * manually configured SKU.
+ */
+export async function autoConfigureKnownSkuCosts(accountId: string): Promise<number> {
+  if (!accountId) return 0;
+  const pending = await sql`
+    SELECT sku FROM reconciliation_sku_master
+    WHERE account_id = ${accountId}
+      AND (cost_status = 'pending' OR cost_status IS NULL);
+  `;
+  let configured = 0;
+  for (const row of pending) {
+    const known = knownSkuCostConfig(row.sku);
+    if (!known) continue;
+    await sql`
+      UPDATE reconciliation_sku_master
+      SET cost_price = ${known.costPrice},
+          packaging_cost = ${known.packagingCost},
+          packing = ${known.packagingCost},
+          cost_status = 'configured',
+          updated_at = NOW()
+      WHERE account_id = ${accountId} AND sku = ${row.sku}
+        AND (cost_status = 'pending' OR cost_status IS NULL);
+    `;
+    await recalculateTransactionsForSku(accountId, row.sku, known.costPrice, known.packagingCost);
+    configured++;
+  }
+  return configured;
 }
 
 /**

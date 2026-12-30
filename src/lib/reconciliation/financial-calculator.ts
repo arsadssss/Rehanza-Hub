@@ -187,7 +187,7 @@ export async function calculateReconciliationFinancials(
           COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'exchange' OR LOWER(live_order_status) = 'exchange'), 0)::numeric AS exchange_orders,
           COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'return' OR LOWER(live_order_status) = 'return'), 0)::numeric AS return_orders,
           COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'rto' OR LOWER(live_order_status) = 'rto'), 0)::numeric AS rto_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'cancel'), 0)::numeric AS cancel_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) IN ('cancel', 'cancelled')), 0)::numeric AS cancel_orders,
 
           -- Awaiting Payment: Delivered orders where payment is 0 or null
           COALESCE(COUNT(*) FILTER (
@@ -251,7 +251,7 @@ export async function calculateReconciliationFinancials(
           COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'exchange' OR LOWER(live_order_status) = 'exchange'), 0)::numeric AS exchange_orders,
           COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'return' OR LOWER(live_order_status) = 'return'), 0)::numeric AS return_orders,
           COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'rto' OR LOWER(live_order_status) = 'rto'), 0)::numeric AS rto_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'cancel'), 0)::numeric AS cancel_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) IN ('cancel', 'cancelled')), 0)::numeric AS cancel_orders,
 
           -- Awaiting Payment: Delivered orders where payment is 0 or null
           COALESCE(COUNT(*) FILTER (

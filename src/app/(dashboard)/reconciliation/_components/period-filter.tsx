@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { lastSixMonths } from './monthly-profit-chart';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Calendar, RotateCcw, ChevronDown, Download } from 'lucide-react';
@@ -26,11 +27,25 @@ export function PeriodFilter({
   onExport,
   loading,
 }: PeriodFilterProps) {
-  const [activeTab, setActiveTab] = useState<'all' | 'this_month' | 'prev_month' | 'custom'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'this_month' | 'prev_month' | 'custom' | string>('all');
   const [customStart, setCustomStart] = useState<string>('');
   const [customEnd, setCustomEnd] = useState<string>('');
   const [customError, setCustomError] = useState<string | null>(null);
   const [showCustomInputs, setShowCustomInputs] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (currentFilter.month) setActiveTab(currentFilter.month);
+    else if (currentFilter.range === 'all') setActiveTab('all');
+    else if (currentFilter.range === 'month') setActiveTab('this_month');
+    else if (currentFilter.range === 'custom') setActiveTab('custom');
+  }, [currentFilter]);
+
+  const handleSelectMonth = (month: string) => {
+    setActiveTab(month);
+    setShowCustomInputs(false);
+    setCustomError(null);
+    onFilterChange({ month });
+  };
 
   // Helper to get previous month string 'YYYY-MM'
   const getPrevMonthStr = () => {
@@ -182,6 +197,28 @@ export function PeriodFilter({
             </Button>
           )}
         </div>
+      </div>
+
+      {/* Month-wise filter pills (last 6 months) */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground mr-1">
+          Month
+        </span>
+        {lastSixMonths().map(({ month, label }) => (
+          <button
+            key={month}
+            type="button"
+            onClick={() => handleSelectMonth(month)}
+            className={cn(
+              'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all',
+              activeTab === month
+                ? 'bg-foreground text-background shadow-sm'
+                : 'bg-muted text-muted-foreground hover:text-foreground hover:bg-card'
+            )}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {/* Collapsible Custom Date Range Picker */}

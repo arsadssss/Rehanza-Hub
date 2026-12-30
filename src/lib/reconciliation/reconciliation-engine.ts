@@ -254,6 +254,7 @@ export async function rebuildAccountReconciliation(
         status !== 'RTO' &&
         status !== 'Return' &&
         status !== 'Cancel' &&
+        status !== 'Cancelled' &&
         status !== 'Recovery'
       ) {
         unitCost = skuConfig.cost;
@@ -263,7 +264,7 @@ export async function rebuildAccountReconciliation(
       // Working Sheet Packaging formula:
       // =IF(B2="","",IF((E2="Cancel")+(E2="Recovery"),"",basePkg*IF(E2="Exchange",2,1)+IF(F2>1,(F2-1)*5,0)-IF(E2="RTO",5,0)))
       let packaging: number | null = null;
-      if (status !== 'Cancel' && status !== 'Recovery') {
+      if (status !== 'Cancel' && status !== 'Cancelled' && status !== 'Recovery') {
         const basePkg = skuConfig.packaging;
         const mult = status === 'Exchange' ? 2 : 1;
         const extraQty = qty > 1 ? (qty - 1) * 5 : 0;
