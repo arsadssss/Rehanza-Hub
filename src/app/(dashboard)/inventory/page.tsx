@@ -381,13 +381,13 @@ export default function InventoryPage() {
       </div>
 
       {/* 2. Premium 5 KPI Section */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="crm-kpi-grid grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-4">
         {/* KPI 1: Total Inventory Value */}
-        <Card className="finexy-card-black overflow-hidden relative group">
-          <CardContent className="p-5">
-            <div className="flex justify-between items-start">
-              <div className="space-y-1">
-                <span className="text-[11px] font-black uppercase tracking-[0.14em] finexy-sub">
+        <Card className="finexy-card-black overflow-hidden relative group col-span-2 lg:col-span-1">
+          <CardContent className="p-3 sm:p-5">
+            <div className="flex justify-between items-start gap-1 sm:gap-2">
+              <div className="space-y-1 min-w-0">
+                <span className="text-[11px] font-black uppercase tracking-normal sm:tracking-[0.14em] finexy-sub">
                   Total Inventory Value
                 </span>
                 <div className="text-2xl font-black tracking-tight text-white font-headline">
@@ -398,7 +398,7 @@ export default function InventoryPage() {
                   )}
                 </div>
               </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+              <div className="flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
                 <TrendingUp className="h-5 w-5" />
               </div>
             </div>
@@ -410,10 +410,10 @@ export default function InventoryPage() {
 
         {/* KPI 2: Total Units */}
         <Card className="finexy-card-orange overflow-hidden relative group">
-          <CardContent className="p-5">
-            <div className="flex justify-between items-start">
-              <div className="space-y-1">
-                <span className="text-[11px] font-black uppercase tracking-[0.14em] finexy-sub">
+          <CardContent className="p-3 sm:p-5">
+            <div className="flex justify-between items-start gap-1 sm:gap-2">
+              <div className="space-y-1 min-w-0">
+                <span className="text-[11px] font-black uppercase tracking-normal sm:tracking-[0.14em] finexy-sub">
                   Total Units
                 </span>
                 <div className="text-2xl font-black tracking-tight text-white font-headline">
@@ -424,7 +424,7 @@ export default function InventoryPage() {
                   )}
                 </div>
               </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+              <div className="flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
                 <Boxes className="h-5 w-5" />
               </div>
             </div>
@@ -436,10 +436,10 @@ export default function InventoryPage() {
 
         {/* KPI 3: Low Stock */}
         <Card className="overflow-hidden relative group">
-          <CardContent className="p-5">
-            <div className="flex justify-between items-start">
-              <div className="space-y-1">
-                <span className="text-[11px] font-black uppercase tracking-[0.14em] text-amber-600">
+          <CardContent className="p-3 sm:p-5">
+            <div className="flex justify-between items-start gap-1 sm:gap-2">
+              <div className="space-y-1 min-w-0">
+                <span className="text-[11px] font-black uppercase tracking-normal sm:tracking-[0.14em] text-amber-600">
                   Low Stock
                 </span>
                 <div className="text-2xl font-black tracking-tight text-amber-600 font-headline">
@@ -450,7 +450,7 @@ export default function InventoryPage() {
                   )}
                 </div>
               </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600">
+              <div className="flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600">
                 <AlertTriangle className="h-5 w-5" />
               </div>
             </div>
@@ -462,10 +462,10 @@ export default function InventoryPage() {
 
         {/* KPI 4: Out of Stock */}
         <Card className="overflow-hidden relative group">
-          <CardContent className="p-5">
-            <div className="flex justify-between items-start">
-              <div className="space-y-1">
-                <span className="text-[11px] font-black uppercase tracking-[0.14em] text-rose-600">
+          <CardContent className="p-3 sm:p-5">
+            <div className="flex justify-between items-start gap-1 sm:gap-2">
+              <div className="space-y-1 min-w-0">
+                <span className="text-[11px] font-black uppercase tracking-normal sm:tracking-[0.14em] text-rose-600">
                   Out of Stock
                 </span>
                 <div className="text-2xl font-black tracking-tight text-rose-600 font-headline">
@@ -476,7 +476,7 @@ export default function InventoryPage() {
                   )}
                 </div>
               </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-500/10 text-rose-600">
+              <div className="flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-rose-500/10 text-rose-600">
                 <XCircle className="h-5 w-5" />
               </div>
             </div>
@@ -488,10 +488,10 @@ export default function InventoryPage() {
 
         {/* KPI 5: Reserved Stock */}
         <Card className="overflow-hidden relative group">
-          <CardContent className="p-5">
-            <div className="flex justify-between items-start">
-              <div className="space-y-1">
-                <span className="text-[11px] font-black uppercase tracking-[0.14em] text-primary">
+          <CardContent className="p-3 sm:p-5">
+            <div className="flex justify-between items-start gap-1 sm:gap-2">
+              <div className="space-y-1 min-w-0">
+                <span className="text-[11px] font-black uppercase tracking-normal sm:tracking-[0.14em] text-primary">
                   Reserved Stock
                 </span>
                 <div className="text-2xl font-black tracking-tight text-primary font-headline">
@@ -502,7 +502,7 @@ export default function InventoryPage() {
                   )}
                 </div>
               </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <div className="flex h-7 w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Layers className="h-5 w-5" />
               </div>
             </div>

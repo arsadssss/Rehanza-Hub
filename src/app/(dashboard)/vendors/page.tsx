@@ -264,7 +264,7 @@ export default function VendorsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="crm-kpi-grid grid grid-cols-2 gap-2 sm:gap-4">
         <Card className="finexy-card-orange border-0">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/80">Total Due Across All Vendors</CardTitle>

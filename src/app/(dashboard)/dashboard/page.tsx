@@ -350,9 +350,9 @@ const SmallCard = ({
       variant === 'orange' && 'finexy-card-orange',
       href && 'cursor-pointer hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(16,16,16,0.12)]'
     )}>
-      <CardContent className="flex h-full flex-col p-5">
+      <CardContent className="flex h-full flex-col p-3 sm:p-5">
         <div className="flex items-start justify-between gap-2">
-          <p className={cn('text-[13px] font-semibold', isDark ? 'finexy-sub' : 'text-muted-foreground')}>{title}</p>
+          <p className={cn('text-[11px] sm:text-[13px] font-semibold', isDark ? 'finexy-sub' : 'text-muted-foreground')}>{title}</p>
           <span className={cn(
             'flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-transform group-hover:scale-110',
             isDark ? 'bg-white/15 text-white' : 'bg-muted/70 text-foreground'
@@ -363,16 +363,16 @@ const SmallCard = ({
         {loading ? (
           <Skeleton className={cn('mt-3 h-8 w-24', isDark ? 'bg-white/20' : 'bg-muted')} />
         ) : (
-          <h3 className={cn('mt-1.5 font-headline text-[26px] font-black leading-none tracking-tight', isDark ? '!text-white' : 'text-foreground')}>
+          <h3 className={cn('mt-1.5 font-headline text-[clamp(16px,5.4vw,26px)] sm:text-[26px] break-words font-black leading-tight tracking-tight', isDark ? '!text-white' : 'text-foreground')}>
             <AnimatedValue value={value} isCurrency={isCurrency} suffix={suffix} />
           </h3>
         )}
         {!loading && spark && spark.length >= 2 ? (
-          <div className="mt-3 min-h-[36px] flex-1">
+          <div className="mt-2 min-h-[26px] sm:mt-3 sm:min-h-[36px] flex-1">
             <Sparkline data={spark} stroke={sparkStroke || (isDark ? '#ffffff' : 'var(--rehanza-chart)')} />
           </div>
         ) : !loading && detail ? (
-          <div className="mt-3 flex-1">
+          <div className="mt-2 sm:mt-3 flex-1">
             <p className={cn('text-[11px] font-semibold', isDark ? 'finexy-sub' : 'text-muted-foreground')}>{detail}</p>
             {typeof progress === 'number' && (
               <div className={cn('mt-2 h-1.5 overflow-hidden rounded-full', isDark ? 'bg-white/15' : 'bg-border/70')}>
@@ -384,7 +384,7 @@ const SmallCard = ({
             )}
           </div>
         ) : null}
-        <p className={cn('mt-auto flex items-center gap-1.5 pt-3 text-[11px] font-semibold', isDark ? 'finexy-sub' : 'text-muted-foreground')}>
+        <p className={cn('mt-auto flex items-center gap-1.5 pt-2 sm:pt-3 text-[10px] sm:text-[11px] font-semibold', isDark ? 'finexy-sub' : 'text-muted-foreground')}>
           <span className={cn(
             'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-black',
             isDark ? 'bg-white/15 text-white' : 'bg-emerald-500/10 text-emerald-600'
@@ -700,7 +700,7 @@ export default function DashboardPage() {
         </CardIn>
 
         {/* MIDDLE 2x2 small cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:col-span-1 xl:col-span-4">
+        <div className="crm-kpi-grid grid grid-cols-2 gap-2 sm:gap-4 md:col-span-1 xl:col-span-4">
           <CardIn delay={120} className="h-full">
             <SmallCard
               title="Net Cash Flow"

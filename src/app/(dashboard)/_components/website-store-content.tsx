@@ -375,9 +375,9 @@ export function WebsiteStoreContent() {
       {summaryError ? (
         <ErrorPanel message={summaryError} onRetry={fetchSummary} />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="crm-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
           <Card className="finexy-card-black shadow-sm">
-            <CardContent className="p-5">
+            <CardContent className="p-3 sm:p-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] finexy-sub">Orders today</p>
               {summaryLoading ? (
                 <Skeleton className="h-8 w-20 mt-2 bg-white/20" />
@@ -388,7 +388,7 @@ export function WebsiteStoreContent() {
             </CardContent>
           </Card>
           <Card className="finexy-card-orange shadow-sm">
-            <CardContent className="p-5">
+            <CardContent className="p-3 sm:p-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] finexy-sub">Sales today</p>
               {summaryLoading ? (
                 <Skeleton className="h-8 w-24 mt-2 bg-white/20" />
@@ -398,8 +398,8 @@ export function WebsiteStoreContent() {
               <p className="text-xs finexy-sub mt-1">₹</p>
             </CardContent>
           </Card>
-          <Card className="sm:col-span-2">
-            <CardContent className="p-5">
+          <Card className="col-span-2">
+            <CardContent className="p-3 sm:p-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Orders by status (today)</p>
               {summaryLoading ? (
                 <Skeleton className="h-8 w-40 mt-2 bg-muted/50" />

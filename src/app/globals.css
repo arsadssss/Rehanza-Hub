@@ -1131,3 +1131,23 @@ button:disabled:is(.bg-primary, .bg-destructive, .bg-\[\#111111\], .bg-\[\#002c1
 
 /* Keep brand text legible on the existing dark UI without changing its surfaces. */
 :root.dark:not(.theme-blue) main :is(.text-\[\#002c14\], .text-\[\#103f32\]) { color: #a3c8ad; }
+
+/* Mobile-only density for explicitly marked numerical summary cards. */
+@media (max-width: 639px) {
+  .crm-kpi-grid > * { min-width: 0; }
+  .crm-kpi-grid .animate-pulse { max-width: 100%; }
+  .crm-kpi-grid :is(.p-4, .p-5, .p-6) { padding: .625rem; }
+  .crm-kpi-grid :is(.text-2xl, .text-3xl, .text-4xl) {
+    font-size: clamp(1rem, 5vw, 1.5rem); line-height: 1.15;
+    overflow-wrap: anywhere; min-width: 0;
+  }
+  .crm-kpi-grid .uppercase { letter-spacing: normal; }
+  .crm-kpi-grid :is(.h-10.w-10, .h-9.w-9, .h-11.w-11) { width: 1.75rem; height: 1.75rem; flex-shrink: 0; }
+  .crm-kpi-grid :is(.h-10.w-10, .h-9.w-9, .h-11.w-11) > svg { width: .875rem; height: .875rem; }
+  .crm-kpi-grid :is(.space-y-3, .space-y-4) > :not([hidden]) ~ :not([hidden]) { margin-top: .375rem; }
+  .crm-kpi-grid .justify-between { gap: .25rem; }
+  .crm-kpi-grid :is(.flex, .inline-flex) > :is(svg, .shrink-0) { flex-shrink: 0; }
+  .crm-kpi-grid--three :is(.text-2xl, .text-3xl, .text-4xl) { font-size: clamp(11px, 4.1vw, 18px); }
+  .crm-kpi-grid--three .text-\[11px\] { font-size: .625rem; line-height: 1.25; }
+  .crm-kpi-grid--three .justify-between:not(.items-stretch) { flex-wrap: wrap; }
+}

@@ -296,7 +296,7 @@ export function FinanceOverview() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-5 sm:p-6">
+          <div className="crm-kpi-grid grid grid-cols-2 gap-2 sm:gap-4 p-3 sm:p-6">
             {loading
               ? PLATFORMS.map((platform) => (
                   <Skeleton key={platform} className="h-28 w-full rounded-[1.25rem]" />
@@ -310,10 +310,10 @@ export function FinanceOverview() {
                     <Link
                       key={row.platform}
                       href="/finance?tab=payouts"
-                      className="block min-w-0 rounded-[1.25rem] border border-border bg-muted/40 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:bg-muted/70 focus:outline-none"
+                      className="block min-w-0 rounded-[1.25rem] border border-border bg-muted/40 p-2.5 sm:p-4 transition-all duration-300 hover:-translate-y-0.5 hover:bg-muted/70 focus:outline-none"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-black uppercase tracking-[0.14em] text-muted-foreground truncate">
+                      <div className="flex flex-wrap items-center justify-between gap-1 sm:gap-2">
+                        <span className="min-w-0 text-[10px] sm:text-[11px] font-black uppercase tracking-normal sm:tracking-[0.14em] text-muted-foreground">
                           {row.platform}
                         </span>
                         <span className="rounded-full bg-card border border-border px-2 py-0.5 text-[10px] font-bold text-muted-foreground shrink-0">
