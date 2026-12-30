@@ -60,7 +60,12 @@ const PLATFORM_SIGNATURES: Record<string, Record<'order' | 'payment' | 'ads', st
       'marketplace fee', 'commission', 'shipping fee', 'settlement date',
       'tcs', 'tds', 'my share', 'protection fund'
     ],
-    ads: ['campaign', 'date', 'spend', 'cost', 'impressions', 'clicks'],
+    ads: [
+      'campaign', 'date', 'spend', 'cost', 'impressions', 'clicks',
+      // Settled Transactions workbook Ads sheet (wallet based)
+      'wallet redeem', 'wallet topup', 'campaign / transaction id',
+      'gst on ads fees', 'settlement value',
+    ],
   },
   Amazon: {
     order: [
@@ -130,20 +135,29 @@ function scoreRowForType(
  */
 export function isFormulaOrMetadataRow(values: string[]): boolean {
   let formulaCount = 0;
+  let nonEmptyCount = 0;
   for (const v of values) {
     const trimmed = String(v || '').trim();
     if (!trimmed) continue;
+    nonEmptyCount++;
     if (trimmed.toLowerCase().includes('track which orders') || trimmed.toLowerCase().includes('formula')) {
       return true;
     }
-    // Matches patterns like (A + B), (B + C + ...), P = L * 18 / 100
-    if (/^\(?[A-Z0-9\s+*\/=-]+\)?$/.test(trimmed) && /[+=*\/]/.test(trimmed)) {
+    // Column-letter cells (A, B, AB) and letter expressions like
+    // (A + B), P = L * 18 / 100. Dates, ids and amounts must NOT
+    // match: Flipkart rows carry many N / NA / date / id cells and
+    // were all being skipped as "formula" rows (0 rows imported).
+    if (/^[A-Z]{1,2}$/.test(trimmed)) {
       formulaCount++;
-    } else if (/^[A-Z]{1,2}$/.test(trimmed)) {
+    } else if (
+      /^\(?[A-Z]{1,2}(\s*[+\-*/=]\s*\(?[A-Z0-9]{1,3}\)?)+\)?$/.test(trimmed)
+    ) {
       formulaCount++;
     }
   }
-  return formulaCount >= 2;
+  // A real formula/metadata row is almost entirely formula cells;
+  // a data row only has a few N / NA style cells among real values.
+  return formulaCount >= 3 && nonEmptyCount > 0 && formulaCount / nonEmptyCount >= 0.5;
 }
 
 /**
@@ -467,6 +481,9 @@ export function findPaymentColumns(headers: string[]): Record<string, number> {
     {
       commission: (h) =>
         !h.includes('percentage') && !h.includes('rate'),
+      // Flipkart "Product Cancellation Fee (Rs.)" is a fee, not a name.
+      productName: (h) =>
+        !h.includes('fee') && !h.includes('cancellation') && !h.includes('sub category'),
       shippingCharge: (h) => !h.includes('return') && !h.includes('reverse'),
       returnPremium: (h) => !h.includes('of return'),
       tcs: (h) => h === 'tcs' || h.startsWith('tcs '),
@@ -485,13 +502,24 @@ export function findAdsColumns(headers: string[]): Record<string, number> {
     headers,
     {
       deductionDuration: ['deduction duration', 'duration'],
-      deductionDate: ['deduction date', 'date', 'start date', 'day'],
+      deductionDate: ['deduction date', 'payment date', 'date', 'start date', 'day'],
       campaignId: ['campaign id', 'campaign name', 'campaign'],
-      adCost: ['ad cost', 'spend', 'amount spent', 'cost'],
+      // Flipkart Settled Transactions Ads sheet is wallet based:
+      // "Wallet Redeem Reversal (Rs.)" = gross ads spend incl. GST
+      // (redeem base + GST on Ads Fees) on redeem rows, 0 on wallet
+      // topup rows. Topup is wallet funding, not spend, so counting
+      // the reversal avoids double-counting topup + redeem.
+      adCost: [
+        'ad cost', 'wallet redeem reversal (rs.)', 'wallet redeem reversal',
+        'spend', 'amount spent', 'cost',
+      ],
       creditsWaivers: ['credits / waivers / discounts', 'credits/waivers/discounts'],
       adCostInclCredits: ['ad cost incl. credits/waivers/discounts', 'ad cost incl'],
       gst: ['gst'],
-      totalAdsCost: ['total ads cost', 'total spend', 'spend', 'cost'],
+      totalAdsCost: [
+        'total ads cost', 'wallet redeem reversal (rs.)',
+        'wallet redeem reversal', 'total spend', 'spend', 'cost',
+      ],
     },
     {
       adCost: (h) => !h.includes('incl'),
