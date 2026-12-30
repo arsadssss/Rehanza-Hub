@@ -518,10 +518,10 @@ export function PayoutsContent() {
                   className={cn(
                     "text-left rounded-[1.5rem] p-5 sm:p-6 min-w-0 transition-all duration-300 hover:-translate-y-0.5",
                     shop.tone === 'black' && "finexy-card-black shadow-xl shadow-black/10",
-                    shop.tone === 'orange' && "finexy-card-orange shadow-xl shadow-[#002c14]/20",
+                    shop.tone === 'orange' && "finexy-card-orange shadow-xl shadow-[#087346]/20",
                     shop.tone === 'white' && "bg-card border border-border shadow-sm",
                     selected
-                      ? "ring-2 ring-[#002c14] ring-offset-2 ring-offset-background"
+                      ? "ring-2 ring-[#087346] ring-offset-2 ring-offset-background"
                       : "opacity-90 hover:opacity-100"
                   )}
                 >
@@ -545,7 +545,7 @@ export function PayoutsContent() {
                     {selected && (
                       <span className={cn(
                         "flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest shrink-0",
-                        dark ? "bg-white text-black" : "bg-[#002c14] text-white"
+                        dark ? "bg-white text-black" : "bg-[#087346] text-white"
                       )}>
                         <Check className="h-3 w-3" /> Active
                       </span>
@@ -625,7 +625,7 @@ export function PayoutsContent() {
                   )}
                 >
                   {tab.label}
-                  <span className={cn("ml-1.5 font-bold", selected ? "text-[#ff8a50]" : "text-muted-foreground/80")}>
+                  <span className={cn("ml-1.5 font-bold", selected ? "text-[#7de4ab]" : "text-muted-foreground/80")}>
                     {shopsLoading || loading ? '…' : formatINR(tab.total)}
                   </span>
                 </button>
@@ -732,7 +732,7 @@ export function PayoutsContent() {
                 <button
                   type="button"
                   onClick={clearRange}
-                  className="ml-auto text-[11px] font-black text-[#002c14] hover:underline shrink-0"
+                  className="ml-auto text-[11px] font-black text-[#087346] hover:underline shrink-0"
                 >
                   View All Time
                 </button>

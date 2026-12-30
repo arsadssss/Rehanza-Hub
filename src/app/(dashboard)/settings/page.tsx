@@ -546,7 +546,7 @@ export default function SettingsPage() {
                                             <div className="h-1.5 w-8 bg-white/50 rounded-full mb-1" />
                                             <div className="h-2 w-12 bg-white rounded-full" />
                                           </div>
-                                          <div className="h-7 rounded-xl bg-[#002c14] p-1.5">
+                                          <div className="h-7 rounded-xl bg-[#087346] p-1.5">
                                             <div className="h-1.5 w-8 bg-white/50 rounded-full mb-1" />
                                             <div className="h-2 w-12 bg-white rounded-full" />
                                           </div>
@@ -601,7 +601,7 @@ export default function SettingsPage() {
                                       </div>
                                       <div className="flex gap-2">
                                         <div className="w-1/4 h-16 rounded-xl bg-zinc-900 border border-zinc-800 p-1.5 flex flex-col gap-1">
-                                          <div className="h-2 w-full bg-[#002c14] rounded-full" />
+                                          <div className="h-2 w-full bg-[#087346] rounded-full" />
                                           <div className="h-1.5 w-3/4 bg-zinc-700 rounded-full" />
                                           <div className="h-1.5 w-2/3 bg-zinc-700 rounded-full" />
                                         </div>
@@ -611,7 +611,7 @@ export default function SettingsPage() {
                                             <div className="h-2 w-12 bg-white/70 rounded-full" />
                                           </div>
                                           <div className="h-7 rounded-xl bg-zinc-900 border border-zinc-800 p-1.5">
-                                            <div className="h-1.5 w-8 bg-[#002c14] rounded-full mb-1" />
+                                            <div className="h-1.5 w-8 bg-[#087346] rounded-full mb-1" />
                                             <div className="h-2 w-12 bg-white/70 rounded-full" />
                                           </div>
                                           <div className="col-span-2 h-7 rounded-xl bg-zinc-900 border border-zinc-800" />

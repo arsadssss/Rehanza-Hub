@@ -232,7 +232,7 @@ export function DailyFinancialTrends({
                 />
                 <ReferenceLine y={0} stroke="rgba(120,120,130,0.35)" strokeDasharray="3 3" />
                 <Tooltip
-                  cursor={{ stroke: 'rgba(0,44,20,0.35)', strokeDasharray: '3 3' }}
+                  cursor={{ stroke: 'rgba(8,115,70,0.35)', strokeDasharray: '3 3' }}
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
                       return (

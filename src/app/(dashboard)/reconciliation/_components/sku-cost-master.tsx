@@ -188,7 +188,7 @@ export function SkuCostMaster({
   }, [skus, statusFilter, searchTerm]);
 
   const STORAGE_KEY = 'rehanza_reconciliation_sku_cost_master_expanded';
-  const [isExpanded, setIsExpanded] = useState<boolean>(true);
+  const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
   useEffect(() => {
     try {

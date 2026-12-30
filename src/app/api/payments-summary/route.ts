@@ -1,5 +1,5 @@
-import { sql } from '@/lib/db';
 import { NextResponse } from 'next/server';
+import { getPaymentsSummary } from '@/lib/dashboard-data';
 
 export const revalidate = 0;
 
@@ -7,7 +7,6 @@ export async function GET(request: Request) {
   try {
     const { searchParams: sp0 } = new URL(request.url);
     const accountId = sp0.get("accountId") || request.headers.get("x-account-id");
-    const allAccounts = accountId === "all";
     if (!accountId) {
       return NextResponse.json({ success: false, message: "Account not selected" }, { status: 400 });
     }
@@ -21,36 +20,8 @@ export async function GET(request: Request) {
     const fromDate = fromRaw && dateRe.test(fromRaw) ? fromRaw : null;
     const toDate = toRaw && dateRe.test(toRaw) ? toRaw : null;
 
-    const [result, byPlatform] = await Promise.all([
-      sql`
-        SELECT COALESCE(SUM(amount), 0) as total_received
-        FROM platform_payouts
-        WHERE is_deleted = false AND (${allAccounts}::boolean OR account_id::text = ${accountId})
-          AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
-          AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
-      `,
-      sql`
-        SELECT platform,
-               COALESCE(SUM(amount), 0) as total,
-               COUNT(*)::int as count
-        FROM platform_payouts
-        WHERE is_deleted = false AND (${allAccounts}::boolean OR account_id::text = ${accountId})
-          AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
-          AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
-        GROUP BY platform
-        ORDER BY total DESC
-      `,
-    ]);
-
-    return NextResponse.json({
-      success: true,
-      total_received: Number(result[0]?.total_received || 0),
-      by_platform: (byPlatform || []).map((row: any) => ({
-        platform: row.platform,
-        total: Number(row.total || 0),
-        count: Number(row.count || 0),
-      })),
-    });
+    const data = await getPaymentsSummary(accountId, fromDate, toDate);
+    return NextResponse.json(data);
   } catch (error: any) {
     console.error("API Payments Summary Error:", error);
     return NextResponse.json(

@@ -179,7 +179,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
 
   return (
-    <div className="dashboard-shell flex min-h-screen w-full flex-col bg-[#e9e9eb] dark:bg-background lg:h-dvh lg:overflow-hidden lg:p-4 xl:p-5">
+    <div className="dashboard-shell flex min-h-screen w-full flex-col bg-[#eaf6ee] dark:bg-background lg:h-dvh lg:overflow-hidden lg:p-4 xl:p-5">
       <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col lg:min-h-0">
         {/* ===== Header: one white rounded-full pill bar (reference) ===== */}
         <header className="mb-4 hidden shrink-0 items-center gap-3 rounded-full bg-card py-2 pl-4 pr-2 shadow-[0_1px_2px_rgba(16,16,16,0.04),0_16px_40px_rgba(16,16,16,0.08)] lg:flex xl:pl-5">
@@ -223,7 +223,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/marketplace"
               title="Open Rehanza Store orders"
-              className="hidden h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-black text-primary-foreground shadow-[0_8px_20px_rgba(0,44,20,0.30)] transition-all hover:bg-primary/90 active:scale-95 2xl:flex"
+              className="hidden h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-black text-primary-foreground shadow-[0_8px_20px_rgba(8,115,70,0.30)] transition-all hover:bg-primary/90 active:scale-95 2xl:flex"
             >
               <Plus className="h-4 w-4" />
               New Order

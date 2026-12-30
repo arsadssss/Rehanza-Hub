@@ -5,6 +5,11 @@ const getCache = new Map<string, { at: number; body: string; status: number }>()
 const inFlight = new Map<string, Promise<Response>>();
 const CACHE_MS = 20_000;
 
+/** Upload/reset/cost-change ke baad bulao taaki refresh fresh data laye. */
+export function clearApiFetchCache() {
+  getCache.clear();
+}
+
 export async function apiFetch(
   url: string,
   options: RequestInit = {}

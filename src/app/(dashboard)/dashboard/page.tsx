@@ -377,7 +377,7 @@ const SmallCard = ({
             {typeof progress === 'number' && (
               <div className={cn('mt-2 h-1.5 overflow-hidden rounded-full', isDark ? 'bg-white/15' : 'bg-border/70')}>
                 <div
-                  className="h-full rounded-full bg-[#002c14] animate-progress-grow"
+                  className="h-full rounded-full bg-[#087346] animate-progress-grow"
                   style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
                 />
               </div>
@@ -461,54 +461,27 @@ export default function DashboardPage() {
     setFinancialsError(null);
 
     try {
-      const params = new URLSearchParams();
-      params.set('startDate', last7.fromDate);
-      params.set('endDate', last7.toDate);
-      const qs = `?${params.toString()}`;
-      const rangeQs = `?fromDate=${last7.fromDate}&toDate=${last7.toDate}`;
-
-      // Reconciliation APIs account-wise hain — dono account se lekar jodo.
-      let accounts: { id: string; label: string }[] = [];
-      try {
-        const accRes = await fetch('/api/accounts');
-        if (accRes.ok) {
-          const accJson = await accRes.json();
-          if (accJson.success && Array.isArray(accJson.data)) {
-            accounts = accJson.data
-              .filter((a: any) => a.id)
-              .map((a: any) => ({
-                id: String(a.id),
-                // DB naam "Rehanza" = Shop account, "Rehanza Lifestyle" = Lifestyle.
-                label: /lifestyle/i.test(String(a.name || '')) ? 'Rehanza Lifestyle' : 'Rehanza Shop',
-              }));
-          }
-        }
-      } catch { /* neeche fallback */ }
-
-      // Reconciliation APIs account + platform-wise hain — dono account ke
-      // chaaro platform (Meesho + Flipkart + Amazon + Myntra) jod kar.
-      const reconCombos = accounts.flatMap((account) =>
-        PLATFORM_ORDER.map((platform) => ({ id: account.id, accountLabel: account.label, platform }))
+      // EK combined request (Sir, 30 Dec 2026): pehle browser 18 alag
+      // request bhejta tha (8 financials + 8 daily-analytics + dashboard
+      // + payments, usse pehle accounts) — dashboard slow tha. Ab server
+      // wahi saara data parallel nikal kar ek jawab me deta hai.
+      // Numbers/formula bilkul wahi, sirf request ek ho gayi.
+      const combinedRes = await apiFetch(
+        `/api/dashboard/combined?startDate=${last7.fromDate}&endDate=${last7.toDate}`,
+        { headers: { 'x-account-id': 'all' } }
       );
-      const [dashRes, bothRes, finResults, dailyResults]: [Response, Response, PromiseSettledResult<Response>[], PromiseSettledResult<Response>[]] = await Promise.all([
-        apiFetch(`/api/dashboard${rangeQs}`, { headers: { 'x-account-id': 'all' } }),
-        apiFetch(`/api/payments-summary?accountId=all`), // dono account total payout + wallets
-        Promise.allSettled(
-          reconCombos.map(({ id, platform }) =>
-            apiFetch(`/api/reconciliation/financials${qs}&platform=${platform}`, { headers: { 'x-account-id': id } })
-          )
-        ),
-        Promise.allSettled(
-          reconCombos.map(({ id, platform }) =>
-            apiFetch(`/api/reconciliation/daily-analytics?platform=${platform}`, { headers: { 'x-account-id': id } })
-          )
-        ),
-      ]);
+      if (!combinedRes.ok) {
+        throw new Error('Failed to load dashboard data');
+      }
+      const combined = await combinedRes.json();
+      const accounts: { id: string; label: string }[] = Array.isArray(combined.accounts)
+        ? combined.accounts
+        : [];
 
-      // 1. Process Operational Dashboard API response
-      if (dashRes.ok) {
-        try {
-          const d = await dashRes.json();
+      // 1. Operational Dashboard data
+      {
+        const d = combined.dashboard;
+        if (d) {
           setSummary(d.summary);
           setNetCashFlow(d.netCashFlow || 0);
           if (typeof d.activeTasks === 'number') {
@@ -522,33 +495,21 @@ export default function DashboardPage() {
               completed: d.taskProgress.overall.completed || 0,
             });
           }
-        } catch (e) {
-          console.error('Error parsing dashboard response:', e);
         }
       }
 
       // 2. Reconciliation Financials — dono account jod kar (combined),
       //    saath me account-wise + platform-wise breakdown bhi rakho.
       {
-        const entries: { accountLabel: string; platform: string; summary: any }[] = [];
+        const entries: { accountLabel: string; platform: string; summary: any }[] =
+          (Array.isArray(combined.financials) ? combined.financials : []).map((e: any) => ({
+            accountLabel: e.accountLabel,
+            platform: e.platform,
+            summary: e.summary || null,
+          }));
         let label: string | null = null;
-        for (let i = 0; i < finResults.length; i++) {
-          const r = finResults[i];
-          const combo = reconCombos[i];
-          if (!combo) continue;
-          let sd: any = null;
-          if (r.status === 'fulfilled' && r.value.ok) {
-            try {
-              const f = await r.value.json();
-              if (f.success) {
-                sd = f.summary || f.data || null;
-                if (f.period?.label) label = f.period.label;
-              }
-            } catch (e) {
-              console.error('Error parsing financials response:', e);
-            }
-          }
-          entries.push({ accountLabel: combo.accountLabel, platform: combo.platform, summary: sd });
+        for (const e of (Array.isArray(combined.financials) ? combined.financials : [])) {
+          if (e.period?.label) label = e.period.label;
         }
         const summaries = entries.map((e) => e.summary).filter(Boolean);
         if (summaries.length > 0) {
@@ -577,17 +538,8 @@ export default function DashboardPage() {
       // 3. Reconciliation Daily Analytics — dono account date-wise jod kar.
       let trends: DailyTrendMetric[] = [];
       {
-        const lists: any[][] = [];
-        for (const r of dailyResults) {
-          if (r.status === 'fulfilled' && r.value.ok) {
-            try {
-              const day = await r.value.json();
-              if (day.success) lists.push(day.dailyTrends || []);
-            } catch (e) {
-              console.error('Error parsing daily analytics response:', e);
-            }
-          }
-        }
+        const lists: any[][] = (Array.isArray(combined.dailyAnalytics) ? combined.dailyAnalytics : [])
+          .map((e: any) => e.dailyTrends || []);
         trends = mergeDailyTrends(lists);
       }
       const active = trends.filter((d) => (d.revenue || 0) !== 0 || (d.settlement || 0) !== 0 || (d.profit || 0) !== 0);
@@ -595,14 +547,12 @@ export default function DashboardPage() {
       setReconciliationDailyTrends(trends);
 
       // 4b. Dono account total payout (balance card headline)
-      if (bothRes.ok) {
-        try {
-          const b = await bothRes.json();
-          if (b.success) {
-            setTotalPaymentReceived(Number(b.total_received || 0));
-            if (Array.isArray(b.by_platform)) setPlatformWallets(b.by_platform);
-          }
-        } catch (e) { console.error('Error parsing both-accounts payout:', e); }
+      {
+        const b = combined.payments;
+        if (b && b.success) {
+          setTotalPaymentReceived(Number(b.total_received || 0));
+          if (Array.isArray(b.by_platform)) setPlatformWallets(b.by_platform);
+        }
       }
 
       // Platform wallets dono account ke total se aate hain (4b upar).

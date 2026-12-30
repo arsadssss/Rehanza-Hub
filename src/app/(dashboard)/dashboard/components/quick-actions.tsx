@@ -62,7 +62,7 @@ export function QuickActions({ onSync, syncing = false }: QuickActionsProps) {
           </Link>
           <Link
             href="/finance?tab=payouts"
-            className="finexy-card-orange group relative overflow-hidden rounded-[1.25rem] p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(0,44,20,0.35)]"
+            className="finexy-card-orange group relative overflow-hidden rounded-[1.25rem] p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(8,115,70,0.35)]"
           >
             <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-black !text-white">
               <span className="h-1.5 w-1.5 rounded-full bg-white" /> Active

@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ShowHideToggle } from './show-hide-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatINRWithDecimals } from '@/lib/format';
@@ -50,6 +51,7 @@ export function OrderPerformance({
   averageOrderValue,
   loading,
 }: OrderPerformanceProps) {
+  const [showTable, setShowTable] = useState(false);
   if (loading || !orders) {
     return (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -250,16 +252,20 @@ export function OrderPerformance({
                 Exact quantity and percentage breakdown from server reconciliation
               </p>
             </div>
+            <div className="flex items-center gap-2 self-start sm:self-auto">
             {/* Server-provided AOV Badge */}
-            <div className="px-3.5 py-1.5 rounded-full border border-primary/30 bg-primary/10 flex items-center gap-2.5 self-start sm:self-auto">
+            <div className="px-3.5 py-1.5 rounded-full border border-primary/30 bg-primary/10 flex items-center gap-2.5">
               <Coins className="h-4 w-4 text-primary" />
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Avg. Order Value</p>
                 <p className="text-sm font-black text-foreground">{formatINRWithDecimals(averageOrderValue)}</p>
               </div>
             </div>
+            <ShowHideToggle open={showTable} onToggle={() => setShowTable((v) => !v)} label="Order Performance Breakdown table" />
+            </div>
           </CardHeader>
 
+          {showTable && (
           <CardContent className="p-4 sm:p-6 flex-1">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
@@ -328,6 +334,7 @@ export function OrderPerformance({
               </div>
             )}
           </CardContent>
+          )}
         </Card>
       </div>
     </div>

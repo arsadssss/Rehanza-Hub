@@ -210,7 +210,7 @@ export default function PricingSection() {
         </span>
       </div>
 
-      <p className="rounded-2xl bg-[#002c14]/10 px-4 py-3 text-sm font-semibold text-foreground">
+      <p className="rounded-2xl bg-[#087346]/10 px-4 py-3 text-sm font-semibold text-foreground">
         ✏️ To edit, select a pack on the card and tap <b>Edit</b>, change the values and tap <b>Save</b> — it saves instantly.
         To add a new pack, tap <b>+ Add Pack</b>.
       </p>
@@ -275,7 +275,7 @@ export default function PricingSection() {
                           className={cn(
                             'rounded-full px-3 py-1.5 text-xs font-bold transition-all',
                             v.variant === variant.variant
-                              ? 'bg-[#002c14] text-white'
+                              ? 'bg-[#087346] text-white'
                               : 'bg-muted/60 text-foreground hover:bg-muted'
                           )}
                         >
@@ -284,7 +284,7 @@ export default function PricingSection() {
                       ))}
                     </div>
                   ) : (
-                    <span className="mt-2 inline-block rounded-full bg-[#002c14]/10 px-3 py-1 text-xs font-bold text-[#103f32]">
+                    <span className="mt-2 inline-block rounded-full bg-[#087346]/10 px-3 py-1 text-xs font-bold text-[#147b4f]">
                       {en(variant.variant)}
                     </span>
                   )}
@@ -313,10 +313,10 @@ export default function PricingSection() {
 
                 {selected && editingId === selected.id ? (
                   /* Inline edit form card ke andar */
-                  <div className="space-y-3 rounded-3xl bg-[#002c14]/5 p-4 ring-1 ring-[#002c14]/20">
+                  <div className="space-y-3 rounded-3xl bg-[#087346]/5 p-4 ring-1 ring-[#087346]/20">
                     {draftForm(draft, setDraft)}
                     <div className="flex gap-2">
-                      <Button disabled={saving} onClick={() => saveEdit(selected)} className="flex-1 rounded-full bg-[#002c14] font-bold text-white hover:bg-[#002c14]/90">
+                      <Button disabled={saving} onClick={() => saveEdit(selected)} className="flex-1 rounded-full bg-[#087346] font-bold text-white hover:bg-[#087346]/90">
                         <Check className="mr-1 h-4 w-4" /> Save
                       </Button>
                       <Button variant="outline" disabled={saving} onClick={() => setEditingId(null)} className="rounded-full font-bold">

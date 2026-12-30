@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ShowHideToggle } from './show-hide-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatINRWithDecimals } from '@/lib/format';
@@ -33,6 +34,7 @@ const CLASSIFICATION_STYLES: Record<string, { bg: string; text: string; border: 
 };
 
 export function FinancialTable({ summary, loading, platform = 'Meesho' }: FinancialTableProps) {
+  const [showTable, setShowTable] = useState(false);
   if (loading || !summary) {
     return (
       <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden p-6 space-y-3">
@@ -184,15 +186,19 @@ export function FinancialTable({ summary, loading, platform = 'Meesho' }: Financ
 
   return (
     <Card className="bg-card border-border rounded-[1.5rem] overflow-hidden shadow-sm">
-      <CardHeader className="pb-3 border-b border-border">
-        <CardTitle className="text-base font-semibold text-foreground">
-          Comprehensive Financial Ledger
-        </CardTitle>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Reconciliation breakdown and classifications
-        </p>
+      <CardHeader className="pb-3 border-b border-border flex flex-row items-center justify-between gap-3">
+        <div>
+          <CardTitle className="text-base font-semibold text-foreground">
+            Comprehensive Financial Ledger
+          </CardTitle>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Reconciliation breakdown and classifications
+          </p>
+        </div>
+        <ShowHideToggle open={showTable} onToggle={() => setShowTable((v) => !v)} label="Financial Ledger table" />
       </CardHeader>
 
+      {showTable && (
       <CardContent className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
@@ -252,6 +258,7 @@ export function FinancialTable({ summary, loading, platform = 'Meesho' }: Financ
           </table>
         </div>
       </CardContent>
+      )}
     </Card>
   );
 }

@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { calculateReconciliationFinancials } from '@/lib/reconciliation/financial-calculator';
-import { normalizeReconPlatform } from '@/lib/reconciliation/platform';
+import {
+  RECON_PLATFORMS,
+  normalizeReconPlatform,
+  type ReconPlatform,
+} from '@/lib/reconciliation/platform';
 import { autoConfigureKnownSkuCosts } from '@/lib/reconciliation/sku-master-service';
 
 export const revalidate = 0;
@@ -24,15 +28,51 @@ function lastSixMonths(): Array<{ month: string; label: string }> {
   return out;
 }
 
+interface MonthPoint {
+  month: string;
+  label: string;
+  orders: number;
+  settlement: number;
+  ads: number;
+  profit: number;
+}
+
+function round2(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+/** Run async tasks with a small concurrency cap so Neon is not flooded. */
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await fn(items[index]);
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, () => worker())
+  );
+  return results;
+}
+
 /**
  * GET /api/reconciliation/monthly-profit?platform=Meesho
+ * GET /api/reconciliation/monthly-profit?platform=All&accounts=<id1>,<id2>
  *
- * Month-wise net profit for the last 6 months in ONE request, so the
- * Monthly Profit / Loss chart renders on every platform tab. The chart
- * previously fired 6 parallel /financials calls (each re-running SKU
- * auto-configure + 5 aggregate queries); on Meesho, the heaviest
- * platform, those were slow enough that the chart stayed on its
- * loading skeleton and looked missing.
+ * Month-wise orders, settlement, ads and net profit for the last 6
+ * months in ONE request. Numbers come from the same
+ * calculateReconciliationFinancials used everywhere else — no new
+ * formula. `platform=All` sums every platform, `accounts` sums every
+ * listed account; the per account + platform breakdown is returned
+ * too so the Profit & Loss section can filter without refetching.
+ * Without `accounts`, the x-account-id header account is used, which
+ * keeps the Monthly Profit / Loss chart behaviour unchanged.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -42,39 +82,86 @@ export async function GET(request: NextRequest) {
     } catch {
       // Ignored if called outside NextAuth context
     }
-    const accountId = request.headers.get('x-account-id') || (session?.user as any)?.accountId;
 
-    if (!accountId) {
+    const { searchParams } = new URL(request.url);
+    const accountIds = Array.from(
+      new Set(
+        (searchParams.get('accounts') || '')
+          .split(',')
+          .map((id) => id.trim())
+          .filter(Boolean)
+      )
+    );
+    if (accountIds.length === 0) {
+      const single =
+        request.headers.get('x-account-id') || (session?.user as any)?.accountId;
+      if (single) accountIds.push(String(single));
+    }
+
+    if (accountIds.length === 0) {
       return NextResponse.json(
         { success: false, message: 'Account context missing. Please select an active account.' },
         { status: 400 }
       );
     }
 
-    const { searchParams } = new URL(request.url);
-    const platform = normalizeReconPlatform(searchParams.get('platform'));
+    const platformParam = (searchParams.get('platform') || '').trim().toLowerCase();
+    const allPlatforms = platformParam === 'all';
+    const platforms: ReconPlatform[] = allPlatforms
+      ? RECON_PLATFORMS
+      : [normalizeReconPlatform(searchParams.get('platform'))];
 
-    // Auto-configure once for all 6 months (no-op once configured).
-    try {
-      await autoConfigureKnownSkuCosts(accountId);
-    } catch (skuErr) {
-      console.error('Auto-configuring known SKU costs failed:', skuErr);
-    }
-
-    const months = await Promise.all(
-      lastSixMonths().map(async ({ month, label }) => {
-        const summary = await calculateReconciliationFinancials(accountId, { month }, platform);
-        return {
-          month,
-          label,
-          profit: summary.finalPayoutNetProfit,
-          orders: summary.orders.totalOrders,
-          settlement: summary.settlementAmount,
-        };
+    // Auto-configure once per account for all months (no-op once configured).
+    await Promise.all(
+      accountIds.map(async (accountId) => {
+        try {
+          await autoConfigureKnownSkuCosts(accountId);
+        } catch (skuErr) {
+          console.error('Auto-configuring known SKU costs failed:', skuErr);
+        }
       })
     );
 
-    return NextResponse.json({ success: true, platform, months }, { status: 200 });
+    const monthDefs = lastSixMonths();
+    const combos = accountIds.flatMap((accountId) =>
+      platforms.map((platform) => ({ accountId, platform }))
+    );
+
+    const breakdown = await mapWithConcurrency(combos, 4, async ({ accountId, platform }) => {
+      const months: MonthPoint[] = await Promise.all(
+        monthDefs.map(async ({ month, label }) => {
+          const summary = await calculateReconciliationFinancials(accountId, { month }, platform);
+          return {
+            month,
+            label,
+            orders: summary.orders.totalOrders,
+            settlement: summary.settlementAmount,
+            ads: summary.costs.adsCost,
+            profit: summary.finalPayoutNetProfit,
+          };
+        })
+      );
+      return { accountId, platform, months };
+    });
+
+    const months: MonthPoint[] = monthDefs.map(({ month, label }, i) => ({
+      month,
+      label,
+      orders: breakdown.reduce((sum, b) => sum + b.months[i].orders, 0),
+      settlement: round2(breakdown.reduce((sum, b) => sum + b.months[i].settlement, 0)),
+      ads: round2(breakdown.reduce((sum, b) => sum + b.months[i].ads, 0)),
+      profit: round2(breakdown.reduce((sum, b) => sum + b.months[i].profit, 0)),
+    }));
+
+    return NextResponse.json(
+      {
+        success: true,
+        platform: allPlatforms ? 'All' : platforms[0],
+        months,
+        breakdown,
+      },
+      { status: 200 }
+    );
   } catch (error: any) {
     console.error('Monthly Profit API Error:', error);
     return NextResponse.json(

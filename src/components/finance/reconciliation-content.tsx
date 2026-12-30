@@ -16,9 +16,10 @@ import { ImportMeeshoDialog } from '@/app/(dashboard)/reconciliation/_components
 import { ImportHistory, UploadRecord } from '@/app/(dashboard)/reconciliation/_components/import-history';
 import { SkuCostMaster } from '@/app/(dashboard)/reconciliation/_components/sku-cost-master';
 import { FinancialDashboard } from '@/app/(dashboard)/reconciliation/_components/financial-dashboard';
+import { ProfitLossSection } from '@/app/(dashboard)/reconciliation/_components/profit-loss-section';
 import { ResetReconciliationDialog } from '@/app/(dashboard)/reconciliation/_components/reset-reconciliation-dialog';
 import { cn } from '@/lib/utils';
-import { apiFetch } from '@/lib/apiFetch';
+import { apiFetch, clearApiFetchCache } from '@/lib/apiFetch';
 import { resolveActiveAccount, setStoredAccount } from '@/lib/account';
 import { formatINRWithDecimals } from '@/lib/format';
 import {
@@ -54,7 +55,10 @@ export function ReconciliationContent() {
     const seq = ++headerSeqRef.current;
     setNetProfitLoading(true);
     try {
-      const res = await apiFetch(`/api/reconciliation/financials?platform=${platform}`, {
+      // URL FinancialDashboard ke default (range=all) jaisa rakho taaki
+      // apiFetch cache/in-flight dedupe se ek hi calculation chale —
+      // pehle header aur dashboard dono alag URL se poora hisab chalate the.
+      const res = await apiFetch(`/api/reconciliation/financials?range=all&platform=${platform}`, {
         headers: { 'x-account-id': activeAccountId },
       });
       if (res.ok && seq === headerSeqRef.current) {
@@ -86,7 +90,7 @@ export function ReconciliationContent() {
       }
       // Account selector ke liye dono account — sirf Shop aur Lifestyle.
       try {
-        const res = await fetch('/api/accounts');
+        const res = await apiFetch('/api/accounts');
         if (res.ok) {
           const json = await res.json();
           if (json.success && Array.isArray(json.data)) {
@@ -157,16 +161,19 @@ export function ReconciliationContent() {
   }, [activeAccountId, fetchUploads]);
 
   const handleUploadComplete = () => {
+    clearApiFetchCache();
     fetchUploads();
     setSkuMasterRefreshTrigger((prev) => prev + 1);
     setFinancialRefreshTrigger((prev) => prev + 1);
   };
 
   const handleCostConfigured = () => {
+    clearApiFetchCache();
     setFinancialRefreshTrigger((prev) => prev + 1);
   };
 
   const handleGlobalRefresh = () => {
+    clearApiFetchCache();
     setRefreshing(true);
     Promise.all([
       fetchUploads(),
@@ -211,11 +218,13 @@ export function ReconciliationContent() {
     setFinancialRefreshTrigger((prev) => prev + 1);
   };
 
-  const handleSummaryChange = useCallback((s: any) => {
-    if (s) setNetProfit(s.finalPayoutNetProfit);
-  }, []);
+  // Header badge hamesha All Time net profit dikhata hai (selected
+  // platform + account). Period filter badalne par badge nahi badalta,
+  // warna Sir ko lagta hai all-time profit badal gaya.
+  const handleSummaryChange = useCallback((_s: any) => {}, []);
 
   const handleResetComplete = () => {
+    clearApiFetchCache();
     fetchUploads();
     setSkuMasterRefreshTrigger((prev) => prev + 1);
     setFinancialRefreshTrigger((prev) => prev + 1);
@@ -336,7 +345,7 @@ export function ReconciliationContent() {
             )}
           >
             <span className="text-[9px] font-black uppercase tracking-wider text-muted-foreground leading-tight">
-              NET PROFIT
+              ALL TIME NET PROFIT · {platform.toUpperCase()}
             </span>
             <span
               className={cn(
@@ -400,6 +409,16 @@ export function ReconciliationContent() {
 
       {activeAccountId && (
         <>
+          {/* 0. PROFIT & LOSS — month-wise, combined + separate filters */}
+          <ProfitLossSection
+            accounts={
+              accounts.length > 0
+                ? accounts
+                : [{ id: activeAccountId, name: activeAccountName }]
+            }
+            refreshTrigger={financialRefreshTrigger}
+          />
+
           {/* 1. SKU COST MASTER (Persistent unit economics & packaging setup) */}
           <section id="sku-cost-master-section" className="space-y-4 scroll-mt-6">
             <div className="flex items-center gap-2">

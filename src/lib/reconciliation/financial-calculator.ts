@@ -117,9 +117,23 @@ export function resolveDateFilter(filter?: ReconciliationDateFilter): DateFilter
 }
 
 /**
- * Fetch dynamic configuration settings (GST rate, Return filing charge)
+ * Fetch dynamic configuration settings (GST rate, Return filing charge).
+ * Settings mahino nahi badalti, lekin har financials call 1-2 query
+ * iske liye chalati thi (dashboard par 8 call = 8-16 query). 30 second
+ * ka in-process cache — setting badle to aadhe minute me asar dikhega.
  */
+const settingsCache = new Map<string, { at: number; value: { gstRate: number; returnFilingCharge: number } }>();
+const SETTINGS_CACHE_MS = 30_000;
+
 async function getReconciliationSettings(platform: ReconPlatform = 'Meesho'): Promise<{ gstRate: number; returnFilingCharge: number }> {
+  const hit = settingsCache.get(platform);
+  if (hit && Date.now() - hit.at < SETTINGS_CACHE_MS) return hit.value;
+  const value = await fetchReconciliationSettings(platform);
+  settingsCache.set(platform, { at: Date.now(), value });
+  return value;
+}
+
+async function fetchReconciliationSettings(platform: ReconPlatform = 'Meesho'): Promise<{ gstRate: number; returnFilingCharge: number }> {
   let gstRate = 0.18; // Default 18%
   let returnFilingCharge = 0.0;
 
@@ -214,7 +228,12 @@ export async function calculateReconciliationFinancials(
           ), 0)::numeric AS average_order_value,
 
           -- Order-level Working Sheet Profit
-          COALESCE(SUM(profit), 0)::numeric AS working_sheet_profit_total
+          COALESCE(SUM(profit), 0)::numeric AS working_sheet_profit_total,
+
+          -- Sample claim/recovery reasons (pehle alag query thi,
+          -- ab isi query me — ek round trip kam, value wahi)
+          (SELECT claim_reason FROM reconciliation_transactions WHERE claim_reason IS NOT NULL AND claim_reason != '' LIMIT 1) AS claim_reason,
+          (SELECT recovery_reason FROM reconciliation_transactions WHERE recovery_reason IS NOT NULL AND recovery_reason != '' LIMIT 1) AS recovery_reason
         FROM reconciliation_transactions t
         WHERE t.platform = ${platform}
           AND (
@@ -278,7 +297,12 @@ export async function calculateReconciliationFinancials(
           ), 0)::numeric AS average_order_value,
 
           -- Order-level Working Sheet Profit
-          COALESCE(SUM(profit), 0)::numeric AS working_sheet_profit_total
+          COALESCE(SUM(profit), 0)::numeric AS working_sheet_profit_total,
+
+          -- Sample claim/recovery reasons (pehle alag query thi,
+          -- ab isi query me — ek round trip kam, value wahi)
+          (SELECT claim_reason FROM reconciliation_transactions WHERE claim_reason IS NOT NULL AND claim_reason != '' LIMIT 1) AS claim_reason,
+          (SELECT recovery_reason FROM reconciliation_transactions WHERE recovery_reason IS NOT NULL AND recovery_reason != '' LIMIT 1) AS recovery_reason
         FROM reconciliation_transactions t
         WHERE t.platform = ${platform}
           AND (
@@ -370,19 +394,11 @@ export async function calculateReconciliationFinancials(
           )
       `;
 
-  // 4. Sample Claim & Recovery Reasons
-  const reasonsQuery = sql`
-    SELECT 
-      (SELECT claim_reason FROM reconciliation_transactions WHERE claim_reason IS NOT NULL AND claim_reason != '' LIMIT 1) AS claim_reason,
-      (SELECT recovery_reason FROM reconciliation_transactions WHERE recovery_reason IS NOT NULL AND recovery_reason != '' LIMIT 1) AS recovery_reason
-  `;
-
   // Execute queries in parallel
-  const [txRes, salesRes, adsRes, reasonsRes, settings] = await Promise.all([
+  const [txRes, salesRes, adsRes, settings] = await Promise.all([
     txQuery,
     salesQuery,
     adsQuery,
-    reasonsQuery,
     getReconciliationSettings(platform),
   ]);
 
@@ -470,9 +486,9 @@ export async function calculateReconciliationFinancials(
     tcs,
     tds,
     claims,
-    claimReason: reasonsRes[0]?.claim_reason || null,
+    claimReason: txData.claim_reason || null,
     recoveryFees,
-    recoveryReason: reasonsRes[0]?.recovery_reason || null,
+    recoveryReason: txData.recovery_reason || null,
     fixedFee,
     meeshoCommission,
     warehousingFee,

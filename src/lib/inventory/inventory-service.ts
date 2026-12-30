@@ -85,34 +85,52 @@ export async function getInventoryDataset(
 }> {
   await ensureInventorySchema();
 
-  // 1. Fetch Main Products (authoritative two-tier catalog)
-  const mainProducts = await sql`
-    SELECT 
-      mp.id,
-      mp.name,
-      mp.main_sku,
-      COALESCE(mp.category, 'General') as category,
-      COALESCE(AVG(ps.purchase_cost), 0)::numeric as avg_cost_price
-    FROM main_products mp
-    LEFT JOIN product_skus ps ON mp.id = ps.main_product_id
-    WHERE mp.account_id = ${accountId}
-    GROUP BY mp.id, mp.name, mp.main_sku, mp.category
-    ORDER BY mp.created_at DESC;
-  `;
+  // Teeno query ek dusre par nirbhar nahi hain — parallel chalao,
+  // sequential 3 round trip ki jagah 1 round trip ka samay lagega.
+  const [mainProducts, allProds, inventoryRows] = await Promise.all([
+    // 1. Fetch Main Products (authoritative two-tier catalog)
+    sql`
+      SELECT
+        mp.id,
+        mp.name,
+        mp.main_sku,
+        COALESCE(mp.category, 'General') as category,
+        COALESCE(AVG(ps.purchase_cost), 0)::numeric as avg_cost_price
+      FROM main_products mp
+      LEFT JOIN product_skus ps ON mp.id = ps.main_product_id
+      WHERE mp.account_id = ${accountId}
+      GROUP BY mp.id, mp.name, mp.main_sku, mp.category
+      ORDER BY mp.created_at DESC;
+    `,
+    // 2. Fetch any active allproducts whose sku is not already in main_products
+    sql`
+      SELECT
+        id,
+        sku as main_sku,
+        product_name as name,
+        COALESCE(category, 'General') as category,
+        COALESCE(cost_price, 0)::numeric as cost_price
+      FROM allproducts
+      WHERE account_id = ${accountId} AND is_deleted = false
+      ORDER BY created_at DESC;
+    `,
+    // 3. Fetch existing inventory rows
+    sql`
+      SELECT
+        id,
+        main_sku,
+        available_quantity,
+        reserved_quantity,
+        reorder_level,
+        cost_price,
+        location,
+        updated_at
+      FROM inventory
+      WHERE account_id = ${accountId};
+    `,
+  ]);
 
-  // 2. Fetch any active allproducts whose sku is not already in main_products
-  const existingMainSkus = new Set(mainProducts.map((p) => p.main_sku.trim().toLowerCase()));
-  const allProds = await sql`
-    SELECT 
-      id,
-      sku as main_sku,
-      product_name as name,
-      COALESCE(category, 'General') as category,
-      COALESCE(cost_price, 0)::numeric as cost_price
-    FROM allproducts
-    WHERE account_id = ${accountId} AND is_deleted = false
-    ORDER BY created_at DESC;
-  `;
+  const existingMainSkus = new Set(mainProducts.map((p: any) => p.main_sku.trim().toLowerCase()));
 
   // Combine product master records
   const masterProducts: Array<{
@@ -145,21 +163,6 @@ export async function getInventoryDataset(
       existingMainSkus.add(ap.main_sku.trim().toLowerCase());
     }
   }
-
-  // 3. Fetch existing inventory rows
-  const inventoryRows = await sql`
-    SELECT 
-      id,
-      main_sku,
-      available_quantity,
-      reserved_quantity,
-      reorder_level,
-      cost_price,
-      location,
-      updated_at
-    FROM inventory
-    WHERE account_id = ${accountId};
-  `;
 
   const inventoryMap = new Map<string, any>();
   for (const row of inventoryRows) {
