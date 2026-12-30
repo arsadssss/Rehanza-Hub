@@ -11,6 +11,7 @@ import { LossConcentration } from './loss-concentration';
 import { SkuTable } from './sku-table';
 import { TopTenTables } from './top-ten-tables';
 import { Card, CardContent } from '@/components/ui/card';
+import { ShowHideToggle } from './show-hide-toggle';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, RotateCcw, BarChart2, Inbox, UploadCloud, Download } from 'lucide-react';
 import { exportSkuAnalyticsToCSV } from '@/lib/reconciliation/export-utils';
@@ -49,6 +50,7 @@ export function SkuAnalyticsSection({
   const [topPerformingProducts, setTopPerformingProducts] = useState<TopPerformingProductItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [showSection, setShowSection] = useState(false);
 
   const fetchSkuAnalytics = useCallback(async () => {
     if (!accountId) return;
@@ -110,6 +112,8 @@ export function SkuAnalyticsSection({
           </p>
         </div>
 
+        <div className="flex items-center gap-2">
+        <ShowHideToggle open={showSection} onToggle={() => setShowSection((v) => !v)} label="SKU Profitability and Financial Analytics" />
         {skus.length > 0 && (
           <Button
             type="button"
@@ -123,7 +127,11 @@ export function SkuAnalyticsSection({
             <span>Export SKUs CSV</span>
           </Button>
         )}
+        </div>
       </div>
+
+      {showSection && (
+      <>
 
       {/* Error State */}
       {error && !loading && (
@@ -204,6 +212,8 @@ export function SkuAnalyticsSection({
 
       {/* 5. Detailed SKU Performance Master Table */}
       <SkuTable skus={skus} loading={loading} />
+      </>
+      )}
     </div>
   );
 }

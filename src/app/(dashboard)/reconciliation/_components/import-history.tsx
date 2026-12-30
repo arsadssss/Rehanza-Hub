@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ShowHideToggle } from './show-hide-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -72,6 +73,7 @@ export function ImportHistory({
   const [errorDetails, setErrorDetails] = useState<ValidationErrorItem[]>([]);
   const [loadingErrors, setLoadingErrors] = useState(false);
   const [errorModalOpen, setErrorModalOpen] = useState(false);
+  const [showTable, setShowTable] = useState(false);
 
   const handleViewErrors = async (upload: UploadRecord) => {
     setSelectedUpload(upload);
@@ -169,6 +171,8 @@ export function ImportHistory({
               </p>
             </div>
           </div>
+          <div className="flex items-center gap-2">
+          <ShowHideToggle open={showTable} onToggle={() => setShowTable((v) => !v)} label="Import History table" />
           <Button
             onClick={onRefresh}
             disabled={refreshing}
@@ -179,8 +183,10 @@ export function ImportHistory({
             <RotateCcw className={cn('h-3.5 w-3.5 mr-1.5', refreshing && 'animate-spin')} />
             Refresh
           </Button>
+          </div>
         </CardHeader>
 
+        {showTable && (
         <CardContent className="p-0">
           {loading ? (
             <div className="p-6 space-y-3">
@@ -267,6 +273,7 @@ export function ImportHistory({
             </div>
           )}
         </CardContent>
+        )}
       </Card>
 
       {/* Row-level Validation Errors Modal */}

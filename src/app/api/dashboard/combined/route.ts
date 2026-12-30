@@ -1,0 +1,173 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { sql } from '@/lib/db';
+import { getDashboardData, getPaymentsSummary } from '@/lib/dashboard-data';
+import { calculateReconciliationFinancials } from '@/lib/reconciliation/financial-calculator';
+import { calculateSkuAnalytics } from '@/lib/reconciliation/sku-analytics-calculator';
+import { RECON_PLATFORMS } from '@/lib/reconciliation/platform';
+import { autoConfigureKnownSkuCosts } from '@/lib/reconciliation/sku-master-service';
+import { ReconciliationDateFilter } from '@/lib/reconciliation/types';
+
+export const revalidate = 0;
+
+/**
+ * GET /api/dashboard/combined?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD
+ *
+ * Dashboard ka saara data EK request me (Sir, 30 Dec 2026 — dashboard
+ * slow tha kyunki browser 18 alag request bhejta tha: 8 financials +
+ * 8 daily-analytics + dashboard + payments, usse pehle accounts bhi).
+ *
+ * Numbers/formula bilkul wahi hain — server-side wahi functions chalte
+ * hain jo pehle alag routes chalate the, bas parallel ek hi request me:
+ *  - dashboard:      getDashboardData('all', startDate, endDate)
+ *  - payments:       getPaymentsSummary('all', null, null)  (all-time)
+ *  - financials:     dono account × chaaro platform, startDate–endDate
+ *  - dailyAnalytics: dono account × chaaro platform, bina date filter
+ *    (dashboard pehle bhi daily-analytics bina filter ke mangta tha)
+ *
+ * Ek hissa fail ho to baaki data phir bhi aata hai (pehle browser me
+ * Promise.allSettled se yahi hota tha) — fail hisse ka summary null.
+ */
+export async function GET(request: NextRequest) {
+  try {
+    try {
+      await getServerSession(authOptions);
+    } catch {
+      // Ignored if called outside NextAuth context (baaki routes jaisa hi)
+    }
+
+    const { searchParams } = new URL(request.url);
+    const startDate = searchParams.get('startDate');
+    const endDate = searchParams.get('endDate');
+
+    if (startDate && isNaN(Date.parse(startDate))) {
+      return NextResponse.json(
+        { success: false, message: `Invalid startDate format: ${startDate}. Expected YYYY-MM-DD.` },
+        { status: 400 }
+      );
+    }
+    if (endDate && isNaN(Date.parse(endDate))) {
+      return NextResponse.json(
+        { success: false, message: `Invalid endDate format: ${endDate}. Expected YYYY-MM-DD.` },
+        { status: 400 }
+      );
+    }
+    if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+      return NextResponse.json(
+        { success: false, message: 'startDate cannot be after endDate.' },
+        { status: 400 }
+      );
+    }
+
+    const filter: ReconciliationDateFilter = {
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
+    };
+
+    // Accounts — wahi query jo /api/accounts chalata tha.
+    let accounts: { id: string; label: string }[] = [];
+    try {
+      const rows = await sql`
+        SELECT id, name
+        FROM accounts
+        WHERE name ~* '^\s*rehanza\s*$' OR name ~* 'shop|lifestyle|home|official'
+        ORDER BY (CASE WHEN name ILIKE '%rehanza%' OR name ILIKE '%fashion%' THEN 0 ELSE 1 END), name ASC
+      `;
+      accounts = (rows || [])
+        .filter((a: any) => a.id)
+        .map((a: any) => ({
+          id: String(a.id),
+          // DB naam "Rehanza" = Shop account, "Rehanza Lifestyle" = Lifestyle.
+          label: /lifestyle/i.test(String(a.name || '')) ? 'Rehanza Lifestyle' : 'Rehanza Shop',
+        }));
+    } catch (err) {
+      console.error('Combined dashboard accounts fetch failed:', err);
+    }
+
+    const combos = accounts.flatMap((account) =>
+      RECON_PLATFORMS.map((platform) => ({ account, platform }))
+    );
+
+    // SKU cost auto-configure har account ke liye ek baar (pehle har
+    // financials call par hota tha, single-flight se share ho jata tha).
+    await Promise.all(
+      accounts.map((account) =>
+        autoConfigureKnownSkuCosts(account.id).catch((skuErr) => {
+          console.error('Auto-configuring known SKU costs failed:', skuErr);
+        })
+      )
+    );
+
+    const [dashboard, payments, finResults, dailyResults] = await Promise.all([
+      getDashboardData('all', startDate, endDate).catch((err) => {
+        console.error('Combined dashboard data failed:', err);
+        return null;
+      }),
+      getPaymentsSummary('all', null, null).catch((err) => {
+        console.error('Combined payments summary failed:', err);
+        return null;
+      }),
+      Promise.allSettled(
+        combos.map(({ account, platform }) =>
+          calculateReconciliationFinancials(account.id, filter, platform)
+        )
+      ),
+      Promise.allSettled(
+        combos.map(({ account, platform }) =>
+          calculateSkuAnalytics(account.id, {}, platform)
+        )
+      ),
+    ]);
+
+    const financials = combos.map(({ account, platform }, i) => {
+      const r = finResults[i];
+      const summary = r.status === 'fulfilled' ? r.value : null;
+      if (r.status === 'rejected') {
+        console.error(`Combined financials failed (${account.label} ${platform}):`, r.reason);
+      }
+      return {
+        accountId: account.id,
+        accountLabel: account.label,
+        platform,
+        summary,
+        period: summary?.period || null,
+      };
+    });
+
+    const dailyAnalytics = combos.map(({ account, platform }, i) => {
+      const r = dailyResults[i];
+      if (r.status === 'rejected') {
+        console.error(`Combined daily analytics failed (${account.label} ${platform}):`, r.reason);
+      }
+      return {
+        accountId: account.id,
+        accountLabel: account.label,
+        platform,
+        dailyTrends: r.status === 'fulfilled' ? r.value.dailyTrends : [],
+      };
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        accounts,
+        dashboard,
+        payments,
+        financials,
+        dailyAnalytics,
+      },
+      { status: 200 }
+    );
+  } catch (error: any) {
+    console.error('Combined Dashboard API Error:', error);
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Failed to load combined dashboard data',
+        error: process.env.NODE_ENV === 'development' ? error.message : undefined,
+      },
+      { status: 500 }
+    );
+  }
+}

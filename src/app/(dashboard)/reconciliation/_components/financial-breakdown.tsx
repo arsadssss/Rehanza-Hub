@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ShowHideToggle } from './show-hide-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatINRWithDecimals } from '@/lib/format';
@@ -40,6 +41,7 @@ export function FinancialBreakdown({
   orderLevelWorkingSheetProfit,
   loading,
 }: FinancialBreakdownProps) {
+  const [showTable, setShowTable] = useState(false);
   if (loading || !costs) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -182,14 +184,20 @@ export function FinancialBreakdown({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h3 className="text-base font-semibold tracking-tight text-foreground">
-          Financial Cost & Fee Breakdown
-        </h3>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Detailed itemization of direct costs, logistics, marketplace fees, and tax withholdings
-        </p>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h3 className="text-base font-semibold tracking-tight text-foreground">
+            Financial Cost & Fee Breakdown
+          </h3>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Detailed itemization of direct costs, logistics, marketplace fees, and tax withholdings
+          </p>
+        </div>
+        <ShowHideToggle open={showTable} onToggle={() => setShowTable((v) => !v)} label="Financial Cost and Fee Breakdown" />
       </div>
+
+      {showTable && (
+      <>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {costCategories.map((cat) => (
@@ -271,6 +279,8 @@ export function FinancialBreakdown({
           </Badge>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }
