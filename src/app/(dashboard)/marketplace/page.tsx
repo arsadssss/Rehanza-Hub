@@ -5,9 +5,11 @@ import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { MarketplaceOrders } from "./marketplace-orders";
+import { AllOrders } from "./all-orders";
 
-// Sales Channels = Rehanza Store (rehanza.in, auto-sync) + Marketplace
-// Orders (Amazon/Flipkart/Meesho/Myntra, added manually every day).
+// Sales Channels = All (both together) + Rehanza Store (rehanza.in,
+// auto-sync) + Marketplace Orders (Amazon/Flipkart/Meesho/Myntra,
+// added manually every day).
 const WebsiteStoreContent = dynamic(
   () =>
     import("../_components/website-store-content").then(
@@ -51,13 +53,18 @@ function Pill({
 }
 
 export default function MarketplacePage() {
-  const [view, setView] = useState<"store" | "orders">("store");
+  const [view, setView] = useState<"all" | "store" | "orders">("store");
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('tab')==='orders') setView('orders');
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'orders') setView('orders');
+    else if (tab === 'all') setView('all');
   }, []);
   return (
     <div>
       <div className="flex gap-2 overflow-x-auto px-4 pt-4 md:px-6 md:pt-6">
+        <Pill active={view === "all"} onClick={() => setView("all")}>
+          All
+        </Pill>
         <Pill active={view === "store"} onClick={() => setView("store")}>
           Rehanza Store
         </Pill>
@@ -69,7 +76,7 @@ export default function MarketplacePage() {
         <WebsiteStoreContent />
       ) : (
         <div className="p-4 md:p-6">
-          <MarketplaceOrders />
+          {view === "all" ? <AllOrders /> : <MarketplaceOrders />}
         </div>
       )}
     </div>

@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 const PLATFORMS = ["All", "Amazon", "Flipkart", "Meesho", "Myntra"] as const;
 const ACCOUNTS = ["Both", "Rehanza Shop", "Rehanza Lifestyle"] as const;
 const STATUSES = ["Processing", "Shipped", "Delivered", "Cancelled", "RTO"] as const;
-const RANGES = [
+export const RANGES = [
   { key: "today", label: "Today" },
   { key: "yesterday", label: "Yesterday" },
   { key: "7d", label: "Last 7 Days" },
@@ -34,7 +34,7 @@ const RANGES = [
   { key: "all", label: "All Time" },
 ] as const;
 
-type RangeKey = (typeof RANGES)[number]["key"];
+export type RangeKey = (typeof RANGES)[number]["key"];
 
 interface Order {
   id: number;
@@ -55,7 +55,7 @@ interface Summary {
   byPlatform: Record<string, { count: number; amount: number }>;
 }
 
-const STATUS_STYLE: Record<string, string> = {
+export const STATUS_STYLE: Record<string, string> = {
   Processing: "bg-amber-100 text-amber-800",
   Shipped: "bg-blue-100 text-blue-800",
   Delivered: "bg-emerald-100 text-emerald-800",
@@ -63,7 +63,7 @@ const STATUS_STYLE: Record<string, string> = {
   RTO: "bg-purple-100 text-purple-800",
 };
 
-function istDate(offsetDays = 0): string {
+export function istDate(offsetDays = 0): string {
   const d = new Date(Date.now() + offsetDays * 86400000);
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -73,7 +73,7 @@ function istDate(offsetDays = 0): string {
   }).format(d);
 }
 
-function rangeDates(range: RangeKey): { from?: string; to?: string } {
+export function rangeDates(range: RangeKey): { from?: string; to?: string } {
   const today = istDate();
   switch (range) {
     case "today":
@@ -91,7 +91,7 @@ function rangeDates(range: RangeKey): { from?: string; to?: string } {
   }
 }
 
-function Pill({
+export function Pill({
   active,
   onClick,
   children,
@@ -115,6 +115,16 @@ function Pill({
     </button>
   );
 }
+
+// Shared orders-table classes (Marketplace + All views). Solid header,
+// fixed minimum column widths so words never break mid-word on mobile —
+// the table scrolls sideways instead of squeezing columns.
+export const ORDERS_TABLE_CLASS = "w-full min-w-[880px] text-left text-sm";
+export const ORDERS_HEAD_ROW_CLASS = "bg-[#111111] text-xs uppercase tracking-wide text-white";
+export const ORDERS_TH_CLASS = "whitespace-nowrap px-4 py-3 font-semibold";
+export const ORDERS_TH_FIRST_CLASS = "whitespace-nowrap px-4 py-3 font-semibold sm:px-5";
+export const ORDERS_TH_RIGHT_CLASS = "whitespace-nowrap px-4 py-3 text-right font-semibold";
+export const ORDERS_TH_LAST_CLASS = "whitespace-nowrap px-4 py-3 text-right font-semibold sm:px-5";
 
 const emptyForm = () => ({
   platform: "Amazon",
@@ -286,7 +296,7 @@ export function MarketplaceOrders() {
           </p>
         </div>
         <Button
-          className="rounded-full bg-[#087346] text-white hover:bg-[#147b4f]"
+          className="rounded-full bg-[#ff5a1f] text-white hover:bg-[#e64d15]"
           onClick={openAdd}
         >
           <Plus className="mr-2 h-4 w-4" /> Add Order
@@ -336,36 +346,36 @@ export function MarketplaceOrders() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className={ORDERS_TABLE_CLASS}>
               <thead>
-                <tr className="border-b border-neutral-100 text-xs uppercase tracking-wide text-neutral-500">
-                  <th className="px-4 py-3 font-semibold sm:px-5">Order ID</th>
-                  <th className="px-4 py-3 font-semibold">Product</th>
-                  <th className="px-4 py-3 font-semibold">Platform / Account</th>
-                  <th className="px-4 py-3 text-right font-semibold">Amount</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Date</th>
-                  <th className="px-4 py-3 text-right font-semibold sm:px-5">Actions</th>
+                <tr className={ORDERS_HEAD_ROW_CLASS}>
+                  <th className={ORDERS_TH_FIRST_CLASS}>Order ID</th>
+                  <th className={ORDERS_TH_CLASS}>Product</th>
+                  <th className={ORDERS_TH_CLASS}>Platform / Account</th>
+                  <th className={ORDERS_TH_RIGHT_CLASS}>Amount</th>
+                  <th className={ORDERS_TH_CLASS}>Status</th>
+                  <th className={ORDERS_TH_CLASS}>Date</th>
+                  <th className={ORDERS_TH_LAST_CLASS}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {orders.map((order) => (
                   <tr key={order.id} className="border-b border-neutral-50 last:border-0">
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-neutral-900 sm:px-5">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-neutral-900 sm:px-5">
                       {order.orderId}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="min-w-[240px] px-4 py-3">
                       <span className="font-semibold text-neutral-900">{order.product}</span>
-                      <span className="text-neutral-500"> · Qty {order.qty}</span>
+                      <span className="whitespace-nowrap text-neutral-500"> · Qty {order.qty}</span>
                     </td>
-                    <td className="px-4 py-3 text-neutral-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-neutral-700">
                       {order.platform}
                       <span className="block text-xs text-neutral-500">{order.account}</span>
                     </td>
-                    <td className="px-4 py-3 text-right font-bold text-neutral-900">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-neutral-900">
                       {formatINR(order.amount)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3">
                       <select
                         aria-label="Order status"
                         value={order.status}
@@ -385,7 +395,7 @@ export function MarketplaceOrders() {
                     <td className="whitespace-nowrap px-4 py-3 text-neutral-700">
                       {order.orderDate}
                     </td>
-                    <td className="px-4 py-3 sm:px-5">
+                    <td className="whitespace-nowrap px-4 py-3 sm:px-5">
                       {deleteId === order.id ? (
                         <div className="flex items-center justify-end gap-2">
                           <button
@@ -534,7 +544,7 @@ export function MarketplaceOrders() {
               Cancel
             </Button>
             <Button
-              className="rounded-full bg-[#087346] text-white hover:bg-[#147b4f]"
+              className="rounded-full bg-[#ff5a1f] text-white hover:bg-[#e64d15]"
               disabled={saving}
               onClick={save}
             >
