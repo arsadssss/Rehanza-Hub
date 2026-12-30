@@ -152,7 +152,7 @@ export function DecisionSummary({
       </div>
 
       {/* Highlights Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="crm-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
         {/* Best Opportunity */}
         <Card className="bg-card border-border rounded-[1.5rem] p-4 shadow-sm">
           <CardContent className="p-0 space-y-1.5">

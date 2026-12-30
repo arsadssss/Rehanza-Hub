@@ -46,7 +46,7 @@ export function ProfitLossChart({ summary, loading, platform = 'Meesho' }: Profi
     {
       category: 'Total Sales',
       amount: totalSalesInvoice,
-      color: '#ff5a1f', // orange
+      color: 'var(--rehanza-chart)', // brand green
       type: 'Inflow',
     },
     {
@@ -76,7 +76,7 @@ export function ProfitLossChart({ summary, loading, platform = 'Meesho' }: Profi
     {
       category: 'Return Ship.',
       amount: costs.returnShippingCost, // Negative
-      color: '#ff5a1f', // orange
+      color: '#9b742d', // gold warning / expense
       type: 'Expense',
     },
     {

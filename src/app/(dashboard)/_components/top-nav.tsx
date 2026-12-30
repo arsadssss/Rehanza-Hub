@@ -179,10 +179,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
 
   return (
-    <div className="dashboard-shell flex min-h-screen w-full flex-col bg-[#e9e9eb] dark:bg-background md:h-dvh md:overflow-hidden md:p-4 lg:p-5">
-      <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col md:min-h-0">
+    <div className="dashboard-shell flex min-h-screen w-full flex-col bg-[#eaf6ee] dark:bg-background lg:h-dvh lg:overflow-hidden lg:p-4 xl:p-5">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col lg:min-h-0">
         {/* ===== Header: one white rounded-full pill bar (reference) ===== */}
-        <header className="mb-4 hidden shrink-0 items-center gap-3 rounded-full bg-card py-2 pl-4 pr-2 shadow-[0_1px_2px_rgba(16,16,16,0.04),0_16px_40px_rgba(16,16,16,0.08)] md:flex lg:pl-5">
+        <header className="mb-4 hidden shrink-0 items-center gap-3 rounded-full bg-card py-2 pl-4 pr-2 shadow-[0_1px_2px_rgba(16,16,16,0.04),0_16px_40px_rgba(16,16,16,0.08)] lg:flex xl:pl-5">
           {/* Logo + brand */}
           <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5" title="Rehanza Hub">
             <span className="flex h-9 w-[116px] items-center justify-center overflow-hidden rounded-sm dark:bg-white">
@@ -192,7 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           {/* Center text pill nav — active = black pill (reference) */}
-          <nav ref={headerGlide.containerRef as any} className="relative mx-auto flex items-center gap-0.5" aria-label="Primary">
+          <nav ref={headerGlide.containerRef as any} className="relative mx-auto flex items-center gap-0.5 min-w-0" aria-label="Primary">
             <span aria-hidden className={glidePillClass} style={headerGlide.pillStyle} />
             {primaryNavItems.map((item, i) => {
               const isActive = isItemActive(item.href);
@@ -204,14 +204,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   title={item.label}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'relative z-10 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition-colors duration-200 lg:px-4',
+                    'relative z-10 whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold transition-colors duration-200 xl:px-3.5 2xl:px-4',
                     isActive
                       ? 'text-background delay-100'
                       : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
                   )}
                 >
-                  <span className="hidden lg:inline">{item.label}</span>
-                  <span className="lg:hidden">{item.label.split(' ')[0]}</span>
+                  <span className="hidden xl:inline">{item.label}</span>
+                  <span className="xl:hidden">{item.label.split(' ')[0]}</span>
                 </Link>
               );
             })}
@@ -223,7 +223,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/marketplace"
               title="Open Rehanza Store orders"
-              className="hidden h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-black text-primary-foreground shadow-[0_8px_20px_rgba(255,90,31,0.30)] transition-all hover:bg-primary/90 active:scale-95 2xl:flex"
+              className="hidden h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-black text-primary-foreground shadow-[0_8px_20px_rgba(8,115,70,0.30)] transition-all hover:bg-primary/90 active:scale-95 2xl:flex"
             >
               <Plus className="h-4 w-4" />
               New Order
@@ -243,7 +243,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search orders..."
                   aria-label="Search orders"
-                  className="h-10 w-52 rounded-full border-2 border-foreground/80 bg-card pl-4 pr-11 text-sm font-medium text-foreground outline-none transition-all placeholder:text-muted-foreground focus:w-64 focus:border-primary xl:w-64 xl:focus:w-80"
+                  className="h-10 w-36 rounded-full border-2 border-foreground/80 bg-card pl-4 pr-11 text-sm font-medium text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary xl:w-44 xl:focus:w-52 2xl:w-64 2xl:focus:w-72"
                 />
                 <button
                   type="submit"
@@ -405,7 +405,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-0 flex-1 gap-4">
           {/* Left rail: floating white pill bar + separate bottom pill (reference) */}
           <aside
-            className="hidden shrink-0 flex-col items-center md:flex"
+            className="hidden shrink-0 flex-col items-center lg:flex"
             aria-label="Quick navigation"
           >
             <div className="flex flex-col items-center gap-1 rounded-full bg-card p-1.5 shadow-[0_1px_2px_rgba(16,16,16,0.04),0_16px_40px_rgba(16,16,16,0.08)]">
@@ -458,8 +458,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </aside>
 
           {/* Content on the gray canvas; cards provide the white surfaces */}
-          <main className="relative flex min-w-0 flex-1 flex-col md:overflow-y-auto md:pr-1 [scrollbar-width:thin]">
-            <div className="w-full flex-1 pb-28 md:pb-2">{children}</div>
+          <main className="relative flex min-w-0 flex-1 flex-col lg:overflow-y-auto lg:pr-1 [scrollbar-width:thin]">
+            <div className="w-full flex-1 pb-28 lg:pb-2">{children}</div>
           </main>
         </div>
 

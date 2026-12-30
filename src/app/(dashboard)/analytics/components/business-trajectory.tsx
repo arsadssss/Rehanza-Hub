@@ -130,7 +130,7 @@ export function BusinessTrajectory({
               type="monotone"
               dataKey="costRatio"
               name="Cost Ratio %"
-              stroke="#ff5a1f"
+              stroke="var(--rehanza-chart)"
               strokeWidth={1.5}
               strokeDasharray="4 4"
               dot={false}

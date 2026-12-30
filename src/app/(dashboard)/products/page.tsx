@@ -315,7 +315,7 @@ export default function ProductsPage() {
             {importing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
             Import JSON
           </Button>
-          <Button className="rounded-full bg-[#ff5a1f] text-white hover:bg-[#e64d15]" onClick={openAdd}>
+          <Button className="rounded-full bg-[#087346] text-white hover:bg-[#147b4f]" onClick={openAdd}>
             <Plus className="mr-2 h-4 w-4" /> Add Listing
           </Button>
         </div>

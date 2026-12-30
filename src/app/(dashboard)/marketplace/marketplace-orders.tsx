@@ -286,7 +286,7 @@ export function MarketplaceOrders() {
           </p>
         </div>
         <Button
-          className="rounded-full bg-[#ff5a1f] text-white hover:bg-[#e64d15]"
+          className="rounded-full bg-[#087346] text-white hover:bg-[#147b4f]"
           onClick={openAdd}
         >
           <Plus className="mr-2 h-4 w-4" /> Add Order
@@ -534,7 +534,7 @@ export function MarketplaceOrders() {
               Cancel
             </Button>
             <Button
-              className="rounded-full bg-[#ff5a1f] text-white hover:bg-[#e64d15]"
+              className="rounded-full bg-[#087346] text-white hover:bg-[#147b4f]"
               disabled={saving}
               onClick={save}
             >

@@ -72,9 +72,9 @@ export function ReturnRtoDamage({ report, loading }: ReturnRtoDamageProps) {
       </CardHeader>
 
       {/* Hero Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="crm-kpi-grid crm-kpi-grid--three grid grid-cols-3 gap-1.5 sm:gap-4">
         {/* Delivery Failure Rate */}
-        <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
+        <div className="p-2 sm:p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               Overall Failure Rate
@@ -90,7 +90,7 @@ export function ReturnRtoDamage({ report, loading }: ReturnRtoDamageProps) {
         </div>
 
         {/* Customer Return Damage */}
-        <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
+        <div className="p-2 sm:p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               Customer Return Waste
@@ -106,7 +106,7 @@ export function ReturnRtoDamage({ report, loading }: ReturnRtoDamageProps) {
         </div>
 
         {/* RTO Courier Damage */}
-        <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
+        <div className="p-2 sm:p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               RTO Courier Burn

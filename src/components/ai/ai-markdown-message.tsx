@@ -83,7 +83,7 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     // Headers
     if (trimmed.startsWith("### ")) {
       blocks.push(
-        <h4 key={blockKey++} className="text-sm font-bold text-orange-700 mt-3 mb-1.5 flex items-center gap-1.5">
+        <h4 key={blockKey++} className="text-sm font-bold text-[#087346] mt-3 mb-1.5 flex items-center gap-1.5">
           {renderInlineFormatting(trimmed.slice(4))}
         </h4>
       );
@@ -109,7 +109,7 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     // Blockquotes
     if (trimmed.startsWith("> ")) {
       blocks.push(
-        <blockquote key={blockKey++} className="my-2 pl-3 border-l-2 border-orange-500 bg-orange-50 py-1.5 pr-2 rounded-r-lg text-xs italic text-neutral-800">
+        <blockquote key={blockKey++} className="my-2 pl-3 border-l-2 border-[#147b4f] bg-[#eef8f2] py-1.5 pr-2 rounded-r-lg text-xs italic text-neutral-800">
           {renderInlineFormatting(trimmed.slice(2))}
         </blockquote>
       );
@@ -120,7 +120,7 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
       blocks.push(
         <div key={blockKey++} className="flex items-start gap-2 my-1 text-xs text-neutral-800 pl-1">
-          <span className="h-1.5 w-1.5 rounded-full bg-orange-500 mt-1.5 shrink-0" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#147b4f] mt-1.5 shrink-0" />
           <div className="flex-1">{renderInlineFormatting(trimmed.slice(2))}</div>
         </div>
       );
@@ -132,7 +132,7 @@ export function AiMarkdownMessage({ content }: AiMarkdownMessageProps) {
     if (numMatch) {
       blocks.push(
         <div key={blockKey++} className="flex items-start gap-2 my-1 text-xs text-neutral-800 pl-1">
-          <span className="font-bold text-orange-700 shrink-0">{numMatch[1]}.</span>
+          <span className="font-bold text-[#087346] shrink-0">{numMatch[1]}.</span>
           <div className="flex-1">{renderInlineFormatting(numMatch[2])}</div>
         </div>
       );
@@ -177,7 +177,7 @@ function renderInlineFormatting(text: string): React.ReactNode {
       );
     } else if (token.startsWith("`") && token.endsWith("`")) {
       parts.push(
-        <code key={match.index} className="px-1.5 py-0.5 rounded bg-orange-100 text-orange-900 text-[11px] font-mono">
+        <code key={match.index} className="px-1.5 py-0.5 rounded bg-[#e1f3e8] text-[#087346] text-[11px] font-mono">
           {token.slice(1, -1)}
         </code>
       );

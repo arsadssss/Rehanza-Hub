@@ -40,6 +40,7 @@ type RecentPayout = {
 type OverviewCard = {
   title: string;
   subtitle?: string;
+  compactSubtitle?: string;
   value: number | null;
   icon: React.ElementType;
   tone: 'black' | 'orange' | 'white';
@@ -148,6 +149,7 @@ export function FinanceOverview() {
     {
       title: 'Total Payment Received',
       subtitle: 'Selected account · all time',
+      compactSubtitle: 'Selected account · all time',
       value: totalReceived,
       icon: Wallet,
       tone: 'black',
@@ -156,6 +158,7 @@ export function FinanceOverview() {
     {
       title: 'Net Cash Flow',
       subtitle: 'Received from both accounts − total expenses',
+      compactSubtitle: 'Both accounts − expenses',
       value: netCashFlow,
       icon: TrendingUp,
       tone: 'orange',
@@ -164,6 +167,7 @@ export function FinanceOverview() {
     {
       title: 'Total Expenses',
       subtitle: 'All business expenses · all time',
+      compactSubtitle: 'All business · all time',
       value: totalExpenses,
       icon: ArrowDownCircle,
       tone: 'white',
@@ -220,45 +224,45 @@ export function FinanceOverview() {
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       {/* Headline cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+      <div className="grid min-w-0 grid-cols-3 gap-1.5 sm:gap-4 lg:gap-6">
         {cards.map((card) => (
           <Link key={card.title} href={card.href} className="block min-w-0 focus:outline-none">
             <Card
               className={cn(
-                'h-full overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(16,16,16,0.12)]',
+                'h-full min-w-0 overflow-hidden rounded-2xl sm:rounded-[1.5rem] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(16,16,16,0.12)]',
                 card.tone === 'black' && 'finexy-card-black',
                 card.tone === 'orange' && 'finexy-card-orange'
               )}
             >
               {loading ? (
-                <div className="p-6 flex items-center justify-between">
+                <div className="min-h-[104px] p-2.5 sm:min-h-0 sm:p-6 flex items-center justify-center sm:justify-between">
                   <Skeleton className={cn("h-10 w-40 max-w-full", card.tone === 'white' ? "bg-muted" : "bg-white/20")} />
                 </div>
               ) : (
-                <div className="p-5 sm:p-6 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className={cn("text-[11px] font-black uppercase tracking-[0.14em]", card.tone === 'white' ? "text-muted-foreground" : "finexy-sub")}>
+                <div className="relative min-h-[104px] p-2 sm:min-h-0 sm:p-4 lg:p-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-1 sm:gap-2 lg:gap-3">
+                  <div className="min-w-0 flex flex-col">
+                    <h3 className={cn("order-1 min-h-[2.25em] pr-5 text-[9px] leading-[1.12] font-black uppercase tracking-normal sm:min-h-0 sm:pr-0 sm:text-[11px] sm:tracking-[0.14em]", card.tone === 'white' ? "text-muted-foreground" : "finexy-sub")}>
                       {card.title}
                     </h3>
                     {card.subtitle && (
-                      <p className={cn("text-[11px] font-semibold mt-0.5", card.tone === 'white' ? "text-muted-foreground" : "finexy-sub")}>{card.subtitle}</p>
+                      <p title={card.subtitle} className={cn("order-3 mt-1.5 text-[9px] leading-tight font-medium break-words sm:order-2 sm:mt-0.5 sm:text-[11px] sm:font-semibold", card.tone === 'white' ? "text-muted-foreground" : "finexy-sub")}><span className="sm:hidden">{card.compactSubtitle ?? card.subtitle}</span><span className="hidden sm:inline">{card.subtitle}</span></p>
                     )}
                     {card.value === null ? (
-                      <p className={cn("text-3xl sm:text-4xl font-black font-headline tracking-tight mt-2", card.tone === 'white' ? "text-foreground" : "!text-white")}>
+                      <p className={cn("order-2 text-[clamp(11px,4.1vw,18px)] leading-tight font-black font-headline tracking-tight tabular-nums mt-1 sm:order-3 sm:mt-2 sm:text-2xl lg:text-4xl", card.tone === 'white' ? "text-foreground" : "!text-white")}>
                         —
                       </p>
                     ) : (
                       <AnimatedINR
                         value={card.value}
                         className={cn(
-                          "block text-[28px] leading-tight sm:text-4xl font-black font-headline tracking-tight mt-2 break-words",
+                          "order-2 block text-[clamp(11px,4.1vw,18px)] leading-tight font-black font-headline tracking-tight tabular-nums mt-1 break-words sm:order-3 sm:mt-2 sm:text-2xl lg:text-4xl",
                           card.tone === 'white' ? "text-foreground" : "!text-white"
                         )}
                       />
                     )}
                   </div>
-                  <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", card.tone === 'white' ? "bg-primary/10 text-primary" : "bg-white/15 text-white")}>
-                      <card.icon className="h-5 w-5" />
+                  <div className={cn("absolute right-2 top-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full sm:static sm:h-9 sm:w-9 lg:h-10 lg:w-10", card.tone === 'white' ? "bg-primary/10 text-primary" : "bg-white/15 text-white")}>
+                      <card.icon className="h-3 w-3 sm:h-5 sm:w-5" />
                     </div>
                 </div>
               )}
@@ -286,13 +290,13 @@ export function FinanceOverview() {
             </div>
             <Link
               href="/finance?tab=payouts"
-              className="inline-flex items-center gap-1 text-xs font-black text-[#ff5a1f] hover:underline shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-black text-[#087346] hover:underline shrink-0"
             >
               View payouts <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-5 sm:p-6">
+          <div className="crm-kpi-grid grid grid-cols-2 gap-2 sm:gap-4 p-3 sm:p-6">
             {loading
               ? PLATFORMS.map((platform) => (
                   <Skeleton key={platform} className="h-28 w-full rounded-[1.25rem]" />
@@ -306,10 +310,10 @@ export function FinanceOverview() {
                     <Link
                       key={row.platform}
                       href="/finance?tab=payouts"
-                      className="block min-w-0 rounded-[1.25rem] border border-border bg-muted/40 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:bg-muted/70 focus:outline-none"
+                      className="block min-w-0 rounded-[1.25rem] border border-border bg-muted/40 p-2.5 sm:p-4 transition-all duration-300 hover:-translate-y-0.5 hover:bg-muted/70 focus:outline-none"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-black uppercase tracking-[0.14em] text-muted-foreground truncate">
+                      <div className="flex flex-wrap items-center justify-between gap-1 sm:gap-2">
+                        <span className="min-w-0 text-[10px] sm:text-[11px] font-black uppercase tracking-normal sm:tracking-[0.14em] text-muted-foreground">
                           {row.platform}
                         </span>
                         <span className="rounded-full bg-card border border-border px-2 py-0.5 text-[10px] font-bold text-muted-foreground shrink-0">
@@ -322,7 +326,7 @@ export function FinanceOverview() {
                       />
                       <div className="mt-3 h-1.5 rounded-full bg-border/70 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#ff5a1f] animate-progress-grow"
+                          className="h-full rounded-full bg-[#087346] animate-progress-grow"
                           style={{ width: `${share}%` }}
                         />
                       </div>
@@ -349,7 +353,7 @@ export function FinanceOverview() {
             </div>
             <Link
               href="/finance?tab=payouts"
-              className="inline-flex items-center gap-1 text-xs font-black text-[#ff5a1f] hover:underline shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-black text-[#087346] hover:underline shrink-0"
             >
               View all <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -420,7 +424,7 @@ export function FinanceOverview() {
                     </p>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[#ff5a1f]" />
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#087346]" />
               </div>
             </Card>
           </Link>

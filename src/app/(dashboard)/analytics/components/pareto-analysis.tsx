@@ -57,9 +57,9 @@ export function ParetoAnalysis({ pareto, loading }: ParetoAnalysisProps) {
         </div>
       </CardHeader>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="crm-kpi-grid crm-kpi-grid--three grid grid-cols-3 gap-1.5 sm:gap-4">
         {/* Revenue Concentration */}
-        <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
+        <div className="p-2 sm:p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               Top 20% Revenue Share
@@ -75,7 +75,7 @@ export function ParetoAnalysis({ pareto, loading }: ParetoAnalysisProps) {
         </div>
 
         {/* Profit Concentration */}
-        <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
+        <div className="p-2 sm:p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               Top 20% Margin Share
@@ -91,7 +91,7 @@ export function ParetoAnalysis({ pareto, loading }: ParetoAnalysisProps) {
         </div>
 
         {/* Return Concentration */}
-        <div className="p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
+        <div className="p-2 sm:p-4 rounded-2xl bg-muted/50 border border-border space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               Top 20% Return Share

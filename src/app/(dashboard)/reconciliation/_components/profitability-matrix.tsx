@@ -27,7 +27,7 @@ interface ProfitabilityMatrixProps {
 const DECISION_COLOR_MAP: Record<DecisionState, string> = {
   SCALE: '#10B981', // green
   HEALTHY: '#111111', // black
-  MONITOR: '#ff5a1f', // orange
+  MONITOR: '#9b742d', // orange
   REVIEW: '#F59E0B', // amber
   STOP: '#F43F5E', // rose
 };

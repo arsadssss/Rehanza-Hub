@@ -16,7 +16,7 @@ interface LossConcentrationProps {
 
 const CLASSIFICATION_COLORS: Record<string, { bg: string; text: string; bar: string }> = {
   Cost: { bg: 'bg-rose-500/10 text-rose-600', text: 'text-rose-600', bar: 'bg-rose-500' },
-  Logistics: { bg: 'bg-orange-500/10 text-orange-300', text: 'text-orange-400', bar: 'bg-orange-500' },
+  Logistics: { bg: 'bg-[#9b742d]/10 text-[#8a621d] dark:text-amber-200', text: 'text-[#8a621d] dark:text-amber-200', bar: 'bg-[#9b742d]' },
   Marketing: { bg: 'bg-pink-500/10 text-pink-300', text: 'text-pink-400', bar: 'bg-pink-500' },
   Penalty: { bg: 'bg-red-500/10 text-red-300', text: 'text-red-400', bar: 'bg-red-600' },
   Fee: { bg: 'bg-amber-500/10 text-amber-600', text: 'text-amber-600', bar: 'bg-amber-500' },
