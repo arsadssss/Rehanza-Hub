@@ -16,6 +16,7 @@ import { ImportMeeshoDialog } from '@/app/(dashboard)/reconciliation/_components
 import { ImportHistory, UploadRecord } from '@/app/(dashboard)/reconciliation/_components/import-history';
 import { SkuCostMaster } from '@/app/(dashboard)/reconciliation/_components/sku-cost-master';
 import { FinancialDashboard } from '@/app/(dashboard)/reconciliation/_components/financial-dashboard';
+import { ProfitLossSection } from '@/app/(dashboard)/reconciliation/_components/profit-loss-section';
 import { ResetReconciliationDialog } from '@/app/(dashboard)/reconciliation/_components/reset-reconciliation-dialog';
 import { cn } from '@/lib/utils';
 import { apiFetch, clearApiFetchCache } from '@/lib/apiFetch';
@@ -217,9 +218,10 @@ export function ReconciliationContent() {
     setFinancialRefreshTrigger((prev) => prev + 1);
   };
 
-  const handleSummaryChange = useCallback((s: any) => {
-    if (s) setNetProfit(s.finalPayoutNetProfit);
-  }, []);
+  // Header badge hamesha All Time net profit dikhata hai (selected
+  // platform + account). Period filter badalne par badge nahi badalta,
+  // warna Sir ko lagta hai all-time profit badal gaya.
+  const handleSummaryChange = useCallback((_s: any) => {}, []);
 
   const handleResetComplete = () => {
     clearApiFetchCache();
@@ -343,7 +345,7 @@ export function ReconciliationContent() {
             )}
           >
             <span className="text-[9px] font-black uppercase tracking-wider text-muted-foreground leading-tight">
-              NET PROFIT
+              ALL TIME NET PROFIT · {platform.toUpperCase()}
             </span>
             <span
               className={cn(
@@ -407,6 +409,16 @@ export function ReconciliationContent() {
 
       {activeAccountId && (
         <>
+          {/* 0. PROFIT & LOSS — month-wise, combined + separate filters */}
+          <ProfitLossSection
+            accounts={
+              accounts.length > 0
+                ? accounts
+                : [{ id: activeAccountId, name: activeAccountName }]
+            }
+            refreshTrigger={financialRefreshTrigger}
+          />
+
           {/* 1. SKU COST MASTER (Persistent unit economics & packaging setup) */}
           <section id="sku-cost-master-section" className="space-y-4 scroll-mt-6">
             <div className="flex items-center gap-2">
