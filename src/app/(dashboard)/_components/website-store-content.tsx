@@ -54,7 +54,7 @@ const STATUS_STYLES: Record<string, string> = {
   processing: 'border-amber-500/30 bg-amber-500/10 text-amber-700',
   completed: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700',
   cancelled: 'border-red-500/30 bg-red-500/10 text-red-700',
-  refunded: 'border-orange-500/30 bg-orange-500/10 text-orange-700',
+  refunded: 'border-[#9b742d]/30 bg-[#9b742d]/10 text-[#785616]',
   pending: 'border-border bg-muted text-muted-foreground',
   'on-hold': 'border-amber-500/30 bg-amber-500/10 text-yellow-700',
   failed: 'border-red-500/30 bg-red-500/10 text-red-700',

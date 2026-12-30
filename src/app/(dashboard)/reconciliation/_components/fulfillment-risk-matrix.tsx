@@ -26,7 +26,7 @@ interface FulfillmentRiskMatrixProps {
 const DECISION_COLOR_MAP: Record<DecisionState, string> = {
   SCALE: '#10B981',
   HEALTHY: '#111111',
-  MONITOR: '#ff5a1f',
+  MONITOR: '#9b742d',
   REVIEW: '#F59E0B',
   STOP: '#F43F5E',
 };

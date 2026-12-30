@@ -27,7 +27,7 @@ interface DailyFinancialTrendsProps {
 
 const SERIES = [
   { key: 'all', label: 'All', dot: null },
-  { key: 'revenue', label: 'Revenue', dot: '#ff5a1f' },
+  { key: 'revenue', label: 'Revenue', dot: 'var(--rehanza-chart)' },
   { key: 'settlement', label: 'Settlement', dot: '#111111' },
   { key: 'profit', label: 'Profit', dot: '#10b981' },
 ] as const;
@@ -44,7 +44,7 @@ type RangeKey = (typeof RANGES)[number]['key'];
 
 /**
  * Reference "Total Income" chart card: title + subtitle, legend dots,
- * smooth wave (area) lines — Revenue orange, Settlement black, Profit green.
+ * smooth wave (area) lines — Revenue brand green, Settlement black, Profit green.
  * Not stacked: daily settlement (SUM(payment)) is far smaller than daily
  * revenue (SUM(supplier price) over all orders incl. returns/RTO), so each
  * series keeps its own wave on the shared scale with a light gradient fill.
@@ -134,7 +134,7 @@ export function DailyFinancialTrends({
         {/* Legend with period totals */}
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-bold text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#ff5a1f]" />
+            <span className="h-2 w-2 rounded-full bg-[var(--rehanza-chart)]" />
             Revenue <span className="font-black text-foreground">{formatINR(totalRevenue)}</span>
           </span>
           <span className="flex items-center gap-1.5">
@@ -203,8 +203,8 @@ export function DailyFinancialTrends({
               <ComposedChart data={chartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="trendRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#ff5a1f" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="#ff5a1f" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="var(--rehanza-chart)" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="var(--rehanza-chart)" stopOpacity={0.02} />
                   </linearGradient>
                   <linearGradient id="trendSettlement" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#111111" stopOpacity={0.18} />
@@ -232,7 +232,7 @@ export function DailyFinancialTrends({
                 />
                 <ReferenceLine y={0} stroke="rgba(120,120,130,0.35)" strokeDasharray="3 3" />
                 <Tooltip
-                  cursor={{ stroke: 'rgba(255,90,31,0.35)', strokeDasharray: '3 3' }}
+                  cursor={{ stroke: 'rgba(0,44,20,0.35)', strokeDasharray: '3 3' }}
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
                       return (
@@ -278,7 +278,7 @@ export function DailyFinancialTrends({
                     type="monotone"
                     dataKey="revenue"
                     name="revenue"
-                    stroke="#ff5a1f"
+                    stroke="var(--rehanza-chart)"
                     strokeWidth={2.5}
                     fill="url(#trendRevenue)"
                     dot={false}

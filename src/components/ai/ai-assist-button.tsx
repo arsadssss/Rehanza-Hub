@@ -18,7 +18,7 @@ export function AiAssistButton({ isOpen, onClick, className }: AiAssistButtonPro
       className={cn(
         "relative group overflow-hidden h-11 px-5 rounded-full font-black text-xs uppercase tracking-wider flex items-center gap-2.5 transition-all duration-300 active:scale-[0.98]",
         isOpen
-          ? "bg-primary text-primary-foreground shadow-[0_8px_20px_rgba(255,90,31,0.35)]"
+          ? "bg-primary text-primary-foreground shadow-[0_8px_20px_rgba(0,44,20,0.35)]"
           : "bg-foreground text-background hover:opacity-90 shadow-[0_8px_20px_rgba(16,16,16,0.18)]",
         className
       )}
@@ -37,8 +37,8 @@ export function AiAssistButton({ isOpen, onClick, className }: AiAssistButtonPro
           )}
         />
         <span className="absolute -top-0.5 -right-0.5 hidden">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-500 opacity-75" />
-          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-orange-400" />
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#f2f7f2]0 opacity-75" />
+          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#428660]" />
         </span>
       </div>
 

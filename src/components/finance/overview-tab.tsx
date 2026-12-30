@@ -286,7 +286,7 @@ export function FinanceOverview() {
             </div>
             <Link
               href="/finance?tab=payouts"
-              className="inline-flex items-center gap-1 text-xs font-black text-[#ff5a1f] hover:underline shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-black text-[#002c14] hover:underline shrink-0"
             >
               View payouts <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -322,7 +322,7 @@ export function FinanceOverview() {
                       />
                       <div className="mt-3 h-1.5 rounded-full bg-border/70 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#ff5a1f] animate-progress-grow"
+                          className="h-full rounded-full bg-[#002c14] animate-progress-grow"
                           style={{ width: `${share}%` }}
                         />
                       </div>
@@ -349,7 +349,7 @@ export function FinanceOverview() {
             </div>
             <Link
               href="/finance?tab=payouts"
-              className="inline-flex items-center gap-1 text-xs font-black text-[#ff5a1f] hover:underline shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-black text-[#002c14] hover:underline shrink-0"
             >
               View all <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -420,7 +420,7 @@ export function FinanceOverview() {
                     </p>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[#ff5a1f]" />
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#002c14]" />
               </div>
             </Card>
           </Link>

@@ -295,8 +295,8 @@ export function ExpensesContent() {
                   <AreaChart data={trendData} margin={{ top: 24, right: 10, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#ff5a1f" stopOpacity={0.3}/>
-                        <stop offset="95%" stopColor="#ff5a1f" stopOpacity={0}/>
+                        <stop offset="5%" stopColor="#002c14" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#002c14" stopOpacity={0}/>
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
@@ -318,7 +318,7 @@ export function ExpensesContent() {
                     <Area 
                       type="monotone" 
                       dataKey="total" 
-                      stroke="#ff5a1f" 
+                      stroke="#002c14"
                       strokeWidth={3}
                       fillOpacity={1} 
                       fill="url(#colorTotal)" 
@@ -398,7 +398,7 @@ export function ExpensesContent() {
                     <span className="rounded-full bg-muted text-muted-foreground px-4 py-2 text-xs font-black">
                       {expenses.length} entries
                     </span>
-                    <span className="rounded-full bg-[#ff5a1f]/10 text-[#ff5a1f] px-4 py-2 text-xs font-black">
+                    <span className="rounded-full bg-[#002c14]/10 text-[#002c14] px-4 py-2 text-xs font-black">
                       Biggest · {formatINR(Math.max(...expenses.map(e => Number(e.amount || 0))))}
                     </span>
                     <span className="rounded-full bg-muted text-muted-foreground px-4 py-2 text-xs font-black">

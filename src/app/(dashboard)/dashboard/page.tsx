@@ -369,7 +369,7 @@ const SmallCard = ({
         )}
         {!loading && spark && spark.length >= 2 ? (
           <div className="mt-3 min-h-[36px] flex-1">
-            <Sparkline data={spark} stroke={sparkStroke || (isDark ? '#ffffff' : '#ff5a1f')} />
+            <Sparkline data={spark} stroke={sparkStroke || (isDark ? '#ffffff' : 'var(--rehanza-chart)')} />
           </div>
         ) : !loading && detail ? (
           <div className="mt-3 flex-1">
@@ -377,7 +377,7 @@ const SmallCard = ({
             {typeof progress === 'number' && (
               <div className={cn('mt-2 h-1.5 overflow-hidden rounded-full', isDark ? 'bg-white/15' : 'bg-border/70')}>
                 <div
-                  className="h-full rounded-full bg-[#ff5a1f] animate-progress-grow"
+                  className="h-full rounded-full bg-[#002c14] animate-progress-grow"
                   style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
                 />
               </div>

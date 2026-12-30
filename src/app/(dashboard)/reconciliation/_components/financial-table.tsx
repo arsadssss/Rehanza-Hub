@@ -28,7 +28,7 @@ const CLASSIFICATION_STYLES: Record<string, { bg: string; text: string; border: 
   Cost: { bg: 'bg-rose-500/10', text: 'text-rose-600', border: 'border-rose-400/30' },
   Fee: { bg: 'bg-amber-500/10', text: 'text-amber-600', border: 'border-amber-400/30' },
   Tax: { bg: 'bg-primary/10', text: 'text-primary', border: 'border-primary/30' },
-  Recovery: { bg: 'bg-orange-500/15', text: 'text-orange-300', border: 'border-orange-400/30' },
+  Recovery: { bg: 'bg-[#9b742d]/15', text: 'text-[#8a621d] dark:text-amber-200', border: 'border-[#9b742d]/30' },
   Profit: { bg: 'bg-emerald-500/10', text: 'text-emerald-600', border: 'border-emerald-400/30' },
 };
 
