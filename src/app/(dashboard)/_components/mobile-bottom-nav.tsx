@@ -63,7 +63,7 @@ export function MobileBottomNav() {
   return (
     <>
       {moreOpen && (
-        <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setMoreOpen(false)}>
+        <div className="fixed inset-0 z-40 bg-black/30 md:hidden" onClick={() => setMoreOpen(false)}>
           <div
             className="absolute bottom-24 left-3 right-3 rounded-3xl border border-border bg-card p-3 shadow-[0_12px_32px_rgba(16,16,16,0.16)]"
             onClick={(e) => e.stopPropagation()}
@@ -100,7 +100,7 @@ export function MobileBottomNav() {
           </div>
         </div>
       )}
-      <nav ref={containerRef as any} className="crm-mobile-nav fixed bottom-3 left-3 right-3 z-50 flex h-16 items-center justify-around rounded-full border border-border bg-card/95 px-2 shadow-[0_12px_32px_rgba(16,16,16,0.12)] backdrop-blur-xl lg:hidden">
+      <nav ref={containerRef as any} className="fixed bottom-3 left-3 right-3 z-50 flex h-16 items-center justify-around rounded-full border border-border bg-card/95 px-2 shadow-[0_12px_32px_rgba(16,16,16,0.12)] backdrop-blur-xl md:hidden">
         <span aria-hidden className={glidePillClass} style={{ ...pillStyle, height: 32, marginTop: 6 }} />
         {bottomNavItems.map((item, i) => {
           const isActive = isItemActive(item.href);

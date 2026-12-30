@@ -27,7 +27,7 @@ export function MobileHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center gap-2.5 border-b border-border bg-card/95 px-4 backdrop-blur-xl lg:hidden">
+    <header className="sticky top-0 z-40 flex h-16 items-center gap-2.5 border-b border-border bg-card/95 px-4 backdrop-blur-xl md:hidden">
       <Link href="/dashboard" className="flex shrink-0 items-center gap-2" aria-label="Rehanza Hub">
         <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary/10">
           <Image

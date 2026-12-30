@@ -18,8 +18,8 @@ html {
   background-color: #0c0c0d;
   color: #f5f5f4;
   background-image:
-    radial-gradient(60rem 30rem at 85% -10%, rgba(8,115,70, 0.14), transparent 60%),
-    radial-gradient(50rem 26rem at -10% 30%, rgba(8,115,70, 0.05), transparent 60%);
+    radial-gradient(60rem 30rem at 85% -10%, rgba(255, 90, 31, 0.14), transparent 60%),
+    radial-gradient(50rem 26rem at -10% 30%, rgba(255, 90, 31, 0.05), transparent 60%);
   background-position: center center;
   background-repeat: no-repeat;
   background-attachment: fixed;
@@ -40,29 +40,28 @@ body > * {
 
 @layer base {
   :root {
-    /* Finexy design tokens: classic brand accent follows the existing REHANZA logo. */
-    --rehanza-chart: #147b4f;
+    /* Finexy design tokens (classic = default light) */
     --background: 240 5% 96%;
     --foreground: 0 0% 8%;
     --card: 0 0% 100%;
     --card-foreground: 0 0% 8%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 8%;
-    --primary: 155 87% 24%;
+    --primary: 18 100% 56%;
     --primary-foreground: 0 0% 100%;
     --secondary: 240 5% 94%;
     --secondary-foreground: 0 0% 12%;
     --muted: 240 5% 94%;
     --muted-foreground: 240 4% 42%;
-    --accent: 143 43% 92%;
-    --accent-foreground: 155 87% 24%;
+    --accent: 18 100% 95%;
+    --accent-foreground: 18 90% 42%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
     --border: 240 6% 91%;
     --input: 240 6% 90%;
-    --ring: 155 87% 24%;
+    --ring: 18 100% 56%;
     --radius: 1.25rem;
-    --finexy-orange: #087346;
+    --finexy-orange: #ff5a1f;
     --finexy-black: #111111;
     --finexy-canvas: #f4f4f5;
 
@@ -73,9 +72,9 @@ body > * {
     --sidebar-accent: 240 5% 94%;
     --sidebar-accent-foreground: 0 0% 8%;
     --sidebar-border: 240 6% 91%;
-    --sidebar-ring: 155 87% 24%;
+    --sidebar-ring: 18 100% 56%;
 
-    --chart-1: 155 87% 24%;
+    --chart-1: 18 100% 56%;
     --chart-2: 0 0% 8%;
     --chart-3: 160 84% 39%;
     --chart-4: 38 92% 50%;
@@ -84,41 +83,40 @@ body > * {
 
   .dark {
     /* Dark Glass — dark variant of the Finexy system */
-    --rehanza-chart: #7de4ab;
     --background: 240 4% 6%;
     --foreground: 0 0% 96%;
     --card: 240 4% 10%;
     --card-foreground: 0 0% 96%;
     --popover: 240 4% 10%;
     --popover-foreground: 0 0% 96%;
-    --primary: 155 87% 24%;
+    --primary: 18 100% 56%;
     --primary-foreground: 0 0% 100%;
     --secondary: 240 4% 15%;
     --secondary-foreground: 0 0% 96%;
     --muted: 240 4% 15%;
     --muted-foreground: 240 5% 65%;
-    --accent: 153 36% 17%;
-    --accent-foreground: 143 35% 77%;
+    --accent: 18 60% 16%;
+    --accent-foreground: 18 100% 72%;
     --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 100%;
     --border: 240 4% 18%;
     --input: 240 4% 18%;
-    --ring: 145 33% 59%;
+    --ring: 18 100% 56%;
     --radius: 1.25rem;
-    --finexy-orange: #087346;
+    --finexy-orange: #ff5a1f;
     --finexy-black: #111111;
     --finexy-canvas: #0c0c0d;
 
     --sidebar-background: 240 4% 9%;
     --sidebar-foreground: 0 0% 96%;
-    --sidebar-primary: 154 44.4% 28.2%;
+    --sidebar-primary: 18 100% 56%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 240 4% 15%;
     --sidebar-accent-foreground: 0 0% 96%;
     --sidebar-border: 240 4% 18%;
-    --sidebar-ring: 145 33% 59%;
+    --sidebar-ring: 18 100% 56%;
 
-    --chart-1: 145 33% 59%;
+    --chart-1: 18 100% 56%;
     --chart-2: 0 0% 92%;
     --chart-3: 160 84% 45%;
     --chart-4: 38 92% 55%;
@@ -699,7 +697,7 @@ body > * {
   --seller-card-soft: rgba(13, 20, 48, 0.45);
   --seller-border: rgba(148, 163, 184, 0.14);
   --seller-border-strong: rgba(148, 163, 184, 0.22);
-  --seller-accent: #087346;
+  --seller-accent: #ff5a1f;
   --seller-accent-2: #111111;
   --seller-cyan: #22d3ee;
   --seller-green: #10b981;
@@ -721,11 +719,11 @@ body > * {
 
 /* Primary CTA — blue→purple gradient with glow */
 .seller-btn-gradient {
-  background: #087346;
+  background: #ff5a1f;
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
-    0 10px 24px rgba(8,115,70, 0.35),
+    0 10px 24px rgba(255, 90, 31, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
   transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
@@ -733,7 +731,7 @@ body > * {
   filter: brightness(1.1);
   transform: translateY(-1px);
   box-shadow:
-    0 14px 30px rgba(8,115,70, 0.45),
+    0 14px 30px rgba(255, 90, 31, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .seller-btn-gradient:active {
@@ -772,7 +770,7 @@ body > * {
 
 /* "New" badge — small gradient pill */
 .seller-badge-new {
-  background: #087346;
+  background: #ff5a1f;
   color: #ffffff;
   box-shadow: 0 4px 14px rgba(124, 58, 237, 0.5);
 }
@@ -852,11 +850,11 @@ body > * {
 
 /* =========================================================
    FINEXY DESIGN SYSTEM — classic (light, default)
-   Light mint canvas, white rounded cards, emerald accent,
+   Off-white canvas, white rounded cards, orange accent,
    black cards, pill navigation. Dark Glass (.dark) keeps
    the dark variant above; blue theme untouched.
    ========================================================= */
-.theme-classic:not(.dark) .dashboard-shell { background: #eaf6ee; --background: 140 40% 94%; --finexy-canvas: #eaf6ee; }
+.theme-classic:not(.dark) .dashboard-shell { background: #e9e9eb; }
 .theme-classic:not(.dark) .glass-panel,
 .theme-classic:not(.dark) .glass-panel-soft,
 .theme-classic:not(.dark) .seller-card {
@@ -882,11 +880,11 @@ body > * {
   -webkit-backdrop-filter: none;
 }
 .theme-classic:not(.dark) .seller-btn-gradient {
-  background: #087346;
+  background: #ff5a1f;
   color: #ffffff;
-  border: 1px solid #087346;
+  border: 1px solid #ff5a1f;
   border-radius: 9999px;
-  box-shadow: 0 8px 20px rgba(8,115,70,0.30);
+  box-shadow: 0 8px 20px rgba(255,90,31,0.30);
 }
 .theme-classic:not(.dark) .seller-input {
   background: #f4f4f5;
@@ -896,11 +894,11 @@ body > * {
 .theme-classic:not(.dark) .seller-input::placeholder { color: #9c9ca3; }
 .theme-classic:not(.dark) .seller-input:focus {
   background: #ffffff;
-  border-color: #087346;
-  box-shadow: 0 0 0 3px rgba(8,115,70,0.16);
+  border-color: #ff5a1f;
+  box-shadow: 0 0 0 3px rgba(255,90,31,0.16);
 }
 .theme-classic:not(.dark) .seller-icon-chip { box-shadow: 0 6px 16px rgba(16,16,16,0.14); }
-.theme-classic:not(.dark) .seller-badge-new { background: #087346; box-shadow: none; }
+.theme-classic:not(.dark) .seller-badge-new { background: #ff5a1f; box-shadow: none; }
 
 /* Legacy dark utility classes -> light surfaces (all pages consistent) */
 .theme-classic:not(.dark) main .bg-slate-950\/60,
@@ -964,11 +962,11 @@ body > * {
 .theme-classic:not(.dark) main .text-indigo-300,
 .theme-classic:not(.dark) main .text-indigo-400,
 .theme-classic:not(.dark) main .text-cyan-300,
-.theme-classic:not(.dark) main .text-cyan-400 { color: #087346 !important; }
+.theme-classic:not(.dark) main .text-cyan-400 { color: #ff5a1f !important; }
 .theme-classic:not(.dark) main .bg-indigo-500\/10,
-.theme-classic:not(.dark) main .bg-cyan-500\/10 { background-color: rgba(8,115,70,0.10) !important; }
+.theme-classic:not(.dark) main .bg-cyan-500\/10 { background-color: rgba(255,90,31,0.10) !important; }
 .theme-classic:not(.dark) main .border-indigo-500\/30,
-.theme-classic:not(.dark) main .border-cyan-500\/30 { border-color: rgba(8,115,70,0.35) !important; }
+.theme-classic:not(.dark) main .border-cyan-500\/30 { border-color: rgba(255,90,31,0.35) !important; }
 .theme-classic:not(.dark) input:not([type="checkbox"]):not([type="radio"]),
 .theme-classic:not(.dark) textarea,
 .theme-classic:not(.dark) select {
@@ -979,8 +977,8 @@ body > * {
 .theme-classic:not(.dark) input:focus,
 .theme-classic:not(.dark) textarea:focus,
 .theme-classic:not(.dark) select:focus {
-  border-color: #087346;
-  box-shadow: 0 0 0 3px rgba(8,115,70,0.16);
+  border-color: #ff5a1f;
+  box-shadow: 0 0 0 3px rgba(255,90,31,0.16);
   outline: none;
 }
 .theme-classic:not(.dark) [role="dialog"] {
@@ -993,9 +991,9 @@ body > * {
 .theme-classic:not(.dark) table tbody tr:hover { background-color: #fafafa; }
 .theme-classic:not(.dark) .seller-table tbody tr:hover { background: #fafafa; }
 
-/* Finexy feature cards — black / emerald glow wallet cards (both themes) */
+/* Finexy feature cards — black / orange wallet cards (both themes) */
 .finexy-card-black { background: #111111 !important; border-color: #111111 !important; color: #ffffff; }
-.finexy-card-orange { background: linear-gradient(135deg, #147b4f 0%, #076741 100%) !important; border-color: rgba(28,162,99,.72) !important; color: #ffffff; box-shadow: 0 7px 24px rgba(20,123,79,.24), inset 0 1px 0 rgba(255,255,255,.17) !important; }
+.finexy-card-orange { background: linear-gradient(135deg, #ff6a2b, #ff4d0d) !important; border-color: #ff5a1f !important; color: #ffffff; }
 
 /*
   Contrast guard (QA 16 Dec 2026) — black-on-black amounts.
@@ -1003,7 +1001,7 @@ body > * {
   specificity up to 0-3-4 (e.g. `.theme-classic:not(.dark) main
   span.text-white:not(button *):not(a *)`, `main h3.text-white`), beating the
   old `.finexy-card-black .text-white` (0-2-0) rule — so h3/p/div/span amounts
-  on black/green cards rendered #141414 on #111111. The rules below are
+  on black/orange cards rendered #141414 on #111111. The rules below are
   theme-prefixed to outrank that remap in classic-light and blue themes (dark
   theme has no remap; the plain selector covers it and non-main surfaces).
   Nested light surfaces (e.g. a bg-white pill with text-black inside a black
@@ -1021,13 +1019,13 @@ html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange
 :is(.finexy-card-black, .finexy-card-orange) :is(.text-white, .font-black, h1, h2, h3, h4, h5, h6, p, span, div, td, th, li, a, button, label, small, strong, svg):not(:where(:is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background), :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white, .bg-card, .bg-muted, .bg-background) *, .text-black)) {
   color: #ffffff !important;
 }
-/* Secondary text on black/green cards: muted white, not full white */
+/* Secondary text on black/orange cards: muted white, not full white */
 html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.finexy-sub, .text-muted-foreground, .text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/80, .text-white\/90),
 html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.finexy-sub, .text-muted-foreground, .text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/80, .text-white\/90),
 :is(.finexy-card-black, .finexy-card-orange) :is(.finexy-sub, .text-muted-foreground, .text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-white\/50, .text-white\/60, .text-white\/70, .text-white\/80, .text-white\/90) {
   color: rgba(255, 255, 255, 0.74) !important;
 }
-/* Translucent chips/borders inside black/green cards: the legacy remap turns
+/* Translucent chips/borders inside black/orange cards: the legacy remap turns
    bg-white/5|/10 into near-white #f6f6f7 and border-white/* into #ececee,
    which hides white icons/text on the chip. Restore translucency. */
 html.theme-classic:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange) :is(.bg-white\/5, .bg-white\/10, .bg-white\/\[0\.02\], .bg-white\/\[0\.03\], .bg-primary\/10, .bg-slate-800, .bg-slate-900, .bg-slate-950),
@@ -1040,39 +1038,39 @@ html.theme-blue:not(.dark) body main :is(.finexy-card-black, .finexy-card-orange
 :is(.finexy-card-black, .finexy-card-orange) :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20, .border-white\/30) {
   border-color: rgba(255, 255, 255, 0.18) !important;
 }
-/* Brand-on-brand icon chips (text-primary on the green card) */
+/* Orange-on-orange icon chips (text-primary on the orange card) */
 :is(.finexy-card-black, .finexy-card-orange) .text-primary { color: #ffffff !important; }
 
 /*
-  Solid black/green/coloured surfaces app-wide (active filter pills, badges,
+  Solid black/orange/coloured surfaces app-wide (active filter pills, badges,
   icon tiles, chat bubbles): same remap forced dark ink onto them — e.g.
   span.bg-[#111111].text-white, div.bg-foreground.text-white (waterfall step
   number), div.bg-neutral-900.text-white, span.bg-primary.text-white.
   Only known broken text classes are overridden so accent colours survive;
   nested light surfaces are excluded as above.
 */
-html.theme-classic:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
-html.theme-blue:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
-:is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
-html.theme-classic:not(.dark) body main :is(button, a):is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
-html.theme-blue:not(.dark) body main :is(button, a):is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
-:is(button, a):is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
+html.theme-classic:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
+html.theme-blue:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
+:is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new):is(.text-white, .text-primary-foreground, .text-destructive-foreground),
+html.theme-classic:not(.dark) body main :is(button, a):is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
+html.theme-blue:not(.dark) body main :is(button, a):is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
+:is(button, a):is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-900, .bg-zinc-900, .bg-primary, .bg-destructive, .seller-btn-gradient),
 html.theme-classic:not(.dark) body main .bg-foreground.text-white,
 html.theme-blue:not(.dark) body main .bg-foreground.text-white,
 .bg-foreground.text-white {
   color: #ffffff !important;
 }
-html.theme-classic:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)),
-html.theme-blue:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)),
-:is(.bg-\[\#111111\], .bg-\[\#087346\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-\[\#076741\], .bg-\[\#147b4f\], .bg-\[\#9b742d\], .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)) {
+html.theme-classic:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)),
+html.theme-blue:not(.dark) body main :is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)),
+:is(.bg-\[\#111111\], .bg-\[\#ff5a1f\], .bg-black, .bg-neutral-800, .bg-neutral-900, .bg-neutral-950, .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-primary, .bg-destructive, .bg-orange-500, .bg-orange-600, .bg-emerald-500, .bg-emerald-600, .bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600, .bg-indigo-500, .bg-indigo-600, .bg-blue-600, .seller-btn-gradient, .seller-badge-new) :is(.text-white, .text-foreground, .text-muted-foreground, .text-slate-100, .text-slate-200, .text-slate-300, .text-black):not(:where(.bg-white, .bg-white *, .bg-card, .bg-card *, .bg-muted, .bg-muted *, .bg-background, .bg-background *)) {
   color: #ffffff !important;
 }
 
-/* Disabled buttons: ui/button disabled:opacity-50 washes the green primary
+/* Disabled buttons: ui/button disabled:opacity-50 washes the orange primary
    to pale peach with white text. Keep solid buttons opaque but desaturated
    (white label stays readable); other disabled buttons fade less. */
 button:disabled { opacity: 0.65 !important; }
-button:disabled:is(.bg-primary, .bg-destructive, .bg-\[\#111111\], .bg-\[\#087346\], .seller-btn-gradient) {
+button:disabled:is(.bg-primary, .bg-destructive, .bg-\[\#111111\], .bg-\[\#ff5a1f\], .seller-btn-gradient) {
   opacity: 1 !important;
   filter: saturate(0.45) brightness(1.06);
   color: #ffffff !important;
@@ -1106,48 +1104,3 @@ button:disabled:is(.bg-primary, .bg-destructive, .bg-\[\#111111\], .bg-\[\#08734
 
 
 
-
-/* Brand compatibility for legacy visual-only shadow utilities. Login markup and authentication are untouched. */
-.shadow-\[0_8px_20px_rgba\(255\,90\,31\,0\.28\)\] { box-shadow: 0 8px 20px rgba(8,115,70,.28); }
-/* Responsive CRM content only: never clip table cells, tabs, or controls at phone widths. */
-.dashboard-shell main, .dashboard-shell main > div { min-width: 0; max-width: 100%; }
-.dashboard-shell main .overflow-x-auto,
-.dashboard-shell main .overflow-auto { max-width: 100%; min-width: 0; overscroll-behavior-x: contain; }
-.dashboard-shell main [role="tabpanel"] { min-width: 0; max-width: 100%; }
-.dashboard-shell main .recharts-responsive-container { min-width: 0 !important; max-width: 100%; }
-@media (max-width: 639px) {
-  .dashboard-shell main [role="tablist"]:not(.grid) { max-width: 100%; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
-  .dashboard-shell main [role="tablist"]:not(.grid) > [role="tab"] { flex-shrink: 0; }
-  .dashboard-shell main [role="tabpanel"] { margin-top: .375rem; }
-}
-@media (max-width: 1023px) {
-  .dashboard-shell main > div { padding-bottom: max(7rem, calc(5.5rem + env(safe-area-inset-bottom))); }
-  .dashboard-shell .crm-mobile-nav { bottom: max(.75rem, env(safe-area-inset-bottom)); }
-}
-@media (max-width: 639px) {
-  /* Unobstructed mobile form fields in Radix modal portals; keep desktop sizes and form logic unchanged. */
-  [role="dialog"], [role="alertdialog"] { max-width: calc(100vw - 1.5rem); max-height: calc(100dvh - 2rem); overflow-y: auto; }
-}
-
-/* Keep brand text legible on the existing dark UI without changing its surfaces. */
-:root.dark:not(.theme-blue) main :is(.text-\[\#087346\], .text-\[\#147b4f\]) { color: #8de8b5; }
-
-/* Mobile-only density for explicitly marked numerical summary cards. */
-@media (max-width: 639px) {
-  .crm-kpi-grid > * { min-width: 0; }
-  .crm-kpi-grid .animate-pulse { max-width: 100%; }
-  .crm-kpi-grid :is(.p-4, .p-5, .p-6) { padding: .625rem; }
-  .crm-kpi-grid :is(.text-2xl, .text-3xl, .text-4xl) {
-    font-size: clamp(1rem, 5vw, 1.5rem); line-height: 1.15;
-    overflow-wrap: anywhere; min-width: 0;
-  }
-  .crm-kpi-grid .uppercase { letter-spacing: normal; }
-  .crm-kpi-grid :is(.h-10.w-10, .h-9.w-9, .h-11.w-11) { width: 1.75rem; height: 1.75rem; flex-shrink: 0; }
-  .crm-kpi-grid :is(.h-10.w-10, .h-9.w-9, .h-11.w-11) > svg { width: .875rem; height: .875rem; }
-  .crm-kpi-grid :is(.space-y-3, .space-y-4) > :not([hidden]) ~ :not([hidden]) { margin-top: .375rem; }
-  .crm-kpi-grid .justify-between { gap: .25rem; }
-  .crm-kpi-grid :is(.flex, .inline-flex) > :is(svg, .shrink-0) { flex-shrink: 0; }
-  .crm-kpi-grid--three :is(.text-2xl, .text-3xl, .text-4xl) { font-size: clamp(11px, 4.1vw, 18px); }
-  .crm-kpi-grid--three .text-\[11px\] { font-size: .625rem; line-height: 1.25; }
-  .crm-kpi-grid--three .justify-between:not(.items-stretch) { flex-wrap: wrap; }
-}

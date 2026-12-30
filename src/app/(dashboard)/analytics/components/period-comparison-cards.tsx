@@ -27,7 +27,7 @@ interface PeriodComparisonCardsProps {
 export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonCardsProps) {
   if (loading || !comparison) {
     return (
-      <div className="crm-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map((i) => (
           <Card key={i} className="border-border bg-muted/50 p-5 rounded-2xl">
             <Skeleton className="h-4 w-24 bg-muted mb-2" />
@@ -60,7 +60,7 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
         </span>
       </div>
 
-      <div className="crm-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* 1. Revenue Growth */}
         <Card className="relative overflow-hidden p-5">
           <CardContent className="p-0 flex flex-col justify-between h-full space-y-3">

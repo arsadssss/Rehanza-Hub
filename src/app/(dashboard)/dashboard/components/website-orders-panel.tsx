@@ -33,7 +33,7 @@ const STATUS_DOTS: Record<string, string> = {
   processing: 'bg-blue-500',
   completed: 'bg-emerald-500',
   cancelled: 'bg-rose-500',
-  refunded: 'bg-[#9b742d]',
+  refunded: 'bg-orange-500',
   pending: 'bg-zinc-400',
   'on-hold': 'bg-yellow-500',
   failed: 'bg-rose-500',

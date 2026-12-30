@@ -110,8 +110,8 @@ export function DailyFinancialChart({ dailyTrends, loading }: DailyFinancialChar
               >
                 <defs>
                   <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--rehanza-chart)" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="var(--rehanza-chart)" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#ff5a1f" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#ff5a1f" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(17,17,17,0.06)" />
@@ -159,7 +159,7 @@ export function DailyFinancialChart({ dailyTrends, loading }: DailyFinancialChar
                 <Area isAnimationActive animationDuration={1100} animationEasing="ease-out"
                   type="monotone"
                   dataKey="revenue"
-                  stroke="var(--rehanza-chart)"
+                  stroke="#ff5a1f"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#revenueGrad)"

@@ -6,7 +6,7 @@ const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-  <div className="relative w-full min-w-0 max-w-full overflow-x-auto rounded-[1.5rem] border border-border bg-card shadow-[0_1px_2px_rgba(16,16,16,0.04),0_12px_32px_rgba(16,16,16,0.05)]">
+  <div className="relative w-full overflow-auto rounded-[1.5rem] border border-border bg-card shadow-[0_1px_2px_rgba(16,16,16,0.04),0_12px_32px_rgba(16,16,16,0.05)]">
     <table
       ref={ref}
       className={cn("w-full caption-bottom text-sm text-foreground", className)}

@@ -281,7 +281,7 @@ export function ReconciliationSnapshot({
 
         <div className="mt-5 h-2.5 w-full overflow-hidden rounded-full bg-muted">
           <div
-            className="animate-progress-grow h-full rounded-full bg-gradient-to-r from-[#147b4f] to-[#076741]"
+            className="animate-progress-grow h-full rounded-full bg-gradient-to-r from-[#ff6a2b] to-[#ff4d0d]"
             style={{ width: `${settlementPct}%` }}
           />
         </div>

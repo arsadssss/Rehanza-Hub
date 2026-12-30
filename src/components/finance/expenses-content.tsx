@@ -58,15 +58,15 @@ export type BusinessExpense = {
 };
 
 const StatCard = ({ title, value, icon: Icon, tone, loading }: { title: string; value: number; icon: React.ElementType; tone: 'black' | 'orange' | 'white'; loading: boolean }) => (
-    <Card className={cn("overflow-hidden rounded-2xl sm:rounded-[1.5rem] min-w-0", tone === 'black' && "finexy-card-black", tone === 'orange' && "finexy-card-orange")}>
-        {loading ? <div className="p-2.5 min-h-[104px] sm:min-h-0 sm:p-6 flex items-center justify-center sm:justify-between"><Skeleton className={cn("h-10 w-40", tone === 'white' ? "bg-muted" : "bg-white/20")} /></div> : (
-            <div className="relative min-h-[104px] p-2 sm:min-h-0 sm:p-4 lg:p-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between">
-                <div className="min-w-0">
-                    <h3 className={cn("min-h-[2.25em] pr-5 text-[9px] leading-tight font-black uppercase tracking-normal sm:min-h-0 sm:pr-0 sm:text-[11px] sm:tracking-[0.14em]", tone === 'white' ? "text-muted-foreground" : "finexy-sub")}>{title}</h3>
-                    <AnimatedINR value={value} className={cn("block text-[clamp(11px,4.1vw,18px)] leading-tight sm:text-2xl lg:text-4xl font-black font-headline tracking-tight tabular-nums mt-1 sm:mt-2 break-words", tone === 'white' ? "text-foreground" : "!text-white")} />
+    <Card className={cn("overflow-hidden", tone === 'black' && "finexy-card-black", tone === 'orange' && "finexy-card-orange")}>
+        {loading ? <div className="p-6 flex items-center justify-between"><Skeleton className={cn("h-10 w-40", tone === 'white' ? "bg-muted" : "bg-white/20")} /></div> : (
+            <div className="p-6 flex items-center justify-between">
+                <div>
+                    <h3 className={cn("text-[11px] font-black uppercase tracking-[0.14em]", tone === 'white' ? "text-muted-foreground" : "finexy-sub")}>{title}</h3>
+                    <AnimatedINR value={value} className={cn("block text-3xl sm:text-4xl font-black font-headline tracking-tight mt-2", tone === 'white' ? "text-foreground" : "!text-white")} />
                 </div>
-                <div className={cn("absolute right-2 top-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full sm:static sm:h-9 sm:w-9 lg:h-10 lg:w-10", tone === 'white' ? "bg-primary/10 text-primary" : "bg-white/15 text-white")}>
-                    <Icon className="h-3 w-3 sm:h-5 sm:w-5" />
+                <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", tone === 'white' ? "bg-primary/10 text-primary" : "bg-white/15 text-white")}>
+                    <Icon className="h-5 w-5" />
                 </div>
             </div>
         )}
@@ -261,17 +261,17 @@ export function ExpensesContent() {
             </AlertDialogContent>
         </AlertDialog>
 
-        <div className="crm-kpi-grid crm-kpi-grid--three grid grid-cols-3 gap-1.5 sm:gap-4 lg:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
             <StatCard title="Total Expenses" value={totalExpenses} icon={ArrowDownCircle} tone="white" loading={loading} />
-            <Card className="finexy-card-black overflow-hidden rounded-2xl sm:rounded-[1.5rem] min-w-0">
-                <div className="relative min-h-[104px] p-2 sm:min-h-0 sm:p-4 lg:p-6 flex flex-col sm:flex-row justify-between items-stretch sm:items-start">
-                    <div className="min-w-0 flex flex-col">
-                        <p className="order-1 min-h-[2.25em] pr-5 text-[9px] leading-tight font-black uppercase tracking-normal sm:min-h-0 sm:pr-0 sm:text-[11px] sm:tracking-[0.14em] finexy-sub">Net Cash Flow</p>
-                        <p title="Received from both accounts − total expenses" className="order-3 mt-1.5 text-[9px] leading-tight finexy-sub sm:order-2 sm:mt-0.5 sm:text-[11px] sm:font-semibold"><span className="sm:hidden">Both accounts − expenses</span><span className="hidden sm:inline">Received from both accounts − total expenses</span></p>
-                        <AnimatedINR value={netCashFlow} className="order-2 block text-[clamp(11px,4.1vw,18px)] leading-tight sm:order-3 sm:text-2xl lg:text-4xl font-black font-headline tracking-tight tabular-nums mt-1 sm:mt-2 break-words text-white" />
+            <Card className="finexy-card-black overflow-hidden">
+                <div className="p-6 flex justify-between items-start">
+                    <div>
+                        <p className="text-[11px] font-black uppercase tracking-[0.14em] finexy-sub">Net Cash Flow</p>
+                        <p className="text-[11px] font-semibold finexy-sub mt-0.5">Received from both accounts − total expenses</p>
+                        <AnimatedINR value={netCashFlow} className="block text-3xl sm:text-4xl font-black font-headline tracking-tight mt-2 text-white" />
                     </div>
-                    <div className="absolute right-2 top-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full sm:static sm:h-9 sm:w-9 lg:h-10 lg:w-10 bg-white/15 text-white">
-                        {netCashFlow >= 0 ? <TrendingUp className="h-3 w-3 sm:h-5 sm:w-5" /> : <TrendingDown className="h-3 w-3 sm:h-5 sm:w-5" />}
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+                        {netCashFlow >= 0 ? <TrendingUp className="h-5 w-5" /> : <TrendingDown className="h-5 w-5" />}
                     </div>
                 </div>
             </Card>
@@ -295,8 +295,8 @@ export function ExpensesContent() {
                   <AreaChart data={trendData} margin={{ top: 24, right: 10, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#087346" stopOpacity={0.3}/>
-                        <stop offset="95%" stopColor="#087346" stopOpacity={0}/>
+                        <stop offset="5%" stopColor="#ff5a1f" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#ff5a1f" stopOpacity={0}/>
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
@@ -318,7 +318,7 @@ export function ExpensesContent() {
                     <Area 
                       type="monotone" 
                       dataKey="total" 
-                      stroke="#087346"
+                      stroke="#ff5a1f" 
                       strokeWidth={3}
                       fillOpacity={1} 
                       fill="url(#colorTotal)" 
@@ -398,7 +398,7 @@ export function ExpensesContent() {
                     <span className="rounded-full bg-muted text-muted-foreground px-4 py-2 text-xs font-black">
                       {expenses.length} entries
                     </span>
-                    <span className="rounded-full bg-[#087346]/10 text-[#087346] px-4 py-2 text-xs font-black">
+                    <span className="rounded-full bg-[#ff5a1f]/10 text-[#ff5a1f] px-4 py-2 text-xs font-black">
                       Biggest · {formatINR(Math.max(...expenses.map(e => Number(e.amount || 0))))}
                     </span>
                     <span className="rounded-full bg-muted text-muted-foreground px-4 py-2 text-xs font-black">

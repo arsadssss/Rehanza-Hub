@@ -22,7 +22,7 @@ interface ReturnRtoAnalysisProps {
 export function ReturnRtoAnalysis({ skus, loading }: ReturnRtoAnalysisProps) {
   if (loading || !skus) {
     return (
-      <div className="crm-kpi-grid grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[1, 2, 3].map((i) => (
           <div
             key={i}
@@ -107,7 +107,7 @@ export function ReturnRtoAnalysis({ skus, loading }: ReturnRtoAnalysisProps) {
         </div>
       </div>
 
-      <div className="crm-kpi-grid grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {metrics.map((m) => {
           const Icon = m.icon;
           return (
@@ -125,7 +125,7 @@ export function ReturnRtoAnalysis({ skus, loading }: ReturnRtoAnalysisProps) {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-baseline justify-between gap-1">
+                <div className="flex items-baseline justify-between">
                   <span className={cn('text-2xl font-black font-headline tracking-tight', m.color)}>
                     {m.rate}
                   </span>
@@ -142,7 +142,7 @@ export function ReturnRtoAnalysis({ skus, loading }: ReturnRtoAnalysisProps) {
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-1 pt-1 text-[11px]">
+                <div className="flex items-center justify-between pt-1 text-[11px]">
                   <span className="text-muted-foreground font-medium">{m.desc}</span>
                   <span className={cn('font-bold', m.color)}>{m.status}</span>
                 </div>

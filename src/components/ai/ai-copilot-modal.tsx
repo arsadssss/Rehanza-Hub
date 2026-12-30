@@ -352,7 +352,7 @@ export function AiCopilotModal({
         <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-neutral-200 bg-white shrink-0 pt-3">
           <div className="flex items-center gap-2.5 sm:gap-3">
             <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-neutral-900 flex items-center justify-center shadow-md shrink-0">
-              <Sparkles className="h-4 w-4 text-[#147b4f]" />
+              <Sparkles className="h-4 w-4 text-orange-500" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -398,7 +398,7 @@ export function AiCopilotModal({
             <div className="flex flex-col py-1 space-y-4">
               <div className="text-center space-y-1.5 pt-1">
                 <div className="mx-auto h-11 w-11 sm:h-12 sm:w-12 rounded-2xl bg-neutral-900 flex items-center justify-center shadow-xl">
-                  <Bot className="h-5 w-5 sm:h-6 sm:w-6 text-[#147b4f]" />
+                  <Bot className="h-5 w-5 sm:h-6 sm:w-6 text-orange-500" />
                 </div>
                 <h4 className="text-base font-black text-neutral-900 font-headline tracking-tight">
                   Hi, I&apos;m Rehanza AI.
@@ -422,10 +422,10 @@ export function AiCopilotModal({
                         type="button"
                         onClick={() => handleSendMessage(action.prompt)}
                         className={cn(
-                          "flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200 text-left transition-all duration-200 group bg-neutral-50 hover:bg-[#eef8f2] hover:border-[#9fd4b6] active:scale-[0.98] min-w-0"
+                          "flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200 text-left transition-all duration-200 group bg-neutral-50 hover:bg-orange-50 hover:border-orange-300 active:scale-[0.98] min-w-0"
                         )}
                       >
-                        <div className="p-1.5 rounded-lg bg-[#e1f3e8] text-[#087346] group-hover:bg-[#cfeadd] shrink-0">
+                        <div className="p-1.5 rounded-lg bg-orange-100 text-orange-700 group-hover:bg-orange-200 shrink-0">
                           <Icon className="h-3.5 w-3.5" />
                         </div>
                         <span className="text-xs font-bold text-neutral-800 group-hover:text-neutral-900 truncate min-w-0">
@@ -465,7 +465,7 @@ export function AiCopilotModal({
                     {/* Source Badges for Assistant */}
                     {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
                       <div className="mb-2.5 pb-2 border-b border-neutral-300 flex flex-wrap gap-1.5 items-center">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-[#087346] flex items-center gap-1">
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-orange-700 flex items-center gap-1">
                           <Sparkles className="h-2.5 w-2.5" />
                           Source:
                         </span>
@@ -497,11 +497,11 @@ export function AiCopilotModal({
               {loading && (
                 <div className="flex items-start gap-2 max-w-[90%]">
                   <div className="h-7 w-7 rounded-lg bg-neutral-900 flex items-center justify-center shrink-0 mt-0.5">
-                    <Loader2 className="h-3.5 w-3.5 text-[#147b4f] animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 text-orange-500 animate-spin" />
                   </div>
                   <div className="p-3 rounded-2xl rounded-tl-sm bg-neutral-100 border border-neutral-200 text-xs text-neutral-800 shadow-sm">
                     <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-[#147b4f] animate-ping" />
+                      <span className="h-2 w-2 rounded-full bg-orange-500 animate-ping" />
                       <span className="font-semibold text-neutral-800">
                         Checking your dashboard & analyzing data...
                       </span>
@@ -544,14 +544,14 @@ export function AiCopilotModal({
                 rows={1}
                 placeholder="Ask Rehanza AI anything about your business..."
                 disabled={loading}
-                className="w-full resize-none rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-[16px] md:text-xs text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-[#147b4f] focus:ring-1 focus:ring-[#147b4f]/50 disabled:opacity-50 min-h-[42px] max-h-[120px] leading-snug transition-all"
+                className="w-full resize-none rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 py-2.5 text-[16px] md:text-xs text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/50 disabled:opacity-50 min-h-[42px] max-h-[120px] leading-snug transition-all"
               />
             </div>
             <Button
               type="submit"
               size="icon"
               disabled={loading || !inputValue.trim()}
-              className="h-[42px] w-[42px] rounded-xl bg-[#147b4f] hover:bg-[#087346] text-white shadow-md shadow-[#147b4f]/30 shrink-0 disabled:opacity-40 disabled:pointer-events-none transition-all active:scale-95 flex items-center justify-center"
+              className="h-[42px] w-[42px] rounded-xl bg-orange-600 hover:bg-orange-700 text-white shadow-md shadow-orange-600/30 shrink-0 disabled:opacity-40 disabled:pointer-events-none transition-all active:scale-95 flex items-center justify-center"
             >
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -564,7 +564,7 @@ export function AiCopilotModal({
             <span className="text-neutral-500 hidden sm:inline">
               Press Enter to send, Shift+Enter for new line
             </span>
-            <span className="text-[#087346] font-semibold ml-auto sm:ml-0">
+            <span className="text-orange-700 font-semibold ml-auto sm:ml-0">
               Live REHANZA-HUB Intelligence
             </span>
           </div>
