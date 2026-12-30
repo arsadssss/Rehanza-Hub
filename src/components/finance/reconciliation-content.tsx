@@ -18,7 +18,7 @@ import { SkuCostMaster } from '@/app/(dashboard)/reconciliation/_components/sku-
 import { FinancialDashboard } from '@/app/(dashboard)/reconciliation/_components/financial-dashboard';
 import { ResetReconciliationDialog } from '@/app/(dashboard)/reconciliation/_components/reset-reconciliation-dialog';
 import { cn } from '@/lib/utils';
-import { apiFetch } from '@/lib/apiFetch';
+import { apiFetch, clearApiFetchCache } from '@/lib/apiFetch';
 import { resolveActiveAccount, setStoredAccount } from '@/lib/account';
 import { formatINRWithDecimals } from '@/lib/format';
 import {
@@ -54,7 +54,10 @@ export function ReconciliationContent() {
     const seq = ++headerSeqRef.current;
     setNetProfitLoading(true);
     try {
-      const res = await apiFetch(`/api/reconciliation/financials?platform=${platform}`, {
+      // URL FinancialDashboard ke default (range=all) jaisa rakho taaki
+      // apiFetch cache/in-flight dedupe se ek hi calculation chale —
+      // pehle header aur dashboard dono alag URL se poora hisab chalate the.
+      const res = await apiFetch(`/api/reconciliation/financials?range=all&platform=${platform}`, {
         headers: { 'x-account-id': activeAccountId },
       });
       if (res.ok && seq === headerSeqRef.current) {
@@ -86,7 +89,7 @@ export function ReconciliationContent() {
       }
       // Account selector ke liye dono account — sirf Shop aur Lifestyle.
       try {
-        const res = await fetch('/api/accounts');
+        const res = await apiFetch('/api/accounts');
         if (res.ok) {
           const json = await res.json();
           if (json.success && Array.isArray(json.data)) {
@@ -157,16 +160,19 @@ export function ReconciliationContent() {
   }, [activeAccountId, fetchUploads]);
 
   const handleUploadComplete = () => {
+    clearApiFetchCache();
     fetchUploads();
     setSkuMasterRefreshTrigger((prev) => prev + 1);
     setFinancialRefreshTrigger((prev) => prev + 1);
   };
 
   const handleCostConfigured = () => {
+    clearApiFetchCache();
     setFinancialRefreshTrigger((prev) => prev + 1);
   };
 
   const handleGlobalRefresh = () => {
+    clearApiFetchCache();
     setRefreshing(true);
     Promise.all([
       fetchUploads(),
@@ -216,6 +222,7 @@ export function ReconciliationContent() {
   }, []);
 
   const handleResetComplete = () => {
+    clearApiFetchCache();
     fetchUploads();
     setSkuMasterRefreshTrigger((prev) => prev + 1);
     setFinancialRefreshTrigger((prev) => prev + 1);

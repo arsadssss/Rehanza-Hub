@@ -467,10 +467,17 @@ export default function DashboardPage() {
       const qs = `?${params.toString()}`;
       const rangeQs = `?fromDate=${last7.fromDate}&toDate=${last7.toDate}`;
 
+      // Dashboard + payments accounts par nirbhar nahi hain — accounts
+      // ke saath parallel shuru karo. Pehle accounts ka jawab aane tak
+      // sab ruka rehta tha (ek poora sequential round trip).
+      const dashPromise = apiFetch(`/api/dashboard${rangeQs}`, { headers: { 'x-account-id': 'all' } });
+      const bothPromise = apiFetch(`/api/payments-summary?accountId=all`); // dono account total payout + wallets
+
       // Reconciliation APIs account-wise hain — dono account se lekar jodo.
+      // apiFetch se 20s cache + in-flight dedupe milta hai.
       let accounts: { id: string; label: string }[] = [];
       try {
-        const accRes = await fetch('/api/accounts');
+        const accRes = await apiFetch('/api/accounts');
         if (accRes.ok) {
           const accJson = await accRes.json();
           if (accJson.success && Array.isArray(accJson.data)) {
@@ -491,8 +498,8 @@ export default function DashboardPage() {
         PLATFORM_ORDER.map((platform) => ({ id: account.id, accountLabel: account.label, platform }))
       );
       const [dashRes, bothRes, finResults, dailyResults]: [Response, Response, PromiseSettledResult<Response>[], PromiseSettledResult<Response>[]] = await Promise.all([
-        apiFetch(`/api/dashboard${rangeQs}`, { headers: { 'x-account-id': 'all' } }),
-        apiFetch(`/api/payments-summary?accountId=all`), // dono account total payout + wallets
+        dashPromise,
+        bothPromise,
         Promise.allSettled(
           reconCombos.map(({ id, platform }) =>
             apiFetch(`/api/reconciliation/financials${qs}&platform=${platform}`, { headers: { 'x-account-id': id } })

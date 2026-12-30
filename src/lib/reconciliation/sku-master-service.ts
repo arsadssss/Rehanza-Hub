@@ -221,8 +221,24 @@ export async function syncSkusFromExistingRawOrders(accountId: string): Promise<
  * Cheap no-op once nothing pending remains. Never overwrites a
  * manually configured SKU.
  */
-export async function autoConfigureKnownSkuCosts(accountId: string): Promise<number> {
-  if (!accountId) return 0;
+// Single-flight: dashboard ek saath 8 financials call bhejta hai
+// (2 account x 4 platform), har call pehle ye check chalati thi —
+// ab ek account ki parallel calls ek hi check share karti hain.
+// Cache nahi hai, isliye upload ke baad naya SKU turant pakda jayega.
+const autoConfigureInFlight = new Map<string, Promise<number>>();
+
+export function autoConfigureKnownSkuCosts(accountId: string): Promise<number> {
+  if (!accountId) return Promise.resolve(0);
+  const existing = autoConfigureInFlight.get(accountId);
+  if (existing) return existing;
+  const run = autoConfigureKnownSkuCostsOnce(accountId).finally(() => {
+    autoConfigureInFlight.delete(accountId);
+  });
+  autoConfigureInFlight.set(accountId, run);
+  return run;
+}
+
+async function autoConfigureKnownSkuCostsOnce(accountId: string): Promise<number> {
   const pending = await sql`
     SELECT sku FROM reconciliation_sku_master
     WHERE account_id = ${accountId}

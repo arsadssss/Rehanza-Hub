@@ -2,14 +2,30 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { apiFetch } from '@/lib/apiFetch';
+import dynamic from 'next/dynamic';
 import { PeriodFilter } from './period-filter';
 import { FinancialKpiGrid } from './financial-kpi-grid';
-import { ProfitLossChart } from './profit-loss-chart';
-import { MonthlyProfitChart } from './monthly-profit-chart';
-import { OrderPerformance } from './order-performance';
 import { FinancialBreakdown } from './financial-breakdown';
 import { FinancialTable } from './financial-table';
-import { SkuAnalyticsSection } from './sku-analytics-section';
+
+// Chart sections (recharts) lazy-load — page ka pehla bundle halka,
+// KPI cards turant dikhte hain, graph peeche se aa jata hai.
+const ProfitLossChart = dynamic(
+  () => import('./profit-loss-chart').then((m) => m.ProfitLossChart),
+  { loading: () => null }
+);
+const MonthlyProfitChart = dynamic(
+  () => import('./monthly-profit-chart').then((m) => m.MonthlyProfitChart),
+  { loading: () => null }
+);
+const OrderPerformance = dynamic(
+  () => import('./order-performance').then((m) => m.OrderPerformance),
+  { loading: () => null }
+);
+const SkuAnalyticsSection = dynamic(
+  () => import('./sku-analytics-section').then((m) => m.SkuAnalyticsSection),
+  { loading: () => null }
+);
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, RotateCcw, Inbox, UploadCloud } from 'lucide-react';
