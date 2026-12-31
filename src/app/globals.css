@@ -74,6 +74,25 @@ body > * {
 }
 
 @layer components {
+  /* Card slots use low-specificity defaults. Explicit local spacing (including
+     mobile KPI density and flush table cards) always wins. In particular, do
+     not inject sm:pt-0 over an explicitly padded standalone card. */
+  :where(.crm-card-header, .crm-card-content, .crm-card-footer) {
+    padding: 1rem;
+    min-width: 0;
+  }
+  :where(.crm-card-header + .crm-card-content, .crm-card-footer) {
+    padding-top: 0;
+  }
+  @media (min-width: 640px) {
+    :where(.crm-card-header, .crm-card-content, .crm-card-footer) {
+      padding: 1.5rem;
+    }
+    :where(.crm-card-header + .crm-card-content, .crm-card-footer) {
+      padding-top: 0;
+    }
+  }
+
   .dashboard-shell {
     position: relative;
     overflow-x: clip;
@@ -300,6 +319,7 @@ body > * {
    black cards, pill navigation. Dark Glass (.dark) keeps
    the dark variant above; blue theme untouched.
    ========================================================= */
+html.theme-classic:not(.dark):has(.dashboard-shell), html.theme-classic:not(.dark) body:has(.dashboard-shell) { background-color: #eaf6ee; }
 .theme-classic:not(.dark) .dashboard-shell { background: #eaf6ee; --background: 140 40% 94%; --finexy-canvas: #eaf6ee; }
 .theme-classic:not(.dark) .glass-panel,
 .theme-classic:not(.dark) .glass-panel-soft,
