@@ -28,7 +28,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
 // Reconciliation-driven Intelligence Components
-import { QuickActions } from './components/quick-actions';
+import { MarketplacePulse } from './components/marketplace-pulse';
+import { getPulseRows, type PulseRow } from './components/marketplace-pulse-data';
 import { WebsiteOrdersPanel } from './components/website-orders-panel';
 import { ReconciliationSnapshot, ReconciliationBreakdown } from './components/reconciliation-snapshot';
 const DailyFinancialTrends = dynamic(
@@ -429,6 +430,7 @@ export default function DashboardPage() {
   // Reconciliation Intelligence States
   const [reconciliationSummary, setReconciliationSummary] = useState<FinancialSummary | null>(null);
   const [reconciliationBreakdown, setReconciliationBreakdown] = useState<ReconciliationBreakdown | null>(null);
+  const [marketplacePulseRows, setMarketplacePulseRows] = useState<PulseRow[] | null>(null);
   const [reconciliationDailyTrends, setReconciliationDailyTrends] = useState<DailyTrendMetric[]>([]);
 
   const [financialsError, setFinancialsError] = useState<string | null>(null);
@@ -523,6 +525,8 @@ export default function DashboardPage() {
         if (!current()) return;
         const accounts: { id: string; label: string }[] = Array.isArray(combined.accounts)
           ? combined.accounts : [];
+        setMarketplacePulseRows(getPulseRows(accounts.map((account) => account.id),
+          Array.isArray(combined.financials) ? combined.financials : []));
       // 2. Reconciliation Financials — dono account jod kar (combined),
       //    saath me account-wise + platform-wise breakdown bhi rakho.
       {
@@ -739,11 +743,12 @@ export default function DashboardPage() {
           />
         </CardIn>
 
-        {/* Quick Actions left, Recent Activities right (aligned) */}
+        {/* Marketplace Pulse left, Recent Activities right (aligned) */}
         <CardIn delay={420} className="md:col-span-2 xl:col-span-4">
-          <QuickActions
-            onSync={() => fetchAllData(true)}
-            syncing={loading}
+          <MarketplacePulse
+            rows={marketplacePulseRows}
+            loading={reconLoading}
+            error={financialsError}
           />
         </CardIn>
 
