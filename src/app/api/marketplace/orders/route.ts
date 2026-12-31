@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
     const { orders, summary } = await getMarketplaceOrders({
       platform: sp.get('platform') || undefined,
       account: sp.get('account') || undefined,
+      status: sp.get('status') || undefined,
       from: sp.get('from') || undefined,
       to: sp.get('to') || undefined,
     });
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const order = await createMarketplaceOrder(body);
     let alert = null;
-    if (!['Cancelled', 'RTO'].includes(order.status)) {
+    if (!['Cancelled', 'RTO', 'Return'].includes(order.status)) {
       try {
         alert = await recordActivity('market:' + order.id, {
           kind:'order', platform:order.platform, product:order.product.slice(0,120),

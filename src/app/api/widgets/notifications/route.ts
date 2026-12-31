@@ -89,18 +89,21 @@ export async function GET(request: Request) {
       SELECT id, platform, order_id, product, amount, status,
              created_at, updated_at
       FROM marketplace_orders
-      WHERE status IN ('Cancelled', 'RTO')
+      WHERE status IN ('Cancelled', 'RTO', 'Return')
       ORDER BY updated_at DESC, id DESC
       LIMIT 5`;
     for (const row of problemOrders) {
       const isRto = row.status === 'RTO';
+      const isReturn = row.status === 'Return';
       notifications.push({
         id: `order-${row.id}-${String(row.status).toLowerCase()}`,
-        type: isRto ? 'rto' : 'cancellation',
+        type: isRto ? 'rto' : isReturn ? 'return' : 'cancellation',
         platform: String(row.platform),
         title: isRto
           ? `${row.platform} order RTO`
-          : `${row.platform} order cancelled`,
+          : isReturn
+            ? `${row.platform} order return`
+            : `${row.platform} order cancelled`,
         description: row.product ? String(row.product) : '',
         orderId: row.order_id ? String(row.order_id) : null,
         amount: row.amount != null ? Number(row.amount) : null,
@@ -111,7 +114,7 @@ export async function GET(request: Request) {
 
     const [pending] = await sql`
       SELECT COUNT(*)::int AS count FROM marketplace_orders
-      WHERE status = 'Processing'`;
+      WHERE status IN ('Pending', 'Ready to Ship', 'Processing')`;
     const pendingCount = Number(pending?.count || 0);
     if (pendingCount > 0) {
       notifications.push({

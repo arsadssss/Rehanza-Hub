@@ -61,7 +61,7 @@ export async function GET(request: Request) {
 
     const [pending] = await sql`
       SELECT COUNT(*)::int AS count FROM marketplace_orders
-      WHERE status = 'Processing'`;
+      WHERE status IN ('Pending', 'Ready to Ship', 'Processing')`;
     pendingDispatch = Number(pending?.count || 0);
   } catch (error) {
     console.error('Widget orders: marketplace query failed', error);

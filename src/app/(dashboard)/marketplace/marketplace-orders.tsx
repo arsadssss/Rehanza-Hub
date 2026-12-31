@@ -25,7 +25,16 @@ import { cn } from "@/lib/utils";
 
 const PLATFORMS = ["All", "Amazon", "Flipkart", "Meesho", "Myntra"] as const;
 const ACCOUNTS = ["Both", "Rehanza Shop", "Rehanza Lifestyle"] as const;
-const STATUSES = ["Processing", "Shipped", "Delivered", "Cancelled", "RTO"] as const;
+const STATUSES = [
+  "Pending",
+  "Ready to Ship",
+  "Shipped",
+  "Delivered",
+  "Cancelled",
+  "RTO",
+  "Return",
+] as const;
+const STATUS_FILTERS = ["All Statuses", ...STATUSES] as const;
 export const RANGES = [
   { key: "today", label: "Today" },
   { key: "yesterday", label: "Yesterday" },
@@ -56,11 +65,13 @@ interface Summary {
 }
 
 export const STATUS_STYLE: Record<string, string> = {
-  Processing: "bg-amber-100 text-amber-800",
+  Pending: "bg-amber-100 text-amber-800",
+  "Ready to Ship": "bg-orange-100 text-orange-800",
   Shipped: "bg-blue-100 text-blue-800",
   Delivered: "bg-emerald-100 text-emerald-800",
   Cancelled: "bg-red-100 text-red-800",
   RTO: "bg-purple-100 text-purple-800",
+  Return: "bg-rose-100 text-rose-800",
 };
 
 export function istDate(offsetDays = 0): string {
@@ -133,7 +144,7 @@ const emptyForm = () => ({
   product: "",
   qty: "1",
   amount: "",
-  status: "Processing",
+  status: "Pending",
   orderDate: istDate(),
 });
 
@@ -141,6 +152,7 @@ export function MarketplaceOrders() {
   const { toast } = useToast();
   const [platform, setPlatform] = useState<string>("All");
   const [account, setAccount] = useState<string>("Both");
+  const [statusFilter, setStatusFilter] = useState<string>("All Statuses");
   const [range, setRange] = useState<RangeKey>("today");
   const [orders, setOrders] = useState<Order[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -158,6 +170,7 @@ export function MarketplaceOrders() {
       const params = new URLSearchParams();
       if (platform !== "All") params.set("platform", platform);
       if (account !== "Both") params.set("account", account);
+      if (statusFilter !== "All Statuses") params.set("status", statusFilter);
       if (from) params.set("from", from);
       if (to) params.set("to", to);
       const res = await apiFetch(`/api/marketplace/orders?${params.toString()}`);
@@ -170,7 +183,7 @@ export function MarketplaceOrders() {
     } finally {
       setLoading(false);
     }
-  }, [platform, account, range, toast]);
+  }, [platform, account, statusFilter, range, toast]);
 
   useEffect(() => {
     load();
@@ -320,6 +333,13 @@ export function MarketplaceOrders() {
         {RANGES.map((r) => (
           <Pill key={r.key} active={range === r.key} onClick={() => setRange(r.key)}>
             {r.label}
+          </Pill>
+        ))}
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {STATUS_FILTERS.map((s) => (
+          <Pill key={s} active={statusFilter === s} onClick={() => setStatusFilter(s)}>
+            {s}
           </Pill>
         ))}
       </div>

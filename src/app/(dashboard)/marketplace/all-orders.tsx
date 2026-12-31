@@ -42,12 +42,12 @@ interface CombinedOrder {
 }
 
 const STORE_STATUS: Record<string, { label: string; style: string }> = {
-  processing: { label: "Processing", style: STATUS_STYLE.Processing },
+  processing: { label: "Processing", style: STATUS_STYLE.Pending },
   completed: { label: "Completed", style: STATUS_STYLE.Delivered },
   cancelled: { label: "Cancelled", style: STATUS_STYLE.Cancelled },
   refunded: { label: "Refunded", style: "bg-orange-100 text-orange-800" },
   pending: { label: "Pending", style: "bg-neutral-100 text-neutral-800" },
-  "on-hold": { label: "On Hold", style: STATUS_STYLE.Processing },
+  "on-hold": { label: "On Hold", style: STATUS_STYLE.Pending },
   failed: { label: "Failed", style: STATUS_STYLE.Cancelled },
 };
 

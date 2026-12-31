@@ -10,12 +10,29 @@ import { sql } from '@/lib/db';
 export const ORDER_PLATFORMS = ['Amazon', 'Flipkart', 'Meesho', 'Myntra'] as const;
 export const ORDER_ACCOUNTS = ['Rehanza Shop', 'Rehanza Lifestyle'] as const;
 export const ORDER_STATUSES = [
-  'Processing',
+  'Pending',
+  'Ready to Ship',
   'Shipped',
   'Delivered',
   'Cancelled',
   'RTO',
+  'Return',
 ] as const;
+
+/** Statuses still waiting for dispatch (widget pending count). */
+export const PENDING_DISPATCH_STATUSES = ['Pending', 'Ready to Ship'] as const;
+
+/**
+ * Platform-style statuses (owner order 30 Dec 2026): the old generic
+ * "Processing" is gone — those orders are "Pending", same as the
+ * marketplace panels show. Legacy values still arriving from an old
+ * client are mapped instead of rejected.
+ */
+export function normalizeOrderStatus(status?: string | null): string {
+  const value = String(status || '').trim();
+  if (!value || value === 'Processing') return 'Pending';
+  return value;
+}
 
 export interface MarketplaceOrder {
   id: number;
@@ -59,7 +76,7 @@ export function ensureMarketplaceOrdersTable(): Promise<boolean> {
             product TEXT NOT NULL DEFAULT '',
             qty INT NOT NULL DEFAULT 1,
             amount NUMERIC NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'Processing',
+            status TEXT NOT NULL DEFAULT 'Pending',
             order_date DATE NOT NULL DEFAULT CURRENT_DATE,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -67,6 +84,11 @@ export function ensureMarketplaceOrdersTable(): Promise<boolean> {
         await sql`
           CREATE UNIQUE INDEX IF NOT EXISTS marketplace_orders_platform_order_key
           ON marketplace_orders (platform, LOWER(order_id))`;
+        // One-time status rename: old "Processing" orders are "Pending"
+        // (platform wording). Runs on every cold start; a no-op once done.
+        await sql`
+          UPDATE marketplace_orders SET status = 'Pending'
+          WHERE status = 'Processing'`;
         return true;
       } catch (error) {
         console.error('ensureMarketplaceOrdersTable failed:', error);
@@ -90,7 +112,7 @@ function toOrder(r: any): MarketplaceOrder {
     product: r.product || '',
     qty: Number(r.qty || 1),
     amount: Number(r.amount || 0),
-    status: r.status,
+    status: normalizeOrderStatus(r.status),
     orderDate,
   };
 }
@@ -108,6 +130,7 @@ export function todayIST(): string {
 export interface OrderFilters {
   platform?: string;
   account?: string;
+  status?: string;
   from?: string;
   to?: string;
 }
@@ -122,12 +145,18 @@ export async function getMarketplaceOrders(filters: OrderFilters) {
     filters.account && ORDER_ACCOUNTS.includes(filters.account as any)
       ? filters.account
       : null;
+  const status =
+    filters.status && ORDER_STATUSES.includes(filters.status as any)
+      ? filters.status
+      : null;
   const from = filters.from || null;
   const to = filters.to || null;
   const rows = await sql`
     SELECT * FROM marketplace_orders
     WHERE (${platform}::text IS NULL OR platform = ${platform})
       AND (${account}::text IS NULL OR account = ${account})
+      AND (${status}::text IS NULL OR status = ${status}
+           OR (${status} = 'Pending' AND status = 'Processing'))
       AND (${from}::date IS NULL OR order_date >= ${from}::date)
       AND (${to}::date IS NULL OR order_date <= ${to}::date)
     ORDER BY order_date DESC, id DESC`;
@@ -167,7 +196,7 @@ function validate(input: MarketplaceOrderInput, partial: boolean) {
   if (!partial || input.status !== undefined) {
     if (
       input.status !== undefined &&
-      !ORDER_STATUSES.includes(String(input.status) as any)
+      !ORDER_STATUSES.includes(normalizeOrderStatus(input.status) as any)
     ) {
       throw new Error('Choose a valid status');
     }
@@ -215,7 +244,7 @@ export async function createMarketplaceOrder(
       VALUES
         (${platform}, ${String(input.account).trim()}, ${orderId},
          ${String(input.product).trim()}, ${Math.round(Number(input.qty || 1))},
-         ${Number(input.amount || 0)}, ${String(input.status || 'Processing')},
+         ${Number(input.amount || 0)}, ${normalizeOrderStatus(input.status)},
          ${input.orderDate || todayIST()}::date)
       RETURNING *`;
     return toOrder(rows[0]);
@@ -250,7 +279,7 @@ export async function updateMarketplaceOrder(
       product = ${input.product !== undefined ? String(input.product).trim() : c.product},
       qty = ${input.qty !== undefined ? Math.round(Number(input.qty)) : c.qty},
       amount = ${input.amount !== undefined ? Number(input.amount) : c.amount},
-      status = ${input.status !== undefined ? String(input.status) : c.status},
+      status = ${input.status !== undefined ? normalizeOrderStatus(input.status) : c.status},
       order_date = ${(input.orderDate || c.orderDate)}::date,
       updated_at = NOW()
     WHERE id = ${id}
