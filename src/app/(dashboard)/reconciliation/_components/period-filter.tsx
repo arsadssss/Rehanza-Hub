@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useEffect, useState } from 'react';
 import { lastSixMonths } from './monthly-profit-chart';
 import { Button } from '@/components/ui/button';
@@ -113,59 +115,14 @@ export function PeriodFilter({
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Preset Buttons */}
-          <div className="inline-flex rounded-full p-1 bg-muted">
-            <button
-              type="button"
-              onClick={() => handleSelectPreset('all')}
-              className={cn(
-                'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all',
-                activeTab === 'all'
-                  ? 'bg-foreground text-background shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
-              )}
-            >
-              All Time
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectPreset('this_month')}
-              className={cn(
-                'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all',
-                activeTab === 'this_month'
-                  ? 'bg-foreground text-background shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
-              )}
-            >
-              This Month
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectPreset('prev_month')}
-              className={cn(
-                'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all',
-                activeTab === 'prev_month'
-                  ? 'bg-foreground text-background shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
-              )}
-            >
-              Previous Month
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowCustomInputs(!showCustomInputs)}
-              className={cn(
-                'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5',
-                activeTab === 'custom' || showCustomInputs
-                  ? 'bg-foreground text-background shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
-              )}
-            >
-              <Calendar className="h-3.5 w-3.5" />
-              <span>Custom Range</span>
-              <ChevronDown className={cn('h-3 w-3 transition-transform', showCustomInputs && 'rotate-180')} />
-            </button>
-          </div>
+          <FilterSelect label="Date range" value={showCustomInputs ? 'custom' : activeTab} className="sm:w-48"
+            options={[{value:'all',label:'All Time'},{value:'this_month',label:'This Month'},{value:'prev_month',label:'Previous Month'}, ...lastSixMonths().map(({month,label})=>({value:month,label})), ...(activeTab.match(/^\d{4}-\d{2}$/) && !lastSixMonths().some(m=>m.month===activeTab) ? [{value:activeTab,label:activeTab}] : []), {value:'custom',label:'Custom Range'}]}
+            onChange={v => {
+              if (v === 'custom') setShowCustomInputs(true);
+              else if (v === 'all' || v === 'this_month' || v === 'prev_month') handleSelectPreset(v);
+              else handleSelectMonth(v);
+            }} />
+          {(showCustomInputs || activeTab === 'custom') && <Button type="button" variant="outline" size="sm" onClick={()=>setShowCustomInputs(v=>!v)}>{showCustomInputs ? 'Close dates' : 'Edit dates'}</Button>}
 
           {/* Refresh Button */}
           <Button
@@ -197,28 +154,6 @@ export function PeriodFilter({
             </Button>
           )}
         </div>
-      </div>
-
-      {/* Month-wise filter pills (last 6 months) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground mr-1">
-          Month
-        </span>
-        {lastSixMonths().map(({ month, label }) => (
-          <button
-            key={month}
-            type="button"
-            onClick={() => handleSelectMonth(month)}
-            className={cn(
-              'px-3.5 py-1.5 rounded-full text-xs font-bold transition-all',
-              activeTab === month
-                ? 'bg-foreground text-background shadow-sm'
-                : 'bg-muted text-muted-foreground hover:text-foreground hover:bg-card'
-            )}
-          >
-            {label}
-          </button>
-        ))}
       </div>
 
       {/* Collapsible Custom Date Range Picker */}

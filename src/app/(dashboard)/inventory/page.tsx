@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { formatINR } from '@/lib/format';
@@ -335,37 +337,8 @@ export default function InventoryPage() {
                   </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {/* Main Tabs Switcher */}
-          <div className="inline-flex rounded-full p-1 bg-muted">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setActiveTab('inventory')}
-              className={`h-9 px-3.5 text-xs font-bold rounded-full transition-all ${
-                activeTab === 'inventory'
-                  ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
-              }`}
-            >
-              <Boxes className="h-3.5 w-3.5 mr-1.5" />
-              SKU Stock ({summary.totalSkus})
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setActiveTab('movements')}
-              className={`h-9 px-3.5 text-xs font-bold rounded-full transition-all ${
-                activeTab === 'movements'
-                  ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
-              }`}
-            >
-              <History className="h-3.5 w-3.5 mr-1.5" />
-              Movement History
-            </Button>
-          </div>
+          <FilterSelect label="Inventory view" value={activeTab} onChange={setActiveTab} className="sm:w-52"
+            options={[{value:'inventory',label:'SKU Stock ('+summary.totalSkus+')'},{value:'movements',label:'Movement History'}]} />
 
           <Button
             variant="outline"
@@ -545,53 +518,8 @@ export default function InventoryPage() {
                 </SelectContent>
               </Select>
 
-              {/* Status Filter Buttons */}
-              <div className="inline-flex flex-wrap rounded-full p-1 bg-muted">
-                <button
-                  type="button"
-                  onClick={() => setStatusFilter('all')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
-                    statusFilter === 'all'
-                      ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
-                  }`}
-                >
-                  All ({items.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStatusFilter('Healthy')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
-                    statusFilter === 'Healthy'
-                      ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
-                  }`}
-                >
-                  Healthy
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStatusFilter('Low Stock')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
-                    statusFilter === 'Low Stock'
-                      ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
-                  }`}
-                >
-                  Low Stock ({summary.lowStockCount})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStatusFilter('Out of Stock')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
-                    statusFilter === 'Out of Stock'
-                      ? 'bg-[#111111] !text-white shadow-sm hover:bg-[#111111] hover:!text-white'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
-                  }`}
-                >
-                  Out of Stock ({summary.outOfStockCount})
-                </button>
-              </div>
+              <FilterSelect label="Stock status" value={statusFilter} onChange={setStatusFilter} className="sm:w-48"
+                options={[{value:'all',label:'All ('+items.length+')'},{value:'Healthy',label:'Healthy'},{value:'Low Stock',label:'Low Stock ('+summary.lowStockCount+')'},{value:'Out of Stock',label:'Out of Stock ('+summary.outOfStockCount+')'}]} />
             </div>
 
             {/* Sorting Dropdown */}

@@ -1,7 +1,9 @@
 "use client";
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, ChevronDown, Loader2, Pencil, Plus, Search, Store, Trash2, Users } from "lucide-react";
+import { CalendarDays, Loader2, Pencil, Plus, Search, Store, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -96,31 +98,6 @@ export function rangeDates(range: RangeKey): { from?: string; to?: string } {
   }
 }
 
-export function Pill({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-all",
-        active
-          ? "bg-[#111111] text-white shadow-lg shadow-black/15"
-          : "border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
 // Shared orders-table classes (Marketplace + All views). Solid header,
 // fixed minimum column widths so words never break mid-word on mobile —
 // the table scrolls sideways instead of squeezing columns.
@@ -130,29 +107,6 @@ export const ORDERS_TH_CLASS = "whitespace-nowrap px-4 py-3 font-semibold";
 export const ORDERS_TH_FIRST_CLASS = "whitespace-nowrap px-4 py-3 font-semibold sm:px-5";
 export const ORDERS_TH_RIGHT_CLASS = "whitespace-nowrap px-4 py-3 text-right font-semibold";
 export const ORDERS_TH_LAST_CLASS = "whitespace-nowrap px-4 py-3 text-right font-semibold sm:px-5";
-
-function OrderFilter({ label, icon: Icon, value, onChange, options }: {
-  label: string;
-  icon: typeof Store;
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <label className="min-w-0 rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 sm:px-3">
-      <span className="flex items-center gap-1 text-[10px] font-semibold text-neutral-500 sm:text-xs">
-        <Icon className="h-3 w-3 shrink-0" />{label}
-      </span>
-      <span className="relative block min-w-0">
-        <select aria-label={label} value={value} onChange={e => onChange(e.target.value)}
-          className="h-8 w-full min-w-0 appearance-none truncate bg-transparent pr-5 text-xs font-bold text-neutral-900 outline-none focus:ring-2 focus:ring-emerald-600 sm:text-sm">
-          {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" />
-      </span>
-    </label>
-  );
-}
 
 const emptyForm = () => ({
   platform: "Amazon",
@@ -369,11 +323,11 @@ export function MarketplaceOrders() {
       </div>
 
       <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3" aria-label="Order filters">
-        <OrderFilter label="Platform" icon={Store} value={platform} onChange={setPlatform}
+        <FilterSelect label="Platform" icon={Store} value={platform} onChange={setPlatform}
           options={PLATFORMS.map(p => ({ value: p, label: p === "All" ? "All platforms" : p }))} />
-        <OrderFilter label="Account" icon={Users} value={account} onChange={setAccount}
+        <FilterSelect label="Account" icon={Users} value={account} onChange={setAccount}
           options={ACCOUNTS.map(a => ({ value: a, label: a === "Both" ? "Both accounts" : a.replace("Rehanza ", "") }))} />
-        <OrderFilter label="Date range" icon={CalendarDays} value={range} onChange={v => setRange(v as RangeKey)}
+        <FilterSelect label="Date range" icon={CalendarDays} value={range} onChange={setRange}
           options={RANGES.map(r => ({ value: r.key, label: r.label }))} />
       </div>
 

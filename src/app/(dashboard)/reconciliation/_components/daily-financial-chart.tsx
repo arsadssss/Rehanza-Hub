@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -69,35 +71,8 @@ export function DailyFinancialChart({ dailyTrends, loading }: DailyFinancialChar
           </p>
         </div>
 
-        {/* View Toggle */}
-        <div className="inline-flex rounded-full p-1 bg-muted self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setActiveMetric('revenue')}
-            className={cn(
-              'px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5',
-              activeMetric === 'revenue'
-                ? 'bg-foreground text-background shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-card'
-            )}
-          >
-            <DollarSign className="h-3.5 w-3.5" />
-            <span>Daily Revenue</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveMetric('profit')}
-            className={cn(
-              'px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5',
-              activeMetric === 'profit'
-                ? 'bg-foreground text-background shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-card'
-            )}
-          >
-            <TrendingUp className="h-3.5 w-3.5" />
-            <span>Daily Profit / Loss</span>
-          </button>
-        </div>
+        <FilterSelect label="Metric" value={activeMetric} onChange={setActiveMetric} className="sm:w-48"
+          options={[{value:'revenue',label:'Daily Revenue'},{value:'profit',label:'Daily Profit / Loss'}]} />
       </CardHeader>
 
       <CardContent className="p-4 sm:p-6">

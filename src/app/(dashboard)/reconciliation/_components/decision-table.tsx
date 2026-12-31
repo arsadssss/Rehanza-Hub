@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -202,27 +204,9 @@ export function DecisionTable({
 
         {/* Filters & Search */}
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-          {/* Decision Pill Filter */}
-          <div className="inline-flex rounded-full p-1 bg-muted text-[11px] font-bold">
-            {(['ALL', 'SCALE', 'HEALTHY', 'MONITOR', 'REVIEW', 'STOP'] as const).map((filterOpt) => (
-              <button
-                key={filterOpt}
-                type="button"
-                onClick={() => {
-                  onSelectDecisionFilter(filterOpt);
-                  setCurrentPage(1);
-                }}
-                className={cn(
-                  'px-3 py-1.5 rounded-full transition-all',
-                  selectedDecisionFilter === filterOpt
-                    ? 'bg-foreground text-background shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {filterOpt}
-              </button>
-            ))}
-          </div>
+          <FilterSelect label="Decision" value={selectedDecisionFilter} className="sm:w-40"
+            options={(['ALL','SCALE','HEALTHY','MONITOR','REVIEW','STOP'] as const).map(value=>({value,label:value}))}
+            onChange={value=>{ onSelectDecisionFilter(value); setCurrentPage(1); }} />
 
           {/* Search Box */}
           <div className="relative flex-1 sm:w-56">

@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 /**
  * Products page — redesigned 16 Dec 2026 (owner order).
  * Platform-wise tabs (Meesho / Flipkart / Amazon / Myntra), account-wise
@@ -101,31 +103,6 @@ const emptyForm = {
   listingUrl: '',
   imageUrl: '',
 };
-
-function Pill({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-all',
-        active
-          ? 'bg-[#111111] text-white shadow-lg shadow-black/15'
-          : 'bg-white text-neutral-700 border border-neutral-200 hover:border-neutral-400',
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 export default function ProductsPage() {
   const { toast } = useToast();
@@ -321,44 +298,21 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      <div className="flex gap-2">
-        <Pill active={view === 'listings'} onClick={() => setView('listings')}>Listings</Pill>
-        <Pill active={view === 'pricing'} onClick={() => setView('pricing')}>Pricing</Pill>
-      </div>
+      <FilterSelect label="Product view" value={view} onChange={setView} className="sm:max-w-xs"
+        options={[{value: 'listings', label: 'Listings'}, {value: 'pricing', label: 'Pricing'}]} />
 
       {view === 'pricing' ? (
         <PricingSection />
       ) : (
         <>
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {PLATFORMS.map((p) => (
-          <Pill key={p} active={platform === p} onClick={() => setPlatform(p)}>
-            {p}
-            <span className={cn('ml-2 text-xs', platform === p ? 'text-white/70' : 'text-neutral-400')}>
-              {counts ? (p === 'All' ? counts.total : counts.byPlatform[p] || 0) : '…'}
-            </span>
-          </Pill>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Pill active={account === 'all'} onClick={() => setAccount('all')}>Both Accounts</Pill>
-        <Pill active={account === 'shop'} onClick={() => setAccount('shop')}>
-          Rehanza Shop <span className="ml-1 text-xs opacity-60">{counts ? counts.byShop.shop || 0 : '…'}</span>
-        </Pill>
-        <Pill active={account === 'lifestyle'} onClick={() => setAccount('lifestyle')}>
-          Rehanza Lifestyle <span className="ml-1 text-xs opacity-60">{counts ? counts.byShop.lifestyle || 0 : '…'}</span>
-        </Pill>
-        <span className="mx-1 hidden h-6 w-px bg-neutral-200 sm:block" />
-        {TYPES.map((t) => (
-          <Pill key={t.key} active={type === t.key} onClick={() => setType(t.key)}>
-            {t.label}
-            {t.key !== 'all' && (
-              <span className="ml-1 text-xs opacity-60">{counts ? counts.byType[t.key] || 0 : '…'}</span>
-            )}
-          </Pill>
-        ))}
-        <div className="relative ml-auto w-full sm:w-64">
+      <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 sm:items-end">
+        <FilterSelect label="Platform" value={platform} onChange={setPlatform}
+          options={PLATFORMS.map(p => ({ value: p, label: p + ' (' + (counts ? (p === 'All' ? counts.total : counts.byPlatform[p] || 0) : '…') + ')' }))} />
+        <FilterSelect label="Account" value={account} onChange={setAccount}
+          options={[{value:'all', label:'Both Accounts'}, {value:'shop', label:'Rehanza Shop (' + (counts ? counts.byShop.shop || 0 : '…') + ')'}, {value:'lifestyle', label:'Rehanza Lifestyle (' + (counts ? counts.byShop.lifestyle || 0 : '…') + ')'}]} />
+        <FilterSelect label="Type" value={type} onChange={setType}
+          options={TYPES.map(t => ({ value: t.key, label: t.label + (t.key === 'all' ? '' : ' (' + (counts ? counts.byType[t.key] || 0 : '…') + ')') }))} />
+        <div className="relative w-full">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
           <Input
             value={search}

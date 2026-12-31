@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -336,42 +338,8 @@ export function SkuCostMaster({
 
         {/* 2. Controls Bar: Search & Status Filters */}
         <div className="p-4 sm:p-6 pb-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-b border-border">
-          {/* Status filter tabs */}
-          <div className="flex items-center gap-1 p-1 rounded-full bg-muted w-full sm:w-auto">
-            <button
-              onClick={() => setStatusFilter('all')}
-              className={cn(
-                'px-3 py-1.5 rounded-full text-xs font-bold transition-all flex-1 sm:flex-none',
-                statusFilter === 'all'
-                  ? 'bg-foreground text-background shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              All ({summary.totalSkus})
-            </button>
-            <button
-              onClick={() => setStatusFilter('configured')}
-              className={cn(
-                'px-3 py-1.5 rounded-full text-xs font-bold transition-all flex-1 sm:flex-none',
-                statusFilter === 'configured'
-                  ? 'bg-foreground text-background shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              Configured ({summary.configuredSkus})
-            </button>
-            <button
-              onClick={() => setStatusFilter('pending')}
-              className={cn(
-                'px-3 py-1.5 rounded-full text-xs font-bold transition-all flex-1 sm:flex-none',
-                statusFilter === 'pending'
-                  ? 'bg-foreground text-background shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              Cost Pending ({summary.pendingSkus})
-            </button>
-          </div>
+          <FilterSelect label="Cost status" value={statusFilter} onChange={setStatusFilter} className="sm:w-52"
+            options={[{value:'all',label:'All ('+summary.totalSkus+')'},{value:'configured',label:'Configured ('+summary.configuredSkus+')'},{value:'pending',label:'Cost Pending ('+summary.pendingSkus+')'}]} />
 
           {/* Search box */}
           <div className="relative w-full sm:w-72">

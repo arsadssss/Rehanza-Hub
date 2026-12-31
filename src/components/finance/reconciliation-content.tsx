@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
@@ -252,41 +254,12 @@ export function ReconciliationContent() {
             </h2>
             <p className="text-sm text-muted-foreground mt-1">{platform} settlement, SKU costs and net profit.</p>
           </div>
-          <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm">
-            {RECON_PLATFORMS.map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => handlePlatformSwitch(p)}
-                className={cn(
-                  'h-7 px-3 rounded-full text-xs font-semibold transition-all',
-                  p === platform
-                    ? 'bg-foreground text-background'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
+          <FilterSelect label="Platform" value={platform} onChange={handlePlatformSwitch} className="sm:w-40"
+            options={RECON_PLATFORMS.map(p=>({value:p,label:p}))} />
           {activeAccountId && accounts.length > 1 ? (
-            <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm">
-              {accounts.map((acc) => (
-                <button
-                  key={acc.id}
-                  type="button"
-                  onClick={() => handleAccountSwitch(acc)}
-                  className={cn(
-                    'h-7 px-3 rounded-full text-xs font-semibold transition-all',
-                    acc.id === activeAccountId
-                      ? 'bg-foreground text-background'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {accountLabel(acc.name)}
-                </button>
-              ))}
-            </div>
+            <FilterSelect label="Account" value={activeAccountId} className="sm:w-48"
+              options={accounts.map(acc=>({value:acc.id,label:accountLabel(acc.name)}))}
+              onChange={id=>{const acc=accounts.find(a=>a.id===id); if(acc) handleAccountSwitch(acc);}} />
           ) : activeAccountId ? (
             <Badge
               variant="outline"

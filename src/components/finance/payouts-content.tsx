@@ -1,5 +1,7 @@
 "use client"
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useToast } from '@/hooks/use-toast';
@@ -605,78 +607,16 @@ export function PayoutsContent() {
           </div>
         </CardHeader>
         <CardContent>
-          {/* Platform pill tabs */}
-          <div className="flex flex-wrap items-center gap-2 mb-4">
-            {[{ key: 'all', label: 'All', total: rangeActive && rangeSummary ? rangeSummary.total : activeShop?.total || 0 },
-              ...PLATFORMS.map((p) => ({ key: p, label: p, total: platformTotal(p) }))
-            ].map((tab) => {
-              const selected = platformFilter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setPlatformFilter(tab.key)}
-                  aria-pressed={selected}
-                  className={cn(
-                    "max-w-full rounded-full px-3.5 sm:px-4 py-2 text-xs font-black transition-all duration-300",
-                    selected
-                      ? "bg-[#111111] text-white shadow-lg shadow-black/15 scale-[1.03]"
-                      : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-                  )}
-                >
-                  {tab.label}
-                  <span className={cn("ml-1.5 font-bold", selected ? "text-[#7de4ab]" : "text-muted-foreground/80")}>
-                    {shopsLoading || loading ? '…' : formatINR(tab.total)}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="mb-4 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
+            <FilterSelect label="Platform" value={platformFilter} onChange={setPlatformFilter}
+              options={[{key:'all',label:'All',total:rangeActive && rangeSummary ? rangeSummary.total : activeShop?.total || 0}, ...PLATFORMS.map(p=>({key:p,label:p,total:platformTotal(p)}))].map(t=>({value:t.key,label:t.label+' · '+(shopsLoading || loading ? '…' : formatINR(t.total))}))} />
+            <FilterSelect label="Date range" value={preset} onChange={applyPreset}
+              options={[...PRESETS.map(p=>({value:p.key,label:p.label})), ...(preset==='month' || preset==='custom' ? [{value:preset,label:rangeLabel,disabled:true}] : [])]} />
+            <FilterSelect label="Month" value={selectedMonth} onChange={applyMonth}
+              options={[{value:'',label:'Choose month…',disabled:true},...months.map(m=>({value:m.value,label:m.label}))]} />
           </div>
-
-          {/* Date range: presets + month + custom */}
+          {/* Date range: custom */}
           <div className="mb-4 space-y-3">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <CalendarRange className="h-4 w-4 shrink-0 text-muted-foreground" />
-              {PRESETS.map((p) => {
-                const selected = preset === p.key;
-                return (
-                  <button
-                    key={p.key}
-                    type="button"
-                    onClick={() => applyPreset(p.key)}
-                    aria-pressed={selected}
-                    className={cn(
-                      "shrink-0 rounded-full px-3.5 sm:px-4 py-2 text-xs font-black transition-all duration-300",
-                      selected
-                        ? "bg-[#111111] text-white shadow-lg shadow-black/15 scale-[1.03]"
-                        : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-                    )}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-              {/* key remounts on clear so Radix drops the old month label (All Time bug) */}
-              <Select key={selectedMonth || 'month-none'} value={selectedMonth || undefined} onValueChange={applyMonth}>
-                <SelectTrigger
-                  aria-label="Select month"
-                  className={cn(
-                    "h-9 w-[170px] shrink-0 rounded-full border-0 text-xs font-black shadow-none focus:ring-0",
-                    preset === 'month'
-                      ? "bg-[#111111] text-white [&>span]:text-white"
-                      : "bg-muted text-muted-foreground"
-                  )}
-                >
-                  <SelectValue placeholder="Month wise…" />
-                </SelectTrigger>
-                <SelectContent className="rounded-[1rem]">
-                  {months.map((m) => (
-                    <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex items-center gap-2 flex-1 min-w-0">
                 <Input

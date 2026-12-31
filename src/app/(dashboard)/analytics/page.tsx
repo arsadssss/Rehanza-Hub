@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useEffect, useState, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { apiFetch } from '@/lib/apiFetch';
@@ -208,45 +210,8 @@ export default function AnalyticsReportsPage() {
 
         {/* Action Buttons & Period Pills */}
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto justify-start lg:justify-end">
-          {/* Period Selector Pills (scrolls horizontally on mobile) */}
-          <div className="flex max-w-full items-center overflow-x-auto p-1 rounded-full bg-card border border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <button
-              type="button"
-              onClick={() => handleRangeSelect('all')}
-              className={cn(
-                'shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all',
-                filter.range === 'all'
-                ? 'bg-foreground text-background shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              All Time
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRangeSelect('30d')}
-              className={cn(
-                'shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all',
-                filter.range === '30d'
-                ? 'bg-foreground text-background shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              30 Days
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRangeSelect('90d')}
-              className={cn(
-                'shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all',
-                filter.range === '90d'
-                ? 'bg-foreground text-background shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              90 Days
-            </button>
-          </div>
+          <FilterSelect label="Date range" className="sm:w-44" value={filter.range === '30d' ? '30d' : filter.range === '90d' ? '90d' : 'all'} onChange={handleRangeSelect}
+            options={[{value:'all',label:'All Time'},{value:'30d',label:'30 Days'},{value:'90d',label:'90 Days'}]} />
 
           {/* Refresh Button */}
           <Button

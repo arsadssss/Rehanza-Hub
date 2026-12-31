@@ -1,8 +1,10 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Wallet } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -68,20 +70,8 @@ export function FinanceWorkspace() {
                 </h1>
               </div>
             </div>
-            <TabsList className="flex w-full max-w-full justify-start gap-1 overflow-x-auto h-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-4 sm:max-w-xl sm:overflow-visible">
-              <TabsTrigger value="overview" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
-                Overview
-              </TabsTrigger>
-              <TabsTrigger value="expenses" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
-                Expenses
-              </TabsTrigger>
-              <TabsTrigger value="payouts" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
-                Payouts
-              </TabsTrigger>
-              <TabsTrigger value="reconciliation" className="shrink-0 min-w-0 px-3 sm:px-4 text-xs sm:text-sm py-2">
-                Reconciliation
-              </TabsTrigger>
-            </TabsList>
+            <FilterSelect label="Finance section" value={tab} onChange={changeTab} className="sm:max-w-xs"
+              options={[{value:'overview',label:'Overview'},{value:'expenses',label:'Expenses'},{value:'payouts',label:'Payouts'},{value:'reconciliation',label:'Reconciliation'}]} />
           </div>
           {/* Payouts tab par combined total card yahan (header right) portal hota hai */}
           {tab === 'payouts' && (
@@ -91,24 +81,24 @@ export function FinanceWorkspace() {
       </div>
 
       {tab === 'overview' && (
-        <TabsContent value="overview">
+        <TabsContent value="overview" role="region" aria-labelledby={undefined} aria-label="Overview">
           <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
             <FinanceOverview />
           </div>
         </TabsContent>
       )}
       {tab === 'expenses' && (
-        <TabsContent value="expenses">
+        <TabsContent value="expenses" role="region" aria-labelledby={undefined} aria-label="Expenses">
           <ExpensesContent />
         </TabsContent>
       )}
       {tab === 'payouts' && (
-        <TabsContent value="payouts">
+        <TabsContent value="payouts" role="region" aria-labelledby={undefined} aria-label="Payouts">
           <PayoutsContent />
         </TabsContent>
       )}
       {tab === 'reconciliation' && (
-        <TabsContent value="reconciliation">
+        <TabsContent value="reconciliation" role="region" aria-labelledby={undefined} aria-label="Reconciliation">
           <ReconciliationContent />
         </TabsContent>
       )}

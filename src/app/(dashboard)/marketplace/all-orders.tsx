@@ -1,5 +1,7 @@
 "use client";
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/apiFetch";
@@ -13,7 +15,6 @@ import {
   ORDERS_TH_FIRST_CLASS,
   ORDERS_TH_LAST_CLASS,
   ORDERS_TH_RIGHT_CLASS,
-  Pill,
   RANGES,
   STATUS_STYLE,
   istDate,
@@ -164,13 +165,8 @@ export function AllOrders() {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {RANGES.map((r) => (
-          <Pill key={r.key} active={range === r.key} onClick={() => setRange(r.key)}>
-            {r.label}
-          </Pill>
-        ))}
-      </div>
+      <FilterSelect label="Date range" value={range} onChange={setRange} className="sm:max-w-xs"
+        options={RANGES.map(r => ({ value: r.key, label: r.label }))} />
 
       {errors.length > 0 && (
         <div className="rounded-3xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">

@@ -1,6 +1,8 @@
 
 "use client";
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useEffect, useState } from 'react';
 import { OrderPush } from '@/components/order-push';
 import { useForm } from 'react-hook-form';
@@ -107,6 +109,7 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 export default function SettingsPage() {
+  const [section, setSection] = useState("business_config");
   const [settings, setSettings] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -200,17 +203,11 @@ export default function SettingsPage() {
       <div className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">App Settings</h1>
               </div>
-      <Tabs defaultValue="business_config" className="w-full">
-        <TabsList className="mb-2 flex h-auto w-full max-w-full flex-nowrap justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <TabsTrigger value="business_config" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Business</TabsTrigger>
-          <TabsTrigger value="channels" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Channels</TabsTrigger>
-          <TabsTrigger value="finance_rules" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Finance Rules</TabsTrigger>
-          <TabsTrigger value="inventory_settings" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Inventory</TabsTrigger>
-          <TabsTrigger value="preferences" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Preferences</TabsTrigger>
-          <TabsTrigger value="reports" className="shrink-0 px-4 py-2 text-xs font-semibold sm:text-sm">Reports</TabsTrigger>
-        </TabsList>
+      <Tabs value={section} onValueChange={setSection} className="w-full">
+        <FilterSelect label="Settings section" value={section} onChange={setSection} className="mb-2 sm:max-w-xs"
+          options={[{value:'business_config',label:'Business'},{value:'channels',label:'Channels'},{value:'finance_rules',label:'Finance Rules'},{value:'inventory_settings',label:'Inventory'},{value:'preferences',label:'Preferences'},{value:'reports',label:'Reports'}]} />
         
-        <TabsContent value="business_config">
+        <TabsContent value="business_config" role="region" aria-labelledby={undefined} aria-label="Business Config">
           <SettingsForm
             title="Business Config"
             description="Manage core business information."
@@ -258,7 +255,7 @@ export default function SettingsPage() {
           />
         </TabsContent>
  
-        <TabsContent value="channels" className="space-y-6">
+        <TabsContent value="channels" role="region" aria-labelledby={undefined} aria-label="Channels" className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {[
               { platform: 'Meesho', accounts: 'Rehanza Shop · Rehanza Lifestyle' },
@@ -282,7 +279,7 @@ export default function SettingsPage() {
           </p>
         </TabsContent>
 
-        <TabsContent value="finance_rules" className="space-y-6">
+        <TabsContent value="finance_rules" role="region" aria-labelledby={undefined} aria-label="Finance Rules" className="space-y-6">
             <SettingsForm
                 title="Platform Charges"
                 description="Reference rates for each sales channel. Not used in automatic calculations yet."
@@ -430,7 +427,7 @@ export default function SettingsPage() {
           />
         </TabsContent>
 
-        <TabsContent value="inventory_settings">
+        <TabsContent value="inventory_settings" role="region" aria-labelledby={undefined} aria-label="Inventory Settings">
             <SettingsForm
                 title="Inventory Settings"
                 description="Configure default inventory management rules."
@@ -459,7 +456,7 @@ export default function SettingsPage() {
             />
         </TabsContent>
 
-        <TabsContent value="preferences" className="space-y-6">
+        <TabsContent value="preferences" role="region" aria-labelledby={undefined} aria-label="Preferences" className="space-y-6">
           <OrderPush />
             <SettingsForm
                 title="Appearance & Notifications"
@@ -546,7 +543,7 @@ export default function SettingsPage() {
           />
         </TabsContent>
 
-              <TabsContent value="reports"><ReportsTab /></TabsContent>
+              <TabsContent value="reports" role="region" aria-labelledby={undefined} aria-label="Reports"><ReportsTab /></TabsContent>
       </Tabs>
       <MeeshoCleanupButton />
     </div>

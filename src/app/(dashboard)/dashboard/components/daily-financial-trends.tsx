@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
@@ -150,39 +152,11 @@ export function DailyFinancialTrends({
           </span>
         </div>
 
-        {/* Series filter pills (small, reference-clean; scrolls on mobile) */}
-        <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {SERIES.map((s) => (
-            <button
-              key={s.key}
-              onClick={() => setActiveSeries(s.key)}
-              className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-black transition-all',
-                activeSeries === s.key
-                  ? 'bg-[#111111] text-white'
-                  : 'bg-muted/60 text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {s.dot && <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.dot }} />}
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <div className="mt-1.5 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {RANGES.map((r) => (
-            <button
-              key={r.key}
-              onClick={() => setActiveRange(r.key)}
-              className={cn(
-                'inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-black transition-all',
-                activeRange === r.key
-                  ? 'bg-[#111111] text-white'
-                  : 'bg-muted/60 text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {r.label}
-            </button>
-          ))}
+        <div className="mt-3 grid grid-cols-2 gap-2 min-w-0">
+          <FilterSelect label="Metric" value={activeSeries} onChange={setActiveSeries}
+            options={SERIES.map(s=>({value:s.key,label:s.label}))} />
+          <FilterSelect label="Date range" value={activeRange} onChange={setActiveRange}
+            options={RANGES.map(r=>({value:r.key,label:r.label}))} />
         </div>
 
         {/* Chart — smooth wave area lines, animated on render.

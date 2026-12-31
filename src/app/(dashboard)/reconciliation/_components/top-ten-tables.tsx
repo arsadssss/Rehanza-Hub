@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -153,45 +155,8 @@ export function TopTenTables({
               </p>
             </div>
 
-            {/* Workbook Final!I27 Selector */}
-            <div className="inline-flex rounded-full p-1 bg-muted text-[11px] font-bold">
-              <button
-                type="button"
-                onClick={() => setReturnMode('combined')}
-                className={cn(
-                  'px-3 py-1.5 rounded-full transition-all',
-                  returnMode === 'combined'
-                    ? 'bg-foreground text-background shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                Combined
-              </button>
-              <button
-                type="button"
-                onClick={() => setReturnMode('returns_only')}
-                className={cn(
-                  'px-3 py-1.5 rounded-full transition-all',
-                  returnMode === 'returns_only'
-                    ? 'bg-foreground text-background shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                Returns Only
-              </button>
-              <button
-                type="button"
-                onClick={() => setReturnMode('rto_only')}
-                className={cn(
-                  'px-3 py-1.5 rounded-full transition-all',
-                  returnMode === 'rto_only'
-                    ? 'bg-foreground text-background shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                RTO Only
-              </button>
-            </div>
+            <FilterSelect label="Return type" value={returnMode} onChange={setReturnMode} className="sm:w-44"
+              options={[{value:'combined',label:'Combined'},{value:'returns_only',label:'Returns Only'},{value:'rto_only',label:'RTO Only'}]} />
           </CardHeader>
 
           <CardContent className="p-0">

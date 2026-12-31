@@ -1,5 +1,7 @@
 "use client"
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useEffect, useState, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -13,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from "@/components/ui/progress"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import {
   Tooltip,
   TooltipContent,
@@ -221,6 +223,7 @@ const ProgressCard = ({ title, stats: rawStats, gradient, loading, icon: Icon }:
 };
 
 export default function TasksPage() {
+    const [taskView, setTaskView] = useState("today");
     const { toast } = useToast();
     const [isMounted, setIsMounted] = useState(false);
 
@@ -731,17 +734,11 @@ export default function TasksPage() {
                         </Select>
                     </div>
 
-                    <Tabs defaultValue="today" className="w-full">
-                        <TabsList className="mb-6 grid w-full grid-cols-2 sm:flex sm:w-fit h-auto">
-                            <TabsTrigger value="today" className="px-2 sm:px-6 py-2.5 min-h-[44px] sm:min-h-0 font-semibold uppercase tracking-wide sm:tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1.5 sm:gap-2">
-                                <Zap className="h-3.5 w-3.5" /> TODAY · DEADLINE TODAY ({todayTasks.length})
-                            </TabsTrigger>
-                            <TabsTrigger value="all" className="px-2 sm:px-6 py-2.5 min-h-[44px] sm:min-h-0 font-semibold uppercase tracking-wide sm:tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1.5 sm:gap-2">
-                                <ChevronRight className="h-3.5 w-3.5" /> ALL TASKS ({totalRows})
-                            </TabsTrigger>
-                        </TabsList>
+                    <Tabs value={taskView} onValueChange={setTaskView} className="w-full">
+                        <FilterSelect label="Task view" value={taskView} onChange={setTaskView} className="mb-4 sm:max-w-xs"
+                          options={[{value:'today',label:'Today · Deadline today ('+todayTasks.length+')'},{value:'all',label:'All tasks ('+totalRows+')'}]} />
 
-                        <TabsContent value="today" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                        <TabsContent value="today" role="region" aria-labelledby={undefined} aria-label="Today" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
                             <p className="sm:hidden text-[10px] font-bold uppercase tracking-widest text-muted-foreground/90 mb-2">Scroll the table sideways — the task name stays fixed on the left</p>
                             <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
                                 <Table className="min-w-[760px]">
@@ -780,7 +777,7 @@ export default function TasksPage() {
                             </div>
                         </TabsContent>
 
-                        <TabsContent value="all" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                        <TabsContent value="all" role="region" aria-labelledby={undefined} aria-label="All" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
                             <p className="sm:hidden text-[10px] font-bold uppercase tracking-widest text-muted-foreground/90 mb-2">Scroll the table sideways — the task name stays fixed on the left</p>
                             <div className="rounded-[1.5rem] border border-border overflow-hidden bg-card">
                                 <Table className="min-w-[760px]">

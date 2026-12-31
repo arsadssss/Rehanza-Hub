@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '@/lib/apiFetch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -44,7 +46,7 @@ function accountPillLabel(name: string): string {
   return name;
 }
 
-function FilterPills<T extends string>({
+function ProfitLossFilter<T extends string>({
   options,
   value,
   onChange,
@@ -55,29 +57,7 @@ function FilterPills<T extends string>({
   onChange: (next: T) => void;
   ariaLabel: string;
 }) {
-  return (
-    <div
-      role="group"
-      aria-label={ariaLabel}
-      className="flex flex-wrap items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm"
-    >
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          onClick={() => onChange(option.value)}
-          className={cn(
-            'h-7 px-3 rounded-full text-xs font-semibold transition-all',
-            option.value === value
-              ? 'bg-foreground text-background'
-              : 'text-muted-foreground hover:text-foreground'
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
+  return <FilterSelect label={ariaLabel} options={options} value={value} onChange={onChange} />;
 }
 
 /**
@@ -204,8 +184,8 @@ export function ProfitLossSection({ accounts, refreshTrigger }: ProfitLossSectio
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <FilterPills<PlatformFilter>
+        <div className="grid min-w-0 grid-cols-3 gap-2 sm:max-w-xl">
+          <ProfitLossFilter<PlatformFilter>
             ariaLabel="Platform filter"
             value={platformFilter}
             onChange={setPlatformFilter}
@@ -214,7 +194,7 @@ export function ProfitLossSection({ accounts, refreshTrigger }: ProfitLossSectio
               ...RECON_PLATFORMS.map((p) => ({ value: p as PlatformFilter, label: p })),
             ]}
           />
-          <FilterPills<AccountFilter>
+          <ProfitLossFilter<AccountFilter>
             ariaLabel="Account filter"
             value={accountFilter}
             onChange={setAccountFilter}
@@ -223,7 +203,7 @@ export function ProfitLossSection({ accounts, refreshTrigger }: ProfitLossSectio
               ...accounts.map((a) => ({ value: a.id, label: accountPillLabel(a.name) })),
             ]}
           />
-          <FilterPills<MonthFilter>
+          <ProfitLossFilter<MonthFilter>
             ariaLabel="Month filter"
             value={monthFilter}
             onChange={setMonthFilter}

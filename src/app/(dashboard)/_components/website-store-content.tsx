@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import Image from 'next/image';
 import Link from 'next/link';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -26,7 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import {
   AlertCircle,
@@ -427,23 +429,11 @@ export function WebsiteStoreContent() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)} className="space-y-4">
-        <TabsList className="h-auto flex-wrap">
-          <TabsTrigger value="orders" className="px-4 py-2 font-semibold text-xs">
-            <ShoppingCart className="h-3.5 w-3.5 mr-1.5" />
-            Orders
-          </TabsTrigger>
-          <TabsTrigger value="products" className="px-4 py-2 font-semibold text-xs">
-            <Package className="h-3.5 w-3.5 mr-1.5" />
-            Products
-          </TabsTrigger>
-          <TabsTrigger value="customers" className="px-4 py-2 font-semibold text-xs">
-            <Users className="h-3.5 w-3.5 mr-1.5" />
-            Customers
-          </TabsTrigger>
-        </TabsList>
+        <FilterSelect label="Store section" value={activeTab} onChange={setActiveTab} className="sm:max-w-xs"
+          options={[{value:'orders',label:'Orders'},{value:'products',label:'Products'},{value:'customers',label:'Customers'}]} />
 
         {/* Orders */}
-        <TabsContent value="orders" className="space-y-3">
+        <TabsContent value="orders" role="region" aria-labelledby={undefined} aria-label="Orders" className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             <label htmlFor="website-order-status" className="text-xs font-bold text-muted-foreground">
               Status
@@ -550,7 +540,7 @@ export function WebsiteStoreContent() {
         </TabsContent>
 
         {/* Products */}
-        <TabsContent value="products" className="space-y-3">
+        <TabsContent value="products" role="region" aria-labelledby={undefined} aria-label="Products" className="space-y-3">
           {productsError ? (
             <ErrorPanel message={productsError} onRetry={() => fetchProducts(productsPage)} />
           ) : productsLoading ? (
@@ -635,7 +625,7 @@ export function WebsiteStoreContent() {
         </TabsContent>
 
         {/* Customers */}
-        <TabsContent value="customers" className="space-y-3">
+        <TabsContent value="customers" role="region" aria-labelledby={undefined} aria-label="Customers" className="space-y-3">
           <Input value={customerSearch} onChange={(e)=>setCustomerSearch(e.target.value)} placeholder="Search customers on this page..." className="max-w-sm rounded-full" />
           {customersError ? (
             <ErrorPanel message={customersError} onRetry={() => fetchCustomers(customersPage)} />

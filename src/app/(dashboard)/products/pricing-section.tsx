@@ -1,5 +1,7 @@
 'use client';
 
+import { FilterSelect } from "@/components/ui/filter-select";
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -191,20 +193,11 @@ export default function PricingSection() {
 
   return (
     <div className="space-y-4">
-      {/* Platform tabs */}
+      {/* Platform selector */}
       <div className="flex flex-wrap items-center gap-2">
-        {PLATFORMS.map((p) => (
-          <button
-            key={p}
-            onClick={() => { setPlatform(p); setEditingId(null); setAddingKey(null); setDeleteArmedId(null); }}
-            className={cn(
-              'rounded-full px-4 py-2 text-sm font-bold transition-all',
-              platform === p ? 'bg-[#111111] text-white' : 'bg-muted/60 text-foreground hover:bg-muted'
-            )}
-          >
-            {p}
-          </button>
-        ))}
+        <FilterSelect label="Platform" value={platform} className="sm:max-w-xs"
+          options={PLATFORMS.map(p => ({value:p,label:p}))}
+          onChange={p => { setPlatform(p); setEditingId(null); setAddingKey(null); setDeleteArmedId(null); }} />
         <span className="ml-auto text-xs font-semibold text-foreground/70">
           Updated {PRICING_UPDATED} · Makhana cost ₹600/kg, margin 10%
         </span>
@@ -267,22 +260,9 @@ export default function PricingSection() {
                 <div>
                   <h3 className="text-lg font-black leading-tight text-foreground">{card.product}</h3>
                   {card.variants.length > 1 ? (
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {card.variants.map((v) => (
-                        <button
-                          key={en(v.variant)}
-                          onClick={() => { setVariantSel((p) => ({ ...p, [card.product]: v.variant })); setEditingId(null); setAddingKey(null); }}
-                          className={cn(
-                            'rounded-full px-3 py-1.5 text-xs font-bold transition-all',
-                            v.variant === variant.variant
-                              ? 'bg-[#087346] text-white'
-                              : 'bg-muted/60 text-foreground hover:bg-muted'
-                          )}
-                        >
-                          {en(v.variant)}
-                        </button>
-                      ))}
-                    </div>
+                    <FilterSelect label="Variant" className="mt-2" value={variant.variant}
+                      options={card.variants.map(v => ({value:v.variant,label:en(v.variant)}))}
+                      onChange={v => { setVariantSel(p => ({...p,[card.product]:v})); setEditingId(null); setAddingKey(null); }} />
                   ) : (
                     <span className="mt-2 inline-block rounded-full bg-[#087346]/10 px-3 py-1 text-xs font-bold text-[#147b4f]">
                       {en(variant.variant)}
@@ -290,26 +270,9 @@ export default function PricingSection() {
                   )}
                 </div>
 
-                {/* Pack pills */}
-                <div>
-                  <p className="mb-2 text-xs font-bold text-foreground/70">Choose Pack</p>
-                  <div className="flex flex-wrap gap-2">
-                    {variant.rows.map((r) => (
-                      <button
-                        key={r.id}
-                        onClick={() => { setPackSel((p) => ({ ...p, [selKey]: r.id })); setEditingId(null); setDeleteArmedId(null); }}
-                        className={cn(
-                          'rounded-full px-4 py-2 text-sm font-bold transition-all',
-                          selected?.id === r.id
-                            ? 'bg-[#111111] text-white'
-                            : 'bg-muted/60 text-foreground hover:bg-muted'
-                        )}
-                      >
-                        {r.pack}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <FilterSelect label="Choose pack" value={selected?.id ?? -1}
+                  options={variant.rows.map(r => ({value:r.id,label:r.pack}))}
+                  onChange={id => { setPackSel(p => ({...p,[selKey]:id})); setEditingId(null); setDeleteArmedId(null); }} />
 
                 {selected && editingId === selected.id ? (
                   /* Inline edit form card ke andar */
