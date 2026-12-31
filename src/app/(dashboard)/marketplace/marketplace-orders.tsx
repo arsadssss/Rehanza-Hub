@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays, ChevronDown, Loader2, Pencil, Plus, Search, Store, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiFetch } from "@/lib/apiFetch";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { OrderAnalytics } from "./order-analytics";
 
 /**
  * Manual marketplace orders (owner order 17 Dec 2026). rehanza.in orders
@@ -137,6 +138,29 @@ export const ORDERS_TH_FIRST_CLASS = "whitespace-nowrap px-4 py-3 font-semibold 
 export const ORDERS_TH_RIGHT_CLASS = "whitespace-nowrap px-4 py-3 text-right font-semibold";
 export const ORDERS_TH_LAST_CLASS = "whitespace-nowrap px-4 py-3 text-right font-semibold sm:px-5";
 
+function OrderFilter({ label, icon: Icon, value, onChange, options }: {
+  label: string;
+  icon: typeof Store;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <label className="min-w-0 rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 sm:px-3">
+      <span className="flex items-center gap-1 text-[10px] font-semibold text-neutral-500 sm:text-xs">
+        <Icon className="h-3 w-3 shrink-0" />{label}
+      </span>
+      <span className="relative block min-w-0">
+        <select aria-label={label} value={value} onChange={e => onChange(e.target.value)}
+          className="h-8 w-full min-w-0 appearance-none truncate bg-transparent pr-5 text-xs font-bold text-neutral-900 outline-none focus:ring-2 focus:ring-emerald-600 sm:text-sm">
+          {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" />
+      </span>
+    </label>
+  );
+}
+
 const emptyForm = () => ({
   platform: "Amazon",
   account: "Rehanza Shop",
@@ -153,6 +177,9 @@ export function MarketplaceOrders() {
   const [platform, setPlatform] = useState<string>("All");
   const [account, setAccount] = useState<string>("Both");
   const [statusFilter, setStatusFilter] = useState<string>("All Statuses");
+  const [search, setSearch] = useState("");
+  const [loadError, setLoadError] = useState(false);
+  const requestId = useRef(0);
   const [range, setRange] = useState<RangeKey>("today");
   const [orders, setOrders] = useState<Order[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -164,34 +191,47 @@ export function MarketplaceOrders() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
+    const id = ++requestId.current;
     setLoading(true);
+    setLoadError(false);
     try {
       const { from, to } = rangeDates(range);
       const params = new URLSearchParams();
       if (platform !== "All") params.set("platform", platform);
       if (account !== "Both") params.set("account", account);
-      if (statusFilter !== "All Statuses") params.set("status", statusFilter);
       if (from) params.set("from", from);
       if (to) params.set("to", to);
       const res = await apiFetch(`/api/marketplace/orders?${params.toString()}`);
       const json = await res.json();
       if (!json.success) throw new Error(json.message || "Could not load orders");
+      if (id !== requestId.current) return;
       setOrders(json.orders || []);
       setSummary(json.summary || null);
     } catch (e: any) {
+      if (id !== requestId.current) return;
+      setLoadError(true);
+      setOrders([]);
+      setSummary(null);
       toast({ title: "Could not load orders", description: e.message, variant: "destructive" });
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
-  }, [platform, account, statusFilter, range, toast]);
+  }, [platform, account, range, toast]);
 
   useEffect(() => {
     load();
   }, [load]);
 
+  const visibleOrders = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return orders.filter(o =>
+      (statusFilter === "All Statuses" || o.status === statusFilter) &&
+      (!query || [o.orderId, o.product, o.platform, o.account, o.status, o.orderDate].some(v => v.toLowerCase().includes(query)))
+    );
+  }, [orders, statusFilter, search]);
   const filteredTotal = useMemo(
-    () => orders.reduce((sum, o) => sum + o.amount, 0),
-    [orders],
+    () => visibleOrders.reduce((sum, o) => sum + o.amount, 0),
+    [visibleOrders],
   );
 
   const openAdd = () => {
@@ -290,6 +330,28 @@ export function MarketplaceOrders() {
   const selectClass =
     "h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-900 outline-none focus:border-neutral-400";
 
+  const statusSelect = (order: Order) => (
+    <select aria-label={"Order status " + order.orderId} value={order.status}
+      onChange={e => changeStatus(order, e.target.value)}
+      className={cn("max-w-full cursor-pointer rounded-lg border-0 px-2 py-1.5 text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-600",
+        STATUS_STYLE[order.status] || "bg-neutral-100 text-neutral-800")}>
+      {!STATUSES.includes(order.status as (typeof STATUSES)[number]) && <option value={order.status}>{order.status}</option>}
+      {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+    </select>
+  );
+
+  const orderActions = (order: Order) => deleteId === order.id ? (
+    <div className="flex flex-wrap items-center justify-end gap-1.5">
+      <button type="button" onClick={() => remove(order)} className="rounded-lg bg-red-600 px-2 py-1.5 text-xs font-bold text-white">Confirm Delete</button>
+      <button type="button" onClick={() => setDeleteId(null)} className="rounded-lg border border-neutral-200 px-2 py-1.5 text-xs font-bold text-neutral-700">Cancel</button>
+    </div>
+  ) : (
+    <div className="flex shrink-0 items-center justify-end gap-1">
+      <button type="button" aria-label={"Edit order " + order.orderId} onClick={() => openEdit(order)} className="rounded-lg p-2 text-neutral-600 hover:bg-neutral-100"><Pencil className="h-4 w-4" /></button>
+      <button type="button" aria-label={"Delete order " + order.orderId} onClick={() => setDeleteId(order.id)} className="rounded-lg p-2 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -309,66 +371,74 @@ export function MarketplaceOrders() {
           </p>
         </div>
         <Button
-          className="rounded-full bg-[#ff5a1f] text-white hover:bg-[#e64d15]"
+          className="rounded-xl bg-[#087346] text-white hover:bg-[#076741]"
           onClick={openAdd}
         >
           <Plus className="mr-2 h-4 w-4" /> Add Order
         </Button>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {PLATFORMS.map((p) => (
-          <Pill key={p} active={platform === p} onClick={() => setPlatform(p)}>
-            {p}
-          </Pill>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {ACCOUNTS.map((a) => (
-          <Pill key={a} active={account === a} onClick={() => setAccount(a)}>
-            {a}
-          </Pill>
-        ))}
-        <span className="mx-1 hidden w-px bg-neutral-200 sm:block" />
-        {RANGES.map((r) => (
-          <Pill key={r.key} active={range === r.key} onClick={() => setRange(r.key)}>
-            {r.label}
-          </Pill>
-        ))}
-      </div>
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {STATUS_FILTERS.map((s) => (
-          <Pill key={s} active={statusFilter === s} onClick={() => setStatusFilter(s)}>
-            {s}
-          </Pill>
-        ))}
+      <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3" aria-label="Order filters">
+        <OrderFilter label="Platform" icon={Store} value={platform} onChange={setPlatform}
+          options={PLATFORMS.map(p => ({ value: p, label: p === "All" ? "All platforms" : p }))} />
+        <OrderFilter label="Account" icon={Users} value={account} onChange={setAccount}
+          options={ACCOUNTS.map(a => ({ value: a, label: a === "Both" ? "Both accounts" : a.replace("Rehanza ", "") }))} />
+        <OrderFilter label="Date range" icon={CalendarDays} value={range} onChange={v => setRange(v as RangeKey)}
+          options={RANGES.map(r => ({ value: r.key, label: r.label }))} />
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-neutral-200 bg-white">
-        <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3 sm:px-5">
-          <p className="text-sm font-bold text-neutral-900">
-            {loading ? "Loading…" : `${orders.length} order${orders.length === 1 ? "" : "s"}`}
-          </p>
-          {!loading && (
-            <p className="text-sm font-bold text-neutral-900">{formatINR(filteredTotal)}</p>
-          )}
+      <OrderAnalytics orders={orders} bounds={rangeDates(range)} loading={loading} unavailable={loadError} />
+
+      <section aria-label="Recent orders" className="min-w-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+        <div className="space-y-2 border-b border-neutral-200 px-3 py-3 sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div><h3 className="text-base font-bold text-neutral-900">Recent orders</h3>
+              <p className="text-xs font-medium text-neutral-500">{loading ? "Loading…" : loadError ? "Unavailable" : visibleOrders.length + " order" + (visibleOrders.length === 1 ? "" : "s")}</p></div>
+            {!loading && !loadError && <p className="text-sm font-bold text-neutral-900 tabular-nums">{formatINR(filteredTotal)}</p>}
+          </div>
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] gap-2 sm:max-w-lg">
+            <label className="relative min-w-0">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+              <Input aria-label="Search marketplace orders" placeholder="Search orders" value={search}
+                onChange={e => setSearch(e.target.value)} className="h-10 min-w-0 rounded-xl pl-8 text-sm" />
+            </label>
+            <select aria-label="Filter order status" className={selectClass} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+              {STATUS_FILTERS.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
         </div>
         {loading ? (
-          <div className="flex items-center justify-center py-16 text-neutral-500">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading orders…
-          </div>
-        ) : orders.length === 0 ? (
-          <div className="py-16 text-center">
+          <div className="flex items-center justify-center py-12 text-neutral-500"><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Loading orders…</div>
+        ) : loadError ? (
+          <div className="p-5 text-center text-sm text-neutral-600"><p>Could not load orders.</p><button type="button" onClick={load} className="mt-2 font-semibold text-[#087346]">Try again</button></div>
+        ) : visibleOrders.length === 0 ? (
+          <div className="py-12 text-center">
             <p className="font-bold text-neutral-900">No orders found</p>
-            <p className="mt-1 text-sm text-neutral-500">
-              Add today&apos;s Amazon, Flipkart, Meesho or Myntra order with the Add Order button.
-            </p>
+            <p className="mt-1 px-4 text-sm text-neutral-500">{search || statusFilter !== "All Statuses" ? "Try another search or status." : "Add an order or change the selected filters."}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className={ORDERS_TABLE_CLASS}>
-              <thead>
-                <tr className={ORDERS_HEAD_ROW_CLASS}>
+          <>
+            <div className="divide-y divide-neutral-100 lg:hidden">
+              {visibleOrders.map(order => (
+                <article key={order.id} className="min-w-0 space-y-2 px-3 py-3">
+                  <div className="flex min-w-0 items-start justify-between gap-2">
+                    <div className="min-w-0"><p className="break-all font-mono text-[11px] font-semibold text-neutral-500">{order.orderId}</p>
+                      <p className="break-words text-sm font-bold leading-snug text-neutral-900">{order.product}</p>
+                      <p className="mt-0.5 text-[11px] text-neutral-600">Qty {order.qty} · {order.platform} · {order.account}</p>
+                    </div>
+                    <p className="shrink-0 text-sm font-black text-neutral-900 tabular-nums">{formatINR(order.amount)}</p>
+                  </div>
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                    {statusSelect(order)}
+                    <time className="text-xs text-neutral-500">{order.orderDate}</time>
+                    {orderActions(order)}
+                  </div>
+                </article>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto lg:block">
+              <table className="w-full min-w-[880px] text-left text-sm">
+                <thead><tr className="!bg-emerald-50 text-xs font-semibold uppercase tracking-wide !text-neutral-800">
                   <th className={ORDERS_TH_FIRST_CLASS}>Order ID</th>
                   <th className={ORDERS_TH_CLASS}>Product</th>
                   <th className={ORDERS_TH_CLASS}>Platform / Account</th>
@@ -376,91 +446,23 @@ export function MarketplaceOrders() {
                   <th className={ORDERS_TH_CLASS}>Status</th>
                   <th className={ORDERS_TH_CLASS}>Date</th>
                   <th className={ORDERS_TH_LAST_CLASS}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((order) => (
-                  <tr key={order.id} className="border-b border-neutral-50 last:border-0">
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-neutral-900 sm:px-5">
-                      {order.orderId}
-                    </td>
-                    <td className="min-w-[240px] px-4 py-3">
-                      <span className="font-semibold text-neutral-900">{order.product}</span>
-                      <span className="whitespace-nowrap text-neutral-500"> · Qty {order.qty}</span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-neutral-700">
-                      {order.platform}
-                      <span className="block text-xs text-neutral-500">{order.account}</span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-neutral-900">
-                      {formatINR(order.amount)}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <select
-                        aria-label="Order status"
-                        value={order.status}
-                        onChange={(e) => changeStatus(order, e.target.value)}
-                        className={cn(
-                          "cursor-pointer rounded-full border-0 px-3 py-1 text-xs font-bold outline-none",
-                          STATUS_STYLE[order.status] || "bg-neutral-100 text-neutral-800",
-                        )}
-                      >
-                        {STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-neutral-700">
-                      {order.orderDate}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 sm:px-5">
-                      {deleteId === order.id ? (
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => remove(order)}
-                            className="rounded-full bg-red-600 px-3 py-1.5 text-xs font-bold text-white"
-                          >
-                            Confirm Delete
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteId(null)}
-                            className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-bold text-neutral-700"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            aria-label="Edit order"
-                            onClick={() => openEdit(order)}
-                            className="rounded-full p-2 text-neutral-600 hover:bg-neutral-100"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Delete order"
-                            onClick={() => setDeleteId(order.id)}
-                            className="rounded-full p-2 text-red-600 hover:bg-red-50"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      )}
-                    </td>
+                </tr></thead>
+                <tbody>{visibleOrders.map(order => (
+                  <tr key={order.id} className="border-b border-neutral-100 last:border-0">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-neutral-900">{order.orderId}</td>
+                    <td className="min-w-[180px] px-4 py-3"><span className="font-semibold text-neutral-900">{order.product}</span><span className="whitespace-nowrap text-neutral-500"> · Qty {order.qty}</span></td>
+                    <td className="whitespace-nowrap px-4 py-3 text-neutral-700">{order.platform}<span className="block text-xs text-neutral-500">{order.account}</span></td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-neutral-900">{formatINR(order.amount)}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{statusSelect(order)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-neutral-700">{order.orderDate}</td>
+                    <td className="whitespace-nowrap px-3 py-3">{orderActions(order)}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                ))}</tbody>
+              </table>
+            </div>
+          </>
         )}
-      </div>
+      </section>
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl sm:max-w-lg">
@@ -564,7 +566,7 @@ export function MarketplaceOrders() {
               Cancel
             </Button>
             <Button
-              className="rounded-full bg-[#ff5a1f] text-white hover:bg-[#e64d15]"
+              className="rounded-xl bg-[#087346] text-white hover:bg-[#076741]"
               disabled={saving}
               onClick={save}
             >
