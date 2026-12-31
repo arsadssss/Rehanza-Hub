@@ -63,7 +63,7 @@ function storeOrderDate(value: string): string {
 }
 
 export function AllOrders() {
-  const [range, setRange] = useState<RangeKey>("today");
+  const [range, setRange] = useState<RangeKey>("7d");
   const [orders, setOrders] = useState<CombinedOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);

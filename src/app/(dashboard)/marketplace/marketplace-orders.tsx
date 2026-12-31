@@ -58,13 +58,6 @@ interface Order {
   orderDate: string;
 }
 
-interface Summary {
-  date: string;
-  todayCount: number;
-  todayAmount: number;
-  byPlatform: Record<string, { count: number; amount: number }>;
-}
-
 export const STATUS_STYLE: Record<string, string> = {
   Pending: "bg-amber-100 text-amber-800",
   "Ready to Ship": "bg-orange-100 text-orange-800",
@@ -180,9 +173,8 @@ export function MarketplaceOrders() {
   const [search, setSearch] = useState("");
   const [loadError, setLoadError] = useState(false);
   const requestId = useRef(0);
-  const [range, setRange] = useState<RangeKey>("today");
+  const [range, setRange] = useState<RangeKey>("7d");
   const [orders, setOrders] = useState<Order[]>([]);
-  const [summary, setSummary] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Order | null>(null);
@@ -206,12 +198,10 @@ export function MarketplaceOrders() {
       if (!json.success) throw new Error(json.message || "Could not load orders");
       if (id !== requestId.current) return;
       setOrders(json.orders || []);
-      setSummary(json.summary || null);
     } catch (e: any) {
       if (id !== requestId.current) return;
       setLoadError(true);
       setOrders([]);
-      setSummary(null);
       toast({ title: "Could not load orders", description: e.message, variant: "destructive" });
     } finally {
       if (id === requestId.current) setLoading(false);
@@ -360,14 +350,14 @@ export function MarketplaceOrders() {
             Marketplace Orders
           </h2>
           <p className="mt-1 text-sm font-semibold text-neutral-600">
-            {summary
-              ? `Today: ${summary.todayCount} order${summary.todayCount === 1 ? "" : "s"} · ${formatINR(summary.todayAmount)}`
-              : "Today: …"}
-            {summary &&
-              " · " +
-                ["Amazon", "Flipkart", "Meesho", "Myntra"]
-                  .map((p) => `${p} ${summary.byPlatform[p]?.count || 0}`)
-                  .join(" · ")}
+            {loading
+              ? "Loading orders…"
+              : loadError
+                ? "Orders unavailable"
+                : `${RANGES.find(r => r.key === range)?.label}: ${visibleOrders.length} order${visibleOrders.length === 1 ? "" : "s"} · ${formatINR(filteredTotal)} · ` +
+                  ["Amazon", "Flipkart", "Meesho", "Myntra"]
+                    .map((p) => `${p} ${visibleOrders.filter(o => o.platform === p).length}`)
+                    .join(" · ")}
           </p>
         </div>
         <Button

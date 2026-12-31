@@ -101,9 +101,19 @@ export function ensureMarketplaceOrdersTable(): Promise<boolean> {
 }
 
 function toOrder(r: any): MarketplaceOrder {
-  const d = r.order_date;
+  // order_date is a DATE (calendar day, IST business date). Prefer the
+  // exact text form from SQL: the pg DATE parser builds a local-midnight
+  // Date, so toISOString() shifts it one day back on any server whose
+  // timezone is ahead of UTC. Local components recover the same day.
+  const text = r.order_date_text || r.order_date;
   const orderDate =
-    d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10);
+    text instanceof Date
+      ? [
+          text.getFullYear(),
+          String(text.getMonth() + 1).padStart(2, '0'),
+          String(text.getDate()).padStart(2, '0'),
+        ].join('-')
+      : String(text).slice(0, 10);
   return {
     id: Number(r.id),
     platform: r.platform,
@@ -149,10 +159,12 @@ export async function getMarketplaceOrders(filters: OrderFilters) {
     filters.status && ORDER_STATUSES.includes(filters.status as any)
       ? filters.status
       : null;
-  const from = filters.from || null;
-  const to = filters.to || null;
+  const dateParam = (v?: string) =>
+    v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+  const from = dateParam(filters.from);
+  const to = dateParam(filters.to);
   const rows = await sql`
-    SELECT * FROM marketplace_orders
+    SELECT *, order_date::text AS order_date_text FROM marketplace_orders
     WHERE (${platform}::text IS NULL OR platform = ${platform})
       AND (${account}::text IS NULL OR account = ${account})
       AND (${status}::text IS NULL OR status = ${status}
@@ -161,24 +173,38 @@ export async function getMarketplaceOrders(filters: OrderFilters) {
       AND (${to}::date IS NULL OR order_date <= ${to}::date)
     ORDER BY order_date DESC, id DESC`;
   const today = todayIST();
-  const summaryRows = await sql`
-    SELECT platform, COUNT(*)::int AS count,
+  const orders = rows.map(toOrder);
+  // Summary for the selected period/filters, derived from the same rows
+  // the table shows so the numbers always match. today* stays the real
+  // IST-today headline regardless of the selected range.
+  const byPlatform: Record<string, { count: number; amount: number }> = {};
+  for (const p of ORDER_PLATFORMS) byPlatform[p] = { count: 0, amount: 0 };
+  let count = 0;
+  let amount = 0;
+  for (const o of orders) {
+    if (!byPlatform[o.platform]) byPlatform[o.platform] = { count: 0, amount: 0 };
+    byPlatform[o.platform].count += 1;
+    byPlatform[o.platform].amount += o.amount;
+    count += 1;
+    amount += o.amount;
+  }
+  const todayRows = await sql`
+    SELECT COUNT(*)::int AS count,
            COALESCE(SUM(amount), 0)::numeric AS amount
     FROM marketplace_orders
-    WHERE order_date = ${today}::date
-    GROUP BY platform`;
-  const byPlatform: Record<string, { count: number; amount: number }> = {};
-  let todayCount = 0;
-  let todayAmount = 0;
-  for (const p of ORDER_PLATFORMS) byPlatform[p] = { count: 0, amount: 0 };
-  for (const r of summaryRows) {
-    byPlatform[r.platform] = { count: Number(r.count), amount: Number(r.amount) };
-    todayCount += Number(r.count);
-    todayAmount += Number(r.amount);
-  }
+    WHERE order_date = ${today}::date`;
   return {
-    orders: rows.map(toOrder),
-    summary: { date: today, todayCount, todayAmount, byPlatform },
+    orders,
+    summary: {
+      date: today,
+      from,
+      to,
+      count,
+      amount,
+      byPlatform,
+      todayCount: Number(todayRows[0]?.count || 0),
+      todayAmount: Number(todayRows[0]?.amount || 0),
+    },
   };
 }
 
@@ -246,7 +272,7 @@ export async function createMarketplaceOrder(
          ${String(input.product).trim()}, ${Math.round(Number(input.qty || 1))},
          ${Number(input.amount || 0)}, ${normalizeOrderStatus(input.status)},
          ${input.orderDate || todayIST()}::date)
-      RETURNING *`;
+      RETURNING *, order_date::text AS order_date_text`;
     return toOrder(rows[0]);
   } catch (error: any) {
     if (String(error?.message || '').includes('marketplace_orders_platform_order_key')) {
@@ -264,7 +290,7 @@ export async function updateMarketplaceOrder(
 ): Promise<MarketplaceOrder> {
   await ensureMarketplaceOrdersTable();
   validate(input, true);
-  const current = await sql`SELECT * FROM marketplace_orders WHERE id = ${id}`;
+  const current = await sql`SELECT *, order_date::text AS order_date_text FROM marketplace_orders WHERE id = ${id}`;
   if (!current[0]) throw new Error('Order not found');
   const c = toOrder(current[0]);
   const platform = input.platform !== undefined ? String(input.platform).trim() : c.platform;
@@ -283,7 +309,7 @@ export async function updateMarketplaceOrder(
       order_date = ${(input.orderDate || c.orderDate)}::date,
       updated_at = NOW()
     WHERE id = ${id}
-    RETURNING *`;
+    RETURNING *, order_date::text AS order_date_text`;
   return toOrder(rows[0]);
 }
 

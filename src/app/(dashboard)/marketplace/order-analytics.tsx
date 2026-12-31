@@ -3,8 +3,9 @@
 import { useMemo } from "react";
 import { Package, RotateCcw, Truck, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { normalizeReconciliationStatus } from "@/lib/reconciliation/status-normalizer";
 
-type AnalyticsOrder = { status: string; orderDate: string };
+type AnalyticsOrder = { status: string; orderDate: string; qty?: number };
 type Bounds = { from?: string; to?: string };
 
 export const OUTCOMES = [
@@ -18,11 +19,20 @@ export const OUTCOMES = [
 export function buildOrderAnalytics(orders: AnalyticsOrder[], bounds: Bounds) {
   const counts = Object.fromEntries(OUTCOMES.map(o => [o.key, 0])) as Record<string, number>;
   const days = new Map<string, number>();
+  // Same counting as reconciliation (financial-calculator): status via
+  // the reconciliation normalizer, quantity-weighted, rate = status
+  // quantity / total quantity. Cancel maps to the Cancelled bucket;
+  // Shipped/Exchange/Unknown are still in progress.
+  let total = 0;
   for (const order of orders) {
-    const key = OUTCOMES.slice(0, 4).some(o => o.key === order.status) ? order.status : "Pending";
-    counts[key]++;
+    const qty = Number.isFinite(order.qty) && (order.qty as number) > 0 ? (order.qty as number) : 1;
+    const canonical = normalizeReconciliationStatus(order.status);
+    const key = canonical === "Cancel" ? "Cancelled"
+      : OUTCOMES.slice(0, 4).some(o => o.key === canonical) ? canonical : "Pending";
+    counts[key] += qty;
+    total += qty;
     if (/^\d{4}-\d{2}-\d{2}$/.test(order.orderDate)) {
-      days.set(order.orderDate, (days.get(order.orderDate) || 0) + 1);
+      days.set(order.orderDate, (days.get(order.orderDate) || 0) + qty);
     }
   }
   const dates = [...days.keys()].sort();
@@ -55,11 +65,11 @@ export function buildOrderAnalytics(orders: AnalyticsOrder[], bounds: Bounds) {
       }
     }
   }
-  return { total: orders.length, counts, series, monthly };
+  return { total, counts, series, monthly };
 }
 
 export function orderRate(count: number, total: number) {
-  return total ? Number((100 * count / total).toFixed(1)) + "%" : "—";
+  return total ? Number((100 * count / total).toFixed(2)) + "%" : "—";
 }
 
 const number = new Intl.NumberFormat("en-IN");
@@ -147,7 +157,7 @@ export function OrderAnalytics({ orders, bounds, loading, unavailable }: {
           ) : <div className="grid min-h-[139px] place-items-center text-xs text-neutral-500">{loading ? "Loading trend…" : unavailable ? "Could not load trend" : "No orders in this period"}</div>}
         </div>
       </div>
-      <p className="text-[11px] leading-relaxed text-neutral-600">Rates = status count ÷ all orders in the selected platform, account and period. In-progress orders are included in the total.</p>
+      <p className="text-[11px] leading-relaxed text-neutral-600">Rates = status quantity ÷ total quantity in the selected platform, account and period, same formula as reconciliation. In-progress orders are included in the total.</p>
     </section>
   );
 }
