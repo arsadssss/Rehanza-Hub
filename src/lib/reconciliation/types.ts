@@ -54,7 +54,17 @@ export interface FinancialCostMetrics {
   meeshoCommission: number; // Upload Payments col W
   warehousingFee: number; // Upload Payments col AA
   adsCost: number; // Upload RM Ads col H (preserved negative sign)
-  returnFilingCharge: number; // Workbook B20 (default 0 or from settings)
+  returnFilingCharge: number; // Period total: monthly rate x returnFilingMonths
+  returnFilingMonthlyCharge?: number; // Configured per-month rate (Workbook B20)
+  returnFilingMonths?: number; // Months charged in this period (same basis All Time / monthly)
+  nonOrderSettlement?: number; // Amazon service fee / Myntra NOD net (signed, already in settlementAmount)
+}
+
+export interface PendingCostWarning {
+  skuCount: number; // SKUs with orders in period but no configured cost
+  skus: string[]; // First few SKU names for the headline warning
+  orderUnits: number; // Delivered/exchange/shipped units on those SKUs
+  settlementAmount: number; // Settlement on those units (profit overstated by unknown cost)
 }
 
 export interface FinancialSummary {
@@ -74,6 +84,8 @@ export interface FinancialSummary {
 
   // Individual cost and deduction metrics
   costs: FinancialCostMetrics;
+
+  pendingCost?: PendingCostWarning; // Headline warning: profit excludes unknown SKU costs
 
   // Top-level profit metrics preserving workbook distinction
   orderLevelWorkingSheetProfit: number; // SUM(Working Sheet M: profit)
@@ -111,7 +123,7 @@ export interface SkuProfitabilityMetric {
   packagingCost: number; // Preserved negative expense
   shippingCost: number;
   returnShippingCost: number;
-  adsCost: number | null; // Unallocated at SKU level (null)
+  adsCost: number | null; // Allocated share of period ads (negative), by revenue weight
   recoveryFees: number;
   claims: number;
   tcs: number;
@@ -119,7 +131,10 @@ export interface SkuProfitabilityMetric {
   fixedFee: number;
   commission: number;
   warehousingFee: number;
-  profit: number; // Working Sheet profit sum
+  profit: number; // Final SKU profit: settlement - cost - packaging - fees/ads/filing/non-order allocated + TCS/TDS (Meesho fees exact per SKU; other platforms fees already net in settlement)
+  workingSheetProfit?: number; // Raw Working Sheet profit sum before allocations
+  nonOrderSettlement?: number; // Allocated share of non-order settlement (signed)
+  returnFilingCharge?: number; // Allocated share of return filing charge (negative)
   profitMargin: number | null; // (profit / revenue) * 100, null if revenue is 0
   aov: number | null; // Average positive total_sale_amount
   returnRate: number; // (returnOrders / totalOrders) * 100

@@ -2,8 +2,8 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import React, { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
 import { signOutDevice } from '@/lib/order-alerts/device';
 import { useSession } from 'next-auth/react';
 import {
@@ -16,7 +16,6 @@ import {
   User,
   Wallet,
   Store,
-  Search,
   Bell,
   ChevronDown,
   Plus,
@@ -34,6 +33,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { LogoutButton } from '@/components/logout-button';
 import { MobileHeader } from './mobile-header';
+import { GlobalSearch } from './global-search';
 import { isNavItemActive } from './nav-active';
 import { useGlidePill, glidePillClass } from './glide-pill';
 import { MobileBottomNav } from './mobile-bottom-nav';
@@ -64,12 +64,9 @@ export const navItems = [
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { data: session } = useSession();
 
   const [sidebarConfig, setSidebarConfig] = useState<Record<string, boolean>>({});
-  const [searchQuery, setSearchQuery] = useState('');
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [photoKnown, setPhotoKnown] = useState(false);
   const [pendingTasks, setPendingTasks] = useState<{ id: string; task_name: string; task_date: string }[] | null>(null);
@@ -152,13 +149,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('sidebar-config-updated', handleSettingsUpdate);
   }, []);
 
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchQuery.trim();
-    if (!q) return;
-    router.push(`/website?search=${encodeURIComponent(q)}`);
-  };
 
   const userName = session?.user?.name ?? 'User';
   const userEmail = session?.user?.email ?? '';
@@ -245,29 +235,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* Search form (reference pill) + bell */}
             <div className="flex items-center gap-0.5">
-              <form
-                onSubmit={handleSearchSubmit}
-                className="relative hidden lg:block"
-                role="search"
-              >
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search website orders..."
-                  aria-label="Search website orders"
-                  className="h-10 w-36 rounded-full border-2 border-foreground/80 bg-card pl-4 pr-11 text-sm font-medium text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary xl:w-44 xl:focus:w-52 2xl:w-64 2xl:focus:w-72"
-                />
-                <button
-                  type="submit"
-                  title="Search"
-                  aria-label="Search"
-                  className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted"
-                >
-                  <Search className="h-[18px] w-[18px]" />
-                </button>
-              </form>
+              <GlobalSearch
+                formClassName="hidden lg:block"
+                inputClassName="h-10 w-36 rounded-full border-2 border-foreground/80 bg-card pl-4 pr-11 text-sm font-medium text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary xl:w-44 xl:focus:w-52 2xl:w-64 2xl:focus:w-72"
+              />
               <DropdownMenu onOpenChange={(open) => { if (open) loadPendingTasks(); }}>
                 <DropdownMenuTrigger asChild>
                   <button

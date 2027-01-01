@@ -10,7 +10,8 @@ import { FilterSelect } from "@/components/ui/filter-select";
  * Data: /api/products/listings (cross-account).
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -105,7 +106,7 @@ const emptyForm = {
   imageUrl: '',
 };
 
-export default function ProductsPage() {
+function ProductsPageContent() {
   const { toast } = useToast();
   const [listings, setListings] = useState<Listing[]>([]);
   const [counts, setCounts] = useState<Counts | null>(null); // null = abhi load ho raha, 0 flash nahi
@@ -114,7 +115,12 @@ export default function ProductsPage() {
   const [view, setView] = useState<'listings' | 'pricing'>('listings');
   const [account, setAccount] = useState<string>('all');
   const [type, setType] = useState<string>('all');
+  const searchParams = useSearchParams();
   const [search, setSearch] = useState('');
+  useEffect(() => {
+    const q = searchParams.get('search');
+    if (q) setSearch(q);
+  }, [searchParams]);
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -540,5 +546,13 @@ export default function ProductsPage() {
         </>
       )}
     </div>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={null}>
+      <ProductsPageContent />
+    </Suspense>
   );
 }

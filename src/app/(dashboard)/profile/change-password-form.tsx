@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { KeyRound, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { apiFetch } from "@/lib/apiFetch";
+import { signOut } from "next-auth/react";
 
 export function ChangePasswordForm() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -49,10 +50,16 @@ export function ChangePasswordForm() {
         throw new Error(data.message || "Failed to update password.");
       }
 
-      setSuccess("Password updated successfully.");
+      setSuccess(
+        data.warning
+          ? `Password updated. ${data.warning} Please sign in again.`
+          : "Password updated. All signed-in sessions were signed out — please sign in again."
+      );
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+      // Old sessions are invalidated server-side; sign this one out too.
+      await signOut({ callbackUrl: "/login" });
     } catch (err: any) {
       setError(err.message);
     } finally {

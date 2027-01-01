@@ -3,6 +3,7 @@
 import { FilterSelect } from "@/components/ui/filter-select";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { CalendarDays, Loader2, Pencil, Plus, Search, Store, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -166,13 +167,21 @@ export function MarketplaceOrders() {
     load();
   }, [load]);
 
+  const searchParams = useSearchParams();
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('add') === '1') {
+    if (searchParams.get('add') === '1') {
       setEditing(null);
       setForm(emptyForm());
       setFormOpen(true);
     }
-  }, []);
+    // Global search lands here pre-filtered; all-time so older orders show.
+    const q = searchParams.get('search');
+    if (q) {
+      setSearch(q);
+      setRange("all");
+      setStatusFilter("All Statuses");
+    }
+  }, [searchParams]);
 
   const visibleOrders = useMemo(() => {
     const query = search.trim().toLowerCase();

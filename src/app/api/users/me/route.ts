@@ -4,6 +4,14 @@ import { authOptions } from '@/lib/auth';
 import { sql } from '@/lib/db';
 import bcrypt from 'bcryptjs';
 import { ensureUserProfileColumns, type UserProfile } from '@/lib/user-profile';
+import {
+  EMAIL_CODE_RESEND_MS,
+  EMAIL_CODE_TTL_MS,
+  generateEmailCode,
+  hashEmailCode,
+  isVerificationEmailConfigured,
+  sendVerificationEmail,
+} from '@/lib/email-verification';
 
 export const revalidate = 0;
 
@@ -21,7 +29,7 @@ async function requireSessionUserId(): Promise<string | null> {
 async function fetchProfile(userId: string, withExtras: boolean): Promise<UserProfile | null> {
   const rows = withExtras
     ? await sql`
-        SELECT id, name, email, role, designation, phone, photo
+        SELECT id, name, email, role, designation, phone, photo, pending_email
         FROM public.users WHERE id = ${userId} LIMIT 1
       `
     : await sql`
@@ -38,6 +46,7 @@ async function fetchProfile(userId: string, withExtras: boolean): Promise<UserPr
     designation: row.designation ?? null,
     phone: row.phone ?? null,
     photo: row.photo ?? null,
+    pendingEmail: row.pending_email ?? null,
   };
 }
 
@@ -66,6 +75,12 @@ export async function GET() {
  * PATCH /api/users/me — update own profile only.
  * Body (all optional, only provided fields change):
  * { name?, email?, designation?, phone?, photo? }  (photo/designation/phone may be null to clear)
+ *
+ * A different email is NOT applied here: with the current password it
+ * becomes pending_email and a 6-digit code is emailed to the new
+ * address. POST /api/users/me/verify-email applies it (and invalidates
+ * old sessions) only after the code is entered. Sending the same
+ * pending email again resends the code (60s cooldown).
  */
 export async function PATCH(request: Request) {
   try {
@@ -80,6 +95,7 @@ export async function PATCH(request: Request) {
     }
 
     const updates: Record<string, string | null> = {};
+    let pendingEmailRequest: string | null = null;
 
     if ('name' in body) {
       const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -119,7 +135,9 @@ export async function PATCH(request: Request) {
           );
         }
       }
-      updates.email = email;
+      if (current && String(current.email).toLowerCase() !== email.toLowerCase()) {
+        pendingEmailRequest = email;
+      }
     }
 
     if ('designation' in body) {
@@ -165,17 +183,18 @@ export async function PATCH(request: Request) {
       }
     }
 
-    if (Object.keys(updates).length === 0) {
+    if (Object.keys(updates).length === 0 && !pendingEmailRequest) {
       return NextResponse.json({ success: false, message: 'Nothing to update.' }, { status: 400 });
     }
 
     const extrasReady = await ensureUserProfileColumns();
+    let warning: string | undefined;
     const extraKeys = ['designation', 'phone', 'photo'].filter((k) => k in updates);
     if (!extrasReady && extraKeys.length > 0) {
       // Columns could not be created (e.g. DB user lacks ALTER permission).
       // Save base fields if present, and tell the client extras were not saved.
       const baseKeys = Object.keys(updates).filter((k) => !extraKeys.includes(k));
-      if (baseKeys.length === 0) {
+      if (baseKeys.length === 0 && !pendingEmailRequest) {
         return NextResponse.json(
           {
             success: false,
@@ -186,19 +205,83 @@ export async function PATCH(request: Request) {
         );
       }
       for (const k of extraKeys) delete updates[k];
-      await applyUpdates(userId, updates);
-      const profile = await fetchProfile(userId, false);
-      return NextResponse.json({
-        success: true,
-        data: profile,
-        warning:
-          'Name/email saved, but designation/phone/photo could not be saved yet (database columns pending).',
-      });
+      warning =
+        'Profile saved, but designation/phone/photo could not be saved yet (database columns pending).';
+    }
+    if (Object.keys(updates).length > 0) await applyUpdates(userId, updates);
+
+    // Email change: store as pending + email a verification code.
+    // The login email itself changes only in verify-email.
+    let emailVerification: { pendingEmail: string; expiresAt: string } | null = null;
+    if (pendingEmailRequest) {
+      if (!extrasReady) {
+        warning = [warning, 'Email change could not start yet (database columns pending).']
+          .filter(Boolean)
+          .join(' ');
+      } else if (!isVerificationEmailConfigured()) {
+        // Fail closed: no mailer configured, so the email stays unchanged.
+        warning = [
+          warning,
+          'Email was not changed: verification email is not configured on the server yet (RESEND_API_KEY / EMAIL_FROM).',
+        ]
+          .filter(Boolean)
+          .join(' ');
+      } else {
+        const [pending] = await sql`
+          SELECT pending_email, pending_email_expires_at, pending_email_sent_at
+          FROM public.users WHERE id = ${userId} LIMIT 1
+        `;
+        const sentAt = pending?.pending_email_sent_at
+          ? new Date(pending.pending_email_sent_at).getTime()
+          : 0;
+        const samePending =
+          pending?.pending_email &&
+          String(pending.pending_email).toLowerCase() === pendingEmailRequest.toLowerCase();
+        if (samePending && Date.now() - sentAt < EMAIL_CODE_RESEND_MS) {
+          emailVerification = {
+            pendingEmail: pendingEmailRequest,
+            expiresAt: new Date(pending.pending_email_expires_at).toISOString(),
+          };
+          warning = [warning, 'A verification code was already sent. Please wait a minute before resending.']
+            .filter(Boolean)
+            .join(' ');
+        } else {
+          const code = generateEmailCode();
+          const expiresAt = new Date(Date.now() + EMAIL_CODE_TTL_MS);
+          await sql`
+            UPDATE public.users
+            SET pending_email = ${pendingEmailRequest},
+                pending_email_code_hash = ${hashEmailCode(userId, pendingEmailRequest, code)},
+                pending_email_expires_at = ${expiresAt.toISOString()},
+                pending_email_attempts = 0,
+                pending_email_sent_at = NOW()
+            WHERE id = ${userId}
+          `;
+          if (await sendVerificationEmail(pendingEmailRequest, code)) {
+            emailVerification = { pendingEmail: pendingEmailRequest, expiresAt: expiresAt.toISOString() };
+          } else {
+            await sql`
+              UPDATE public.users
+              SET pending_email = NULL, pending_email_code_hash = NULL,
+                  pending_email_expires_at = NULL, pending_email_attempts = 0,
+                  pending_email_sent_at = NULL
+              WHERE id = ${userId}
+            `;
+            warning = [warning, 'Email was not changed: the verification email could not be sent. Please try again.']
+              .filter(Boolean)
+              .join(' ');
+          }
+        }
+      }
     }
 
-    await applyUpdates(userId, updates);
     const profile = await fetchProfile(userId, extrasReady);
-    return NextResponse.json({ success: true, data: profile });
+    return NextResponse.json({
+      success: true,
+      data: profile,
+      ...(warning ? { warning } : {}),
+      ...(emailVerification ? { emailVerification } : {}),
+    });
   } catch (error: any) {
     console.error('API Users Me PATCH Error:', error);
     return NextResponse.json(
@@ -207,7 +290,6 @@ export async function PATCH(request: Request) {
     );
   }
 }
-
 async function applyUpdates(userId: string, updates: Record<string, string | null>) {
   const keys = Object.keys(updates);
   const setClause = keys.map((k, i) => `${k} = $${i + 1}`).join(', ');

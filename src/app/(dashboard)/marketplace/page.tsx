@@ -2,7 +2,8 @@
 
 import { FilterSelect } from "@/components/ui/filter-select";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarketplaceOrders } from "./marketplace-orders";
@@ -28,13 +29,15 @@ const WebsiteStoreContent = dynamic(
   }
 );
 
-export default function MarketplacePage() {
+function MarketplacePageContent() {
   const [view, setView] = useState<"all" | "store" | "orders">("store");
+  const searchParams = useSearchParams();
   useEffect(() => {
-    const tab = new URLSearchParams(window.location.search).get('tab');
+    const tab = searchParams.get('tab');
     if (tab === 'orders') setView('orders');
     else if (tab === 'all') setView('all');
-  }, []);
+    else if (tab === 'store') setView('store');
+  }, [searchParams]);
   return (
     <div>
       <div className="px-4 pt-4 md:px-6 md:pt-6">
@@ -49,5 +52,13 @@ export default function MarketplacePage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function MarketplacePage() {
+  return (
+    <Suspense fallback={null}>
+      <MarketplacePageContent />
+    </Suspense>
   );
 }

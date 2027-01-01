@@ -14,8 +14,10 @@ import {
   OrderStatusBreakdown,
   FinancialCostMetrics,
   FinancialSummary,
+  PendingCostWarning,
 } from './types';
 import type { ReconPlatform } from './platform';
+import { monthsTouched } from './allocation';
 
 /**
  * Format a numeric value safely to 2 decimal places
@@ -147,6 +149,175 @@ async function fetchReconciliationSettings(platform: ReconPlatform = 'Meesho'): 
   }
 
   return { gstRate, returnFilingCharge };
+}
+
+
+/**
+ * Non-order settlement for the period: Amazon service-fee rows and
+ * Myntra NOD rows imported under a NON-ORDER marker. The amount is net
+ * cash (already after its own fees), so it joins settlement directly;
+ * its TCS/TDS join the claimable-credit add-back like order rows.
+ * Dated by payment date — the month the charge actually landed.
+ */
+export async function getNonOrderSettlement(
+  accountId: string,
+  filter?: ReconciliationDateFilter,
+  platform: ReconPlatform = 'Meesho'
+): Promise<{ amount: number; tcs: number; tds: number }> {
+  if (platform === 'Meesho') return { amount: 0, tcs: 0, tds: 0 };
+  const { startDate, endDate } = resolveDateFilter(filter);
+  const isDateFiltered = startDate !== null && endDate !== null;
+  try {
+    const rows = isDateFiltered
+      ? await sql`
+          SELECT COALESCE(SUM(p.final_settlement_amount), 0)::numeric AS amount,
+                 COALESCE(SUM(p.tcs), 0)::numeric AS tcs,
+                 COALESCE(SUM(p.tds), 0)::numeric AS tds
+          FROM reconciliation_payments_raw p
+          JOIN reconciliation_uploads u ON p.upload_id = u.id
+          WHERE u.account_id = ${accountId} AND u.platform = ${platform}
+            AND p.sub_order_no LIKE 'NON-ORDER%'
+            AND COALESCE(p.payment_date, p.created_at::date) >= ${startDate}::date
+            AND COALESCE(p.payment_date, p.created_at::date) <= ${endDate}::date
+        `
+      : await sql`
+          SELECT COALESCE(SUM(p.final_settlement_amount), 0)::numeric AS amount,
+                 COALESCE(SUM(p.tcs), 0)::numeric AS tcs,
+                 COALESCE(SUM(p.tds), 0)::numeric AS tds
+          FROM reconciliation_payments_raw p
+          JOIN reconciliation_uploads u ON p.upload_id = u.id
+          WHERE u.account_id = ${accountId} AND u.platform = ${platform}
+            AND p.sub_order_no LIKE 'NON-ORDER%'
+        `;
+    return {
+      amount: round2(Number(rows[0]?.amount || 0)),
+      tcs: round2(Number(rows[0]?.tcs || 0)),
+      tds: round2(Number(rows[0]?.tds || 0)),
+    };
+  } catch (error) {
+    console.warn('Non-order settlement query failed, treating as 0:', error);
+    return { amount: 0, tcs: 0, tds: 0 };
+  }
+}
+
+/**
+ * Return filing charge on ONE basis everywhere: the configured charge
+ * is a per-month rate. A month period charges 1 month, a custom range
+ * charges the calendar months it touches, rolling 7/30/90-day windows
+ * prorate by days/30, and All Time charges the months spanned by the
+ * data. So All Time equals the sum of the monthly charges over the
+ * same span (previously All Time charged once while each month in the
+ * 6-month chart charged in full — the two never added up).
+ */
+export async function calculateReturnFilingCharge(
+  accountId: string,
+  filter?: ReconciliationDateFilter,
+  platform: ReconPlatform = 'Meesho'
+): Promise<{ monthlyRate: number; months: number; total: number }> {
+  const settings = await getReconciliationSettings(platform);
+  const monthlyRate = round2(settings.returnFilingCharge);
+  if (!monthlyRate) return { monthlyRate: 0, months: 0, total: 0 };
+
+  const { startDate, endDate } = resolveDateFilter(filter);
+  let months: number;
+  if (!filter || filter.range === 'all' || !startDate || !endDate) {
+    // All Time: months from first to last transaction month in scope.
+    try {
+      const rows = await sql`
+        SELECT MIN(COALESCE(order_date, created_at)) AS first_at,
+               MAX(COALESCE(order_date, created_at)) AS last_at
+        FROM reconciliation_transactions
+        WHERE platform = ${platform} AND account_id = ${accountId}
+      `;
+      const first = rows[0]?.first_at;
+      const last = rows[0]?.last_at;
+      months =
+        first && last
+          ? monthsTouched(
+              new Date(first).toISOString().slice(0, 10),
+              new Date(last).toISOString().slice(0, 10)
+            )
+          : 0;
+    } catch {
+      months = 1;
+    }
+  } else if (filter.range === '7d' || filter.range === '30d' || filter.range === '90d') {
+    const days = filter.range === '7d' ? 7 : filter.range === '30d' ? 30 : 90;
+    months = round2(days / 30);
+  } else {
+    months = monthsTouched(startDate, endDate);
+  }
+  return { monthlyRate, months, total: round2(Math.abs(monthlyRate) * months) };
+}
+
+/**
+ * SKUs selling in the period with no configured cost. Their purchase
+ * cost counts as ₹0, so headline profit is overstated by an unknown
+ * amount — surfaced as a warning next to the profit figure.
+ */
+export async function getPendingCostWarning(
+  accountId: string,
+  filter?: ReconciliationDateFilter,
+  platform: ReconPlatform = 'Meesho'
+): Promise<PendingCostWarning> {
+  const empty: PendingCostWarning = {
+    skuCount: 0, skus: [], orderUnits: 0, settlementAmount: 0,
+  };
+  const { startDate, endDate } = resolveDateFilter(filter);
+  const isDateFiltered = startDate !== null && endDate !== null;
+  try {
+    const rows = isDateFiltered
+      ? await sql`
+          SELECT t.sku,
+                 COALESCE(SUM(t.quantity), 0)::numeric AS units,
+                 COALESCE(SUM(t.payment), 0)::numeric AS settlement,
+                 COUNT(*) OVER() AS total_skus,
+                 COALESCE(SUM(SUM(t.quantity)) OVER(), 0)::numeric AS total_units,
+                 COALESCE(SUM(SUM(t.payment)) OVER(), 0)::numeric AS total_settlement
+          FROM reconciliation_transactions t
+          LEFT JOIN reconciliation_sku_master m
+            ON m.account_id = t.account_id
+           AND LOWER(TRIM(m.sku)) = LOWER(TRIM(t.sku))
+          WHERE t.platform = ${platform} AND t.account_id = ${accountId}
+            AND LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status))
+                IN ('delivered', 'exchange', 'shipped')
+            AND (m.id IS NULL OR m.cost_status <> 'configured')
+            AND COALESCE(t.order_date, t.created_at) >= ${startDate}::timestamp
+            AND COALESCE(t.order_date, t.created_at) <= ${endDate}::timestamp
+          GROUP BY t.sku
+          ORDER BY settlement DESC
+          LIMIT 10
+        `
+      : await sql`
+          SELECT t.sku,
+                 COALESCE(SUM(t.quantity), 0)::numeric AS units,
+                 COALESCE(SUM(t.payment), 0)::numeric AS settlement,
+                 COUNT(*) OVER() AS total_skus,
+                 COALESCE(SUM(SUM(t.quantity)) OVER(), 0)::numeric AS total_units,
+                 COALESCE(SUM(SUM(t.payment)) OVER(), 0)::numeric AS total_settlement
+          FROM reconciliation_transactions t
+          LEFT JOIN reconciliation_sku_master m
+            ON m.account_id = t.account_id
+           AND LOWER(TRIM(m.sku)) = LOWER(TRIM(t.sku))
+          WHERE t.platform = ${platform} AND t.account_id = ${accountId}
+            AND LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status))
+                IN ('delivered', 'exchange', 'shipped')
+            AND (m.id IS NULL OR m.cost_status <> 'configured')
+          GROUP BY t.sku
+          ORDER BY settlement DESC
+          LIMIT 10
+        `;
+    if (!rows || rows.length === 0) return empty;
+    return {
+      skuCount: Math.round(Number(rows[0].total_skus || rows.length)),
+      skus: rows.map((r: any) => String(r.sku || '')).filter(Boolean),
+      orderUnits: Math.round(Number(rows[0].total_units || 0)),
+      settlementAmount: round2(Number(rows[0].total_settlement || 0)),
+    };
+  } catch (error) {
+    console.warn('Pending-cost warning query failed:', error);
+    return empty;
+  }
 }
 
 /**
@@ -372,12 +543,16 @@ export async function calculateReconciliationFinancials(
       `;
 
   // Execute queries in parallel
-  const [txRes, salesRes, adsRes, settings] = await Promise.all([
-    txQuery,
-    salesQuery,
-    adsQuery,
-    getReconciliationSettings(platform),
-  ]);
+  const [txRes, salesRes, adsRes, settings, nonOrder, filing, pendingCost] =
+    await Promise.all([
+      txQuery,
+      salesQuery,
+      adsQuery,
+      getReconciliationSettings(platform),
+      getNonOrderSettlement(accountId, filter, platform),
+      calculateReturnFilingCharge(accountId, filter, platform),
+      getPendingCostWarning(accountId, filter, platform),
+    ]);
 
   const txData = txRes[0] || {};
   const totalSalesInvoice = round2(Number(salesRes[0]?.total_sales_invoice || 0));
@@ -428,7 +603,11 @@ export async function calculateReconciliationFinancials(
   // --------------------------------------------------
   // 6. Compute Cost & Expense Metrics
   // --------------------------------------------------
-  const settlementAmount = round2(Number(txData.settlement_amount || 0));
+  // Settlement includes non-order net cash (Amazon service fee / Myntra
+  // NOD) so it matches the bank credit and profit carries those charges.
+  const settlementAmount = round2(
+    Number(txData.settlement_amount || 0) + nonOrder.amount
+  );
 
   // Purchase Cost: Workbook Final!A11 = -ABS(SUM(Working Sheet G))
   const purchaseCost = -Math.abs(round2(Number(txData.purchase_cost || 0)));
@@ -439,8 +618,8 @@ export async function calculateReconciliationFinancials(
   // Preserve source signs for fees and taxes
   const shippingCost = round2(Number(txData.shipping_cost || 0));
   const returnShippingCost = round2(Number(txData.return_shipping_cost || 0));
-  const tcs = round2(Number(txData.total_tcs || 0));
-  const tds = round2(Number(txData.total_tds || 0));
+  const tcs = round2(Number(txData.total_tcs || 0) + nonOrder.tcs);
+  const tds = round2(Number(txData.total_tds || 0) + nonOrder.tds);
   const claims = round2(Number(txData.total_claims || 0));
   const recoveryFees = round2(Number(txData.total_recovery || 0));
   const fixedFee = round2(Number(txData.total_fixed_fee || 0));
@@ -450,7 +629,9 @@ export async function calculateReconciliationFinancials(
   // Ads Cost: Preserve source sign (negative in workbook)
   const adsCost = rawAdsCost > 0 ? -rawAdsCost : round2(rawAdsCost);
 
-  const returnFilingCharge = round2(settings.returnFilingCharge);
+  // Period total on the shared per-month basis (see
+  // calculateReturnFilingCharge) — All Time and monthly views add up.
+  const returnFilingCharge = filing.total;
   const gstRate = settings.gstRate;
   const gstInputAmount = gstRate > 0 ? round2(totalSalesInvoice * gstRate / (1 + gstRate)) : 0;
   const averageOrderValue = round2(Number(txData.average_order_value || 0));
@@ -471,6 +652,9 @@ export async function calculateReconciliationFinancials(
     warehousingFee,
     adsCost,
     returnFilingCharge,
+    returnFilingMonthlyCharge: filing.monthlyRate,
+    returnFilingMonths: filing.months,
+    nonOrderSettlement: nonOrder.amount,
   };
 
   // --------------------------------------------------
@@ -499,6 +683,7 @@ export async function calculateReconciliationFinancials(
         )
       : round2(
           settlementAmount
+            - Math.abs(returnFilingCharge)
             - Math.abs(purchaseCost)
             - Math.abs(packagingCost)
             - Math.abs(adsCost)
@@ -532,6 +717,7 @@ export async function calculateReconciliationFinancials(
     gstInputAmount,
     orders,
     costs,
+    pendingCost,
     orderLevelWorkingSheetProfit,
     a24NetCashflow,
     finalPayoutNetProfit,

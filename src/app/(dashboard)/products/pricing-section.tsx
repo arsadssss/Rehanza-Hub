@@ -85,9 +85,10 @@ export default function PricingSection() {
   const [account, setAccount] = useState('Both Accounts');
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [costRules, setCostRules] = useState({ packingCost: 20, promoAdsCost: 20, returnLoss: 20 });
+  const [platformCharges, setPlatformCharges] = useState<Record<string, any>>({});
   useEffect(() => {
     apiFetch('/api/settings').then(r => r.json()).then(j => {
-      const pr = j?.profit_rules || {}; const rr = j?.return_rules || {};
+      const pr = j?.profit_rules || {}; const rr = j?.return_rules || {}; setPlatformCharges(j?.platform_charges || {});
       setCostRules({
         packingCost: Number(pr.packingCost) >= 0 && pr.packingCost !== undefined ? Number(pr.packingCost) : 20,
         promoAdsCost: Number(pr.promoAdsCost) >= 0 && pr.promoAdsCost !== undefined ? Number(pr.promoAdsCost) : 20,
@@ -425,8 +426,11 @@ export default function PricingSection() {
         const withAds = /with ads/i.test(details.variant);
         const packaging = costRules.packingCost, ads = withAds ? costRules.promoAdsCost : 0, returns = costRules.returnLoss;
         const promo = withAds && e.price ? Math.round(e.price * 0.05) : 0;
+        const charge = platformCharges[String(e.platform || '').toLowerCase()] || {};
+        const estimatedFees = e.price !== null
+          ? Math.round(e.price * ((Number(charge.commission) || 0) + (Number(charge.collectionFee) || 0)) / 100 + (Number(charge.fixedFee) || 0) + (Number(charge.shippingFee) || 0)) : null;
         const feesShipping = e.price !== null && e.bank !== null
-          ? Math.max(e.price - e.bank - promo, 0) : null;
+          ? Math.max(e.price - e.bank - promo, 0) : estimatedFees;
         const breakEven = e.cost !== null ? e.cost + packaging + ads + returns : null;
         const rows: [string, string][] = [
           ['Listing Price', e.price !== null ? formatINR(e.price) : '—'],
@@ -436,7 +440,7 @@ export default function PricingSection() {
           ['Ads', ads ? formatINR(ads) : '—'],
           ['Returns', formatINR(returns)],
           ['Promo (5%)', promo ? formatINR(promo) : '—'],
-          ['Platform Fees & Shipping', feesShipping !== null ? formatINR(feesShipping) : '—'],
+          ['Platform Fees & Shipping (Settings estimate)', feesShipping !== null ? formatINR(feesShipping) : '—'],
           ['Break-even Price (bank needed)', breakEven !== null ? formatINR(breakEven) : '—'],
           ['Settlement Price (Bank)', e.bank !== null ? formatINR(e.bank) : '—'],
           ['Margin on cost', e.margin !== null ? `${e.margin}%` : '—'],

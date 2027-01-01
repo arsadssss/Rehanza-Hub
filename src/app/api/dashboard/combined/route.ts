@@ -11,6 +11,26 @@ import { ReconciliationDateFilter } from '@/lib/reconciliation/types';
 
 export const revalidate = 0;
 
+// Neon par ek saath ~40 query fire hone se combos reject ho jate the
+// (Dashboard "Partial data", Net Profit adhura). Limit 2 + ek retry.
+async function runLimited<T>(tasks: Array<() => Promise<T>>): Promise<PromiseSettledResult<T>[]> {
+  const results: PromiseSettledResult<T>[] = new Array(tasks.length);
+  let next = 0;
+  async function worker() {
+    while (next < tasks.length) {
+      const i = next++;
+      try { results[i] = { status: 'fulfilled', value: await tasks[i]() }; }
+      catch {
+        try { results[i] = { status: 'fulfilled', value: await tasks[i]() }; }
+        catch (reason) { results[i] = { status: 'rejected', reason }; }
+      }
+    }
+  }
+  await Promise.all([worker(), worker()]);
+  return results;
+}
+
+
 /**
  * GET /api/dashboard/combined?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD
  *
@@ -92,20 +112,24 @@ export async function GET(request: NextRequest) {
       const rows = await sql`
         SELECT id, name
         FROM accounts
-        WHERE LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop', 'rehanza lifestyle')
+        WHERE LOWER(TRIM(name)) NOT LIKE '%cosmetic%'
         ORDER BY CASE WHEN LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop') THEN 0 ELSE 1 END, name ASC
       `;
+      const seen = new Set<string>();
       accounts = (rows || [])
         .filter((a: any) => a.id)
         .map((a: any) => ({
           id: String(a.id),
-          // DB naam "Rehanza" = Shop account, "Rehanza Lifestyle" = Lifestyle.
-          label: ['rehanza', 'rehanza shop'].includes(String(a.name || '').trim().toLowerCase()) ? 'Rehanza Shop' : 'Rehanza Lifestyle',
-        }));
+          label: String(a.name || '').toLowerCase().includes('lifestyle') ? 'Rehanza Lifestyle' : 'Rehanza Shop',
+        }))
+        .filter((a: any) => (seen.has(a.label) ? false : (seen.add(a.label), true)));
     } catch (err) {
       console.error('Combined dashboard accounts fetch failed:', err);
     }
 
+    const dailyEnd = new Date(); const dailyStart = new Date(Date.now() - 89 * 86400000);
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    const dailyFilter: ReconciliationDateFilter = { startDate: iso(dailyStart), endDate: iso(dailyEnd) };
     const combos = accounts.flatMap((account) =>
       RECON_PLATFORMS.map((platform) => ({ account, platform }))
     );
@@ -129,16 +153,10 @@ export async function GET(request: NextRequest) {
         console.error('Combined payments summary failed:', err);
         return null;
       }),
-      Promise.allSettled(
-        combos.map(({ account, platform }) =>
-          calculateReconciliationFinancials(account.id, filter, platform)
-        )
-      ),
-      Promise.allSettled(
-        combos.map(({ account, platform }) =>
-          calculateDailyFinancialTrends(account.id, {}, platform)
-        )
-      ),
+      runLimited(combos.map(({ account, platform }) => () =>
+        calculateReconciliationFinancials(account.id, filter, platform))),
+      runLimited(combos.map(({ account, platform }) => () =>
+        calculateDailyFinancialTrends(account.id, dailyFilter, platform))),
     ]);
 
     const financials = combos.map(({ account, platform }, i) => {

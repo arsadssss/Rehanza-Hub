@@ -573,17 +573,18 @@ export function parseDate(value: any): Date | null {
       return null;
     }
 
-    // Direct parse
-    let date = new Date(cleaned);
-    if (!isNaN(date.getTime())) return date;
-
-    // Handle DD-MM-YYYY or DD/MM/YYYY
+    // DD-MM-YYYY / DD/MM/YYYY first: Indian panel reports use day-first,
+    // but new Date('05/12/2026') reads it as US May 12.
     const dmyMatch = cleaned.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
     if (dmyMatch) {
       const [, day, month, year] = dmyMatch;
-      date = new Date(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
+      const date = new Date(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`);
       if (!isNaN(date.getTime())) return date;
     }
+
+    // Direct parse (ISO and other unambiguous formats)
+    const date = new Date(cleaned);
+    if (!isNaN(date.getTime())) return date;
     return null;
   }
   const date = new Date(value);

@@ -5,6 +5,7 @@ declare module "next-auth" {
   interface User {
     id: string;
     role?: string;
+    sessionVersion?: number;
   }
 
   interface Session {
@@ -22,5 +23,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     role?: string;
+    /** users.session_version at sign-in; mismatch = old session, rejected. */
+    sv?: number;
   }
 }

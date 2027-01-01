@@ -72,6 +72,7 @@ export type Task = {
   created_at: string;
   notes: string | null;
   created_by_name?: string;
+  created_by_photo?: string | null;
   updated_by_name?: string;
   created_by: string;
 };
@@ -229,7 +230,7 @@ export default function TasksPage() {
 
     const [tasks, setTasks] = useState<Task[]>([]);
     const [todayTasksAll, setTodayTasksAll] = useState<Task[]>([]);
-    const [users, setUsers] = useState<{id: string, name: string}[]>([]);
+    const [users, setUsers] = useState<{id: string, name: string, photo?: string | null}[]>([]);
     const [progressStats, setProgressStats] = useState({
         fashion: { total: 0, completed: 0, percentage: 0 },
     });

@@ -96,13 +96,50 @@ export function processRowData(
   }
 
   if (platform !== 'Meesho') {
-    // Skip blank/service rows that carry no order reference.
-    // Myntra NOD rows are non-order service charges (see research doc).
+    // Rows with no order reference: Amazon service-fee / Myntra NOD rows
+    // are real non-order settlement (charges/credits with no order) and
+    // belong in profit, so keep them under a NON-ORDER marker. Blank
+    // rows, bank Transfer rows (the payout itself — counting them would
+    // double-count settlement) and Myntra SplitNOD rows (money moved
+    // between payments, not a new charge) are skipped.
+    const subOrderUpper = String(data.subOrderNo || '').trim().toUpperCase();
     if (
-      (sourceType === 'order' || sourceType === 'payment') &&
-      (!data.subOrderNo || String(data.subOrderNo).trim().toUpperCase() === 'NOD')
+      sourceType === 'order' &&
+      (!data.subOrderNo || subOrderUpper === 'NOD')
     ) {
       return null;
+    }
+    if (sourceType === 'payment' && (!data.subOrderNo || subOrderUpper === 'NOD')) {
+      const typeLabel = String(data.liveOrderStatus || '').trim();
+      const typeUpper = typeLabel.toUpperCase();
+      const amount = Number(data.finalSettlementAmount);
+      const isSplitNod = /SPLIT\s*-?\s*NOD/.test(typeUpper) || subOrderUpper === 'SPLITNOD';
+      const isTransfer = typeUpper.includes('TRANSFER');
+      const isOrderLike = typeUpper === 'ORDER' || typeUpper === 'REFUND';
+      if (
+        isSplitNod ||
+        isTransfer ||
+        isOrderLike ||
+        !Number.isFinite(amount) ||
+        amount === 0
+      ) {
+        return null;
+      }
+      const label = subOrderUpper === 'NOD' ? 'NOD' : typeLabel || 'Non-Order';
+      // Description/comment separates distinct charges of the same type
+      // (Amazon description, Myntra NOD comment code) for dedupe/supersede.
+      const descIdx = headers.findIndex((h) =>
+        /^(description|comment|remarks?|reason)$/i.test(String(h || '').trim())
+      );
+      data.nonOrderDescription =
+        descIdx >= 0 ? getString(row.values, descIdx) : null;
+      data.isNonOrder = true;
+      data.nonOrderType = label;
+      data.subOrderNo = `NON-ORDER:${label}`;
+      data.liveOrderStatus = label;
+      raw['Non-Order Settlement'] = 'Yes';
+      raw['Non-Order Type'] = label;
+      if (data.nonOrderDescription) raw['Description'] = data.nonOrderDescription;
     }
     if (sourceType === 'order') {
       if (!data.sku) return null;
@@ -138,7 +175,19 @@ export function processRowData(
         rawStatus === 'REFUND' ||
         rawStatus === 'REVERSE' ||
         rawStatus.includes('RETURN');
-      if (!isReturnRow) {
+      // Non-order rows: settled amount is the cash truth; fee columns on
+      // the same row are its breakdown, never deducted a second time.
+      if (data.isNonOrder) {
+        // TCS/TDS on a NOD/service row are deductions from its settled
+        // amount; store with the same negative sign as order rows so the
+        // profit add-back works uniformly.
+        for (const f of ['tcs', 'tds']) {
+          if (data[f] !== null && data[f] !== undefined && !isNaN(Number(data[f]))) {
+            data[f] = -Math.abs(Number(data[f]));
+          }
+        }
+      }
+      if (!isReturnRow && !data.isNonOrder) {
         for (const f of feeFields) {
           if (data[f] !== null && data[f] !== undefined && !isNaN(Number(data[f]))) {
             data[f] = -Math.abs(Number(data[f]));
@@ -163,6 +212,7 @@ export function processRowData(
       }
       // Engine reads status/claims/recovery from raw_data (Meesho keys).
       if (data.liveOrderStatus) raw['Live Order Status'] = data.liveOrderStatus;
+      if (data.supplierSku) raw['Supplier SKU'] = data.supplierSku;
       if (data.claims) raw['Claims'] = String(data.claims);
       if (data.recovery) raw['Recovery'] = String(data.recovery);
     }
@@ -207,10 +257,58 @@ export function aggregateAmazonSettlementRows(csvData: {
   const num = (row: { values: string[] }, i: number) =>
     i >= 0 ? parseNumeric(row.values[i]) || 0 : 0;
 
+  const amountTypeIdx = idx('amount-type');
+  const amountDescIdx = idx('amount-description');
   const groups = new Map<string, ProcessedRow & { _hasOrder: boolean; _hasRefund: boolean }>();
   for (const row of csvData.rows) {
     const orderId = get(row, col.orderId);
-    if (!orderId) continue; // service-fee / transfer rows carry no order
+    const rowType = get(row, col.transactionType);
+    if (!orderId) {
+      // Non-order rows (Service Fee, subscription, storage...): keep the
+      // net amount so profit includes them. Transfer rows are the bank
+      // payout itself and are skipped to avoid double-counting.
+      if (/transfer/i.test(rowType)) continue;
+      const amount = num(row, col.totalAmount);
+      if (!amount) continue;
+      const description =
+        get(row, amountDescIdx) || get(row, amountTypeIdx) || rowType || 'Non-Order';
+      const label = rowType || 'Non-Order';
+      const key = `NON-ORDER|${get(row, col.settlementId)}|${label.toLowerCase()}|${description.toLowerCase()}|${get(row, col.postedDate)}`;
+      let group = groups.get(key);
+      if (!group) {
+        group = {
+          rowNumber: row.rowNumber,
+          data: {
+            subOrderNo: `NON-ORDER:${label}`,
+            orderNo: null,
+            transactionId: get(row, col.settlementId) || null,
+            paymentDate: get(row, col.postedDate) || null,
+            supplierSku: null,
+            quantity: 0,
+            finalSettlementAmount: 0,
+            totalSaleAmount: 0,
+            commission: 0,
+            shippingCharge: 0,
+            fixedFee: 0,
+            liveOrderStatus: label,
+            isNonOrder: true,
+            nonOrderType: label,
+            nonOrderDescription: description,
+          },
+          raw: {
+            'Live Order Status': label,
+            'Non-Order Settlement': 'Yes',
+            'Non-Order Type': label,
+            Description: description,
+          },
+          _hasOrder: false,
+          _hasRefund: false,
+        };
+        groups.set(key, group);
+      }
+      group.data.finalSettlementAmount += amount;
+      continue;
+    }
     const sku = get(row, col.sku);
     const key = `${orderId}|${sku.toLowerCase()}`;
     let group = groups.get(key);
@@ -231,7 +329,7 @@ export function aggregateAmazonSettlementRows(csvData: {
           fixedFee: 0,
           liveOrderStatus: 'Delivered',
         },
-        raw: { 'Live Order Status': 'Delivered' },
+        raw: { 'Live Order Status': 'Delivered', ...(sku ? { 'Supplier SKU': sku } : {}) },
         _hasOrder: false,
         _hasRefund: false,
       };

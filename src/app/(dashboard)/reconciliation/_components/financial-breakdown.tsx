@@ -108,10 +108,28 @@ export function FinancialBreakdown({
         {
           name: 'Return Filing Charge',
           value: costs.returnFilingCharge ? -Math.abs(costs.returnFilingCharge) : 0,
-          desc: 'Return administrative fee',
+          desc: costs.returnFilingMonths
+            ? `Monthly rate x ${costs.returnFilingMonths} month${costs.returnFilingMonths === 1 ? '' : 's'} in period`
+            : 'Return administrative fee',
           icon: Scale,
           isExpense: true,
         },
+        ...(costs.nonOrderSettlement
+          ? [
+              {
+                name: 'Non-Order Settlement',
+                value: costs.nonOrderSettlement,
+                desc:
+                  platform === 'Amazon'
+                    ? 'Service fee rows (no order), in settlement'
+                    : platform === 'Myntra'
+                    ? 'NOD rows (no order), in settlement'
+                    : 'Non-order charges/credits, in settlement',
+                icon: Scale,
+                isExpense: costs.nonOrderSettlement < 0,
+              },
+            ]
+          : []),
       ],
     },
     {

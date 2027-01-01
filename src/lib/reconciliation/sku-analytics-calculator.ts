@@ -8,7 +8,12 @@
  */
 
 import { sql } from '@/lib/db';
-import { resolveDateFilter } from './financial-calculator';
+import {
+  resolveDateFilter,
+  getNonOrderSettlement,
+  calculateReturnFilingCharge,
+} from './financial-calculator';
+import { allocateProportional } from './allocation';
 import {
   ReconciliationDateFilter,
   SkuProfitabilityMetric,
@@ -253,11 +258,8 @@ export async function calculateSkuAnalytics(
               WHERE account_id = ${accountId}
             )
           )
-          AND (
-            (a.deduction_date IS NOT NULL AND a.deduction_date >= ${startDate}::date AND a.deduction_date <= ${endDate}::date)
-            OR (a.ad_date IS NOT NULL AND a.ad_date >= ${startDate}::date AND a.ad_date <= ${endDate}::date)
-            OR (a.created_at >= ${startDate}::timestamp AND a.created_at <= ${endDate}::timestamp)
-          )
+          AND COALESCE(a.deduction_date, a.ad_date, a.created_at::date) >= ${startDate}::date
+          AND COALESCE(a.deduction_date, a.ad_date, a.created_at::date) <= ${endDate}::date
       `
     : sql`
         SELECT COALESCE(SUM(total_ads_cost), 0)::numeric AS total_ads_cost
@@ -279,12 +281,15 @@ export async function calculateSkuAnalytics(
   `;
 
   // Execute database queries in parallel
-  const [skuRows, dailyTrends, adsRes, masterRows] = await Promise.all([
-    skuQuery,
-    dailyQuery,
-    adsQuery,
-    masterQuery,
-  ]);
+  const [skuRows, dailyTrends, adsRes, masterRows, nonOrder, filing] =
+    await Promise.all([
+      skuQuery,
+      dailyQuery,
+      adsQuery,
+      masterQuery,
+      getNonOrderSettlement(accountId, filter, platform),
+      calculateReturnFilingCharge(accountId, filter, platform),
+    ]);
 
   const masterMap = new Map<string, string>();
   for (const m of masterRows) {
@@ -297,9 +302,28 @@ export async function calculateSkuAnalytics(
   const totalAdsCost = rawAds > 0 ? -rawAds : round2(rawAds);
 
   // --------------------------------------------------
+  // Allocate period-level money across SKUs so SKU profit adds up to
+  // headline profit: ads, return filing charge and non-order settlement
+  // have no SKU of their own, so they split by revenue weight (fallback:
+  // settlement, then units). Shares sum to each total exactly.
+  // --------------------------------------------------
+  const allocationWeights = skuRows.map((r: any) => {
+    const revenue = Number(r.revenue || 0);
+    if (revenue > 0) return revenue;
+    const settlement = Math.abs(Number(r.settlement_amount || 0));
+    if (settlement > 0) return settlement;
+    return Math.max(0, Number(r.total_orders || 0));
+  });
+  const adsShares = allocateProportional(Math.abs(totalAdsCost), allocationWeights);
+  const filingShares = allocateProportional(filing.total, allocationWeights);
+  const nonOrderShares = allocateProportional(nonOrder.amount, allocationWeights);
+  const nonOrderTcsShares = allocateProportional(nonOrder.tcs, allocationWeights);
+  const nonOrderTdsShares = allocateProportional(nonOrder.tds, allocationWeights);
+
+  // --------------------------------------------------
   // Process SKU Metrics
   // --------------------------------------------------
-  const skus: SkuProfitabilityMetric[] = skuRows.map((r: any) => {
+  const skus: SkuProfitabilityMetric[] = skuRows.map((r: any, rowIndex: number) => {
     const normKey = String(r.sku || '').trim().toLowerCase();
     const costStatus: 'configured' | 'pending' =
       masterMap.get(normKey) === 'configured' ? 'configured' : 'pending';
@@ -325,7 +349,38 @@ export async function calculateSkuAnalytics(
     const warehousingFee = round2(Number(r.warehousing_fee || 0));
     const claims = round2(Number(r.claims || 0));
     const recoveryFees = round2(Number(r.recovery_fees || 0));
-    const profit = round2(Number(r.profit || 0));
+    const workingSheetProfit = round2(Number(r.profit || 0));
+
+    // Final SKU profit on the same basis as headline profit.
+    // Meesho: settlement is gross of platform fees, so this SKU's exact
+    // fixed/commission/warehousing/recovery fees come off and claims +
+    // TCS/TDS credits go back on (workbook formula, per SKU).
+    // Flipkart/Amazon/Myntra: settlement is already net of fees —
+    // subtracting them again would double-count; only TCS/TDS add back.
+    // Both: allocated ads + filing + non-order settlement, so the SKU
+    // column sums to headline finalPayoutNetProfit.
+    const allocatedAds = adsShares[rowIndex] || 0;
+    const allocatedFiling = filingShares[rowIndex] || 0;
+    const allocatedNonOrder = nonOrderShares[rowIndex] || 0;
+    const skuTcs = round2(tcs + (nonOrderTcsShares[rowIndex] || 0));
+    const skuTds = round2(tds + (nonOrderTdsShares[rowIndex] || 0));
+    const profit = round2(
+      settlementAmount +
+        allocatedNonOrder +
+        purchaseCost +
+        packagingCost -
+        allocatedAds -
+        allocatedFiling +
+        Math.abs(skuTcs) +
+        Math.abs(skuTds) +
+        (platform === 'Meesho'
+          ? claims -
+            Math.abs(fixedFee) -
+            Math.abs(commission) -
+            Math.abs(warehousingFee) -
+            Math.abs(recoveryFees)
+          : 0)
+    );
 
     // Rates (Percentage 0-100)
     const deliveredRate = totalOrders > 0 ? round2((deliveredOrders / totalOrders) * 100) : 0;
@@ -357,15 +412,18 @@ export async function calculateSkuAnalytics(
       packagingCost,
       shippingCost,
       returnShippingCost,
-      adsCost: null, // As required by Section 33: no false SKU-level ads allocation
+      adsCost: allocatedAds ? -allocatedAds : 0,
       recoveryFees,
       claims,
-      tcs,
-      tds,
+      tcs: skuTcs,
+      tds: skuTds,
       fixedFee,
       commission,
       warehousingFee,
       profit,
+      workingSheetProfit,
+      nonOrderSettlement: allocatedNonOrder,
+      returnFilingCharge: allocatedFiling ? -allocatedFiling : 0,
       profitMargin,
       aov,
       returnRate,
@@ -462,6 +520,8 @@ export async function calculateSkuAnalytics(
   }
 
   const totalAds = Math.abs(totalAdsCost);
+  const totalFiling = Math.abs(filing.total);
+  const totalNonOrder = Math.abs(nonOrder.amount);
   const totalDeductions =
     totalPurchase +
     totalPackaging +
@@ -473,7 +533,9 @@ export async function calculateSkuAnalytics(
     totalTds +
     totalFixedFee +
     totalCommission +
-    totalWarehousing;
+    totalWarehousing +
+    totalFiling +
+    totalNonOrder;
 
   const getPercent = (amount: number) =>
     totalDeductions > 0 ? round2((amount / totalDeductions) * 100) : 0;
@@ -490,7 +552,17 @@ export async function calculateSkuAnalytics(
     { name: 'Fixed Platform Fees', amount: -round2(totalFixedFee), classification: 'Fee' },
     { name: `${platform} Commission`, amount: -round2(totalCommission), classification: 'Fee' },
     { name: 'Warehousing Fees', amount: -round2(totalWarehousing), classification: 'Fee' },
-  ];
+    { name: 'Return Filing Charge', amount: -round2(totalFiling), classification: 'Fee' },
+    {
+      name: 'Non-Order Settlement',
+      amount: round2(nonOrder.amount),
+      classification: 'Fee',
+    },
+  ].filter(
+    (item) =>
+      item.amount !== 0 ||
+      !['Return Filing Charge', 'Non-Order Settlement'].includes(item.name)
+  );
 
   const lossConcentration: LossConcentrationItem[] = rawLossItems
     .map((item) => ({

@@ -677,7 +677,7 @@ export async function generateAiGroupingSuggestions(accountId: string): Promise<
     }
 
     // Second, cluster with other unassigned SKUs to propose a new Main Product
-    const relatedSkus = unassignedSkus.filter((other) => {
+    const relatedSkus = unassignedSkus.filter((other: any) => {
       if (other.id === sku.id) return false;
       const otherTokens = cleanProductTokens(other.title || other.sku);
       const shared = titleTokens.filter((t) => otherTokens.includes(t));

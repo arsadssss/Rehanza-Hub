@@ -28,9 +28,19 @@ export async function applyOrderStockChange(opts: {
       LIMIT 1`;
     if (!account) return false;
     const accountId = String(account.id);
-    const note = `${opts.restock ? 'Restock' : 'Order'} ${opts.orderKey}`;
-    const [done] = await sql`SELECT id FROM inventory_movements WHERE account_id::text = ${accountId} AND notes = ${note} LIMIT 1`.catch(() => []);
-    if (done) return false;
+    // Symmetry: restock sirf tab jab deduction hua ho; dobara active hone par
+    // dobara deduction. Latest movement hi current state hai.
+    const moves = await sql`SELECT notes FROM inventory_movements
+      WHERE account_id::text = ${accountId}
+        AND (notes = ${'Order ' + opts.orderKey} OR notes LIKE ${'Order ' + opts.orderKey + ' #%'}
+          OR notes = ${'Restock ' + opts.orderKey} OR notes LIKE ${'Restock ' + opts.orderKey + ' #%'})
+      ORDER BY id DESC`.catch(() => []);
+    const last = moves?.[0]?.notes ? String(moves[0].notes) : null;
+    const deducted = !!last && last.startsWith('Order ');
+    if (opts.restock && !deducted) return false;
+    if (!opts.restock && deducted) return false;
+    const cycle = Math.floor((moves?.length || 0) / 2) + 1;
+    const note = `${opts.restock ? 'Restock' : 'Order'} ${opts.orderKey}${cycle > 1 ? ' #' + cycle : ''}`;
     // Product text me SKU ho sakta hai; inventory main_sku se match karo
     const rows = await sql`SELECT id, main_sku, available_quantity, reserved_quantity, cost_price, location
       FROM inventory WHERE account_id::text = ${accountId}`;

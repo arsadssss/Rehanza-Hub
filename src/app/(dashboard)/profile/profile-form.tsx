@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +30,7 @@ interface ProfileData {
   designation: string | null;
   phone: string | null;
   photo: string | null;
+  pendingEmail: string | null;
 }
 
 /** Resize/compress an image file to a max 256px square JPEG data-URL. */
@@ -75,6 +76,9 @@ export function ProfileForm({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [warning, setWarning] = useState("");
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,6 +95,7 @@ export function ProfileForm({
           setPhone(p.phone || "");
           setPhoto(p.photo || null);
           if (p.role) setRole(p.role);
+          setPendingEmail(p.pendingEmail || null);
         }
       } catch {
         // Keep session values; form still works for name/email.
@@ -180,13 +185,24 @@ export function ProfileForm({
         if (p.role) setRole(p.role);
       }
       setPhotoChanged(false);
-      setCurrentPassword("");
       if (json.warning) setWarning(json.warning);
-      setSuccess("Profile updated successfully.");
+      if (json.emailVerification?.pendingEmail) {
+        setPendingEmail(json.emailVerification.pendingEmail);
+        setEmail(json.emailVerification.pendingEmail);
+        setSuccess(
+          `Profile saved. Enter the 6-digit code sent to ${json.emailVerification.pendingEmail} to confirm your new login email.`
+        );
+      } else {
+        setCurrentPassword("");
+        setPendingEmail(p?.pendingEmail || null);
+        setSuccess("Profile updated successfully.");
+      }
 
       // Refresh session name/email + top-nav avatar without a reload.
+      // (Server re-reads name/email from the database; the login email
+      // only changes after verification, which signs everyone out.)
       try {
-        await updateSession({ name: name.trim(), email: email.trim() });
+        await updateSession({ name: name.trim() });
       } catch {
         // Session refresh is best-effort; DB is already updated.
       }
@@ -199,6 +215,63 @@ export function ProfileForm({
       setError(err.message || "Failed to update profile.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleVerifyEmail = async () => {
+    setError("");
+    setSuccess("");
+    setWarning("");
+    if (!/^\d{6}$/.test(verificationCode.trim())) {
+      setError("Enter the 6-digit code sent to your new email.");
+      return;
+    }
+    setVerifying(true);
+    try {
+      const res = await apiFetch("/api/users/me/verify-email", {
+        method: "POST",
+        body: JSON.stringify({ code: verificationCode.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.message || "Could not verify the code.");
+      }
+      setSuccess(json.message || "Email verified. Please sign in again.");
+      // All old sessions (including this one) are now invalid.
+      await signOut({ callbackUrl: "/login" });
+    } catch (err: any) {
+      setError(err.message || "Could not verify the code.");
+      setVerifying(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!pendingEmail) return;
+    if (!currentPassword) {
+      setError("Enter your current password above, then resend the code.");
+      return;
+    }
+    setError("");
+    setSuccess("");
+    setWarning("");
+    setVerifying(true);
+    try {
+      const res = await apiFetch("/api/users/me", {
+        method: "PATCH",
+        body: JSON.stringify({ email: pendingEmail, currentPassword }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.message || "Could not resend the code.");
+      }
+      if (json.warning) setWarning(json.warning);
+      if (json.emailVerification?.pendingEmail) {
+        setSuccess(`A new code was sent to ${json.emailVerification.pendingEmail}.`);
+      }
+    } catch (err: any) {
+      setError(err.message || "Could not resend the code.");
+    } finally {
+      setVerifying(false);
     }
   };
 
@@ -315,7 +388,7 @@ export function ProfileForm({
               <div className="space-y-2">
                 <p className="flex items-start gap-1.5 text-xs font-medium text-amber-600">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  Your login email will change — use the new email next time you sign in. Enter your current password to confirm.
+                  A verification code will be sent to the new email. Your login email changes only after you enter that code, and all signed-in sessions will be signed out. Enter your current password to confirm.
                 </p>
                 <Input
                   type="password"
@@ -329,6 +402,55 @@ export function ProfileForm({
               </div>
             ) : undefined
           )}
+
+          {pendingEmail ? (
+            <div className="space-y-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5">
+              <p className="text-xs font-medium text-amber-700">
+                Verification pending for <span className="font-bold">{pendingEmail}</span>. Enter the
+                6-digit code sent to that email. Your current login email stays active until then.
+              </p>
+              <Input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Current password (only needed to resend the code)"
+                autoComplete="current-password"
+                disabled={verifying}
+                className="rounded-2xl bg-card"
+                aria-label="Current password for resending the code"
+              />
+              <div className="flex flex-wrap gap-2">
+                <Input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={verificationCode}
+                  onChange={(e) => setVerificationCode(e.target.value.replace(/[^0-9]/g, ""))}
+                  placeholder="6-digit code"
+                  disabled={verifying}
+                  className="w-36 rounded-2xl bg-card"
+                  aria-label="Email verification code"
+                />
+                <Button
+                  type="button"
+                  onClick={handleVerifyEmail}
+                  disabled={verifying}
+                  className="h-10 rounded-full px-5 text-xs font-black"
+                >
+                  {verifying ? "Verifying..." : "Verify Email"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleResendCode}
+                  disabled={verifying}
+                  className="h-10 rounded-full px-5 text-xs font-bold"
+                >
+                  Resend Code
+                </Button>
+              </div>
+            </div>
+          ) : null}
 
           {fieldRow(
             <Briefcase className="h-3.5 w-3.5" />,

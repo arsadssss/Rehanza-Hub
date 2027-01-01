@@ -12,6 +12,7 @@ import {
   Wallet,
   CheckCircle2,
   PackageCheck,
+  AlertTriangle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { FinancialSummary } from '@/lib/reconciliation/types';
@@ -51,8 +52,27 @@ export function FinancialKpiGrid({ summary, loading, platform = 'Meesho' }: Fina
   } = summary;
 
   const isNetProfitPositive = finalPayoutNetProfit >= 0;
+  const pendingCost = summary.pendingCost;
 
   return (
+    <div className="space-y-4">
+      {pendingCost && pendingCost.skuCount > 0 && (
+        <div className="flex items-start gap-3 rounded-[1.5rem] border border-amber-500/40 bg-amber-500/10 px-5 py-4">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+          <p className="text-sm font-medium text-foreground">
+            Cost pending for {pendingCost.skuCount}{' '}
+            {pendingCost.skuCount === 1 ? 'SKU' : 'SKUs'} (
+            {pendingCost.skus.slice(0, 3).join(', ')}
+            {pendingCost.skuCount > 3
+              ? ` +${pendingCost.skuCount - 3} more`
+              : ''}
+            ) — {pendingCost.orderUnits.toLocaleString('en-IN')} units,{' '}
+            {formatINRWithDecimals(pendingCost.settlementAmount)} settlement.
+            Net Profit above counts their purchase cost as ₹0, so it is
+            overstated until costs are added in SKU Cost Master.
+          </p>
+        </div>
+      )}
     <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
       {/* 1. Total Sales (Invoice) */}
       <Card className="finexy-card-black transition-all">
@@ -204,6 +224,7 @@ export function FinancialKpiGrid({ summary, loading, platform = 'Meesho' }: Fina
           </p>
         </CardContent>
       </Card>
+    </div>
     </div>
   );
 }

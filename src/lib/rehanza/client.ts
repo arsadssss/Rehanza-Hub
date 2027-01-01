@@ -187,3 +187,118 @@ export async function getCustomers(
     listParams(params)
   );
 }
+
+/** IST calendar date (yyyy-mm-dd) of a store order. */
+export function storeOrderIstDate(order: RehanzaOrder): string {
+  const d = new Date(order.date_created);
+  if (Number.isNaN(d.getTime())) return String(order.date_created).slice(0, 10);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
+}
+
+/** TEST orders are hidden everywhere in the CRM (existing store-tab rule). */
+export function isTestStoreOrder(order: RehanzaOrder): boolean {
+  const name = `${order.customer.first_name} ${order.customer.last_name}`.toLowerCase();
+  return name.includes('test') || order.items.some((i) => i.name.toLowerCase().includes('test order'));
+}
+
+export function storeOrderMatchesSearch(order: RehanzaOrder, query: string): boolean {
+  const q = query.trim().toLowerCase().replace(/^#/, '');
+  if (!q) return true;
+  const haystack = [
+    String(order.id),
+    order.number,
+    order.customer.first_name,
+    order.customer.last_name,
+    order.customer.email,
+    order.customer.phone,
+    order.status,
+    ...order.items.flatMap((item) => [item.name, item.sku]),
+  ]
+    .join(' ')
+    .toLowerCase();
+  return haystack.includes(q);
+}
+
+/**
+ * Fetch store orders across ALL upstream pages (100/page) — no fixed
+ * order cap. The bridge API only supports page/per_page/status, so
+ * search and date-range filtering happen here on the server.
+ * With `from` set, pages are read newest-first and reading stops once
+ * a whole page is older than `from`; without it, remaining pages are
+ * fetched in parallel chunks.
+ */
+export async function getStoreOrdersAcrossPages(options?: {
+  status?: string;
+  from?: string;
+  to?: string;
+}): Promise<RehanzaOrder[]> {
+  const first = await getOrders({ page: 1, perPage: 100, status: options?.status });
+  const totalPages = Math.max(1, first.pagination?.total_pages || 1);
+  const all: RehanzaOrder[] = [...(first.data || [])];
+
+  const pageIsOlderThanFrom = (rows: RehanzaOrder[]) =>
+    Boolean(options?.from) &&
+    rows.length > 0 &&
+    rows.every((o) => storeOrderIstDate(o) < (options?.from as string));
+
+  if (totalPages > 1 && !pageIsOlderThanFrom(first.data || [])) {
+    if (options?.from) {
+      for (let page = 2; page <= totalPages; page++) {
+        const res = await getOrders({ page, perPage: 100, status: options?.status });
+        all.push(...(res.data || []));
+        if (pageIsOlderThanFrom(res.data || [])) break;
+      }
+    } else {
+      const CHUNK = 5;
+      for (let start = 2; start <= totalPages; start += CHUNK) {
+        const pages = Array.from(
+          { length: Math.min(CHUNK, totalPages - start + 1) },
+          (_, i) => start + i,
+        );
+        const results = await Promise.all(
+          pages.map((page) => getOrders({ page, perPage: 100, status: options?.status })),
+        );
+        for (const res of results) all.push(...(res.data || []));
+      }
+    }
+  }
+
+  return all.filter((order) => {
+    if (isTestStoreOrder(order)) return false;
+    const date = storeOrderIstDate(order);
+    if (options?.from && date < options.from) return false;
+    if (options?.to && date > options.to) return false;
+    return true;
+  });
+}
+
+/**
+ * Server-side search across every store order (not just the visible
+ * page), returned with real pagination over the matches.
+ */
+export async function searchStoreOrders(
+  query: string,
+  params?: RehanzaListParams & { status?: string },
+): Promise<RehanzaListResponse<RehanzaOrder>> {
+  const page = Math.max(1, params?.page ?? 1);
+  const perPage = Math.min(100, Math.max(1, params?.perPage ?? 25));
+  const matches = (await getStoreOrdersAcrossPages({ status: params?.status })).filter(
+    (order) => storeOrderMatchesSearch(order, query),
+  );
+  const total = matches.length;
+  return {
+    success: true,
+    data: matches.slice((page - 1) * perPage, page * perPage),
+    pagination: {
+      page,
+      per_page: perPage,
+      total,
+      total_pages: Math.max(1, Math.ceil(total / perPage)),
+    },
+  };
+}

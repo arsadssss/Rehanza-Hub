@@ -5,6 +5,7 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import Image from 'next/image';
 import Link from 'next/link';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
 import { formatINR } from '@/lib/format';
 import { apiFetch, clearApiFetchCache } from '@/lib/apiFetch';
@@ -191,9 +192,11 @@ export function WebsiteStoreContent() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
 
-  // Client-side search (order id, customer name/email, product name) and
-  // active tab, initialised from ?search= / ?tab= (e.g. from the header search).
+  // Server-side search across ALL store orders (order id, customer
+  // name/email/phone, product name/SKU) — debounced into ordersSearch.
+  // Initialised from ?search= (global header search).
   const [searchQuery, setSearchQuery] = useState('');
+  const [ordersSearch, setOrdersSearch] = useState('');
   const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'customers'>('orders');
 
   const fetchSummary = useCallback(async () => {
@@ -211,12 +214,13 @@ export function WebsiteStoreContent() {
     }
   }, []);
 
-  const fetchOrders = useCallback(async (page: number, status: string) => {
+  const fetchOrders = useCallback(async (page: number, status: string, search: string) => {
     setOrdersLoading(true);
     setOrdersError('');
     try {
       const params = new URLSearchParams({ page: String(page), per_page: '25' });
       if (status) params.set('status', status);
+      if (search.trim()) params.set('search', search.trim());
       const res = await apiFetch(`/api/website/orders?${params.toString()}`);
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message || 'Unable to load orders.');
@@ -282,41 +286,38 @@ export function WebsiteStoreContent() {
     fetchSummary();
   }, [fetchSummary]);
 
-  // Read ?search= / ?tab= once on first load (client-only, no SSR dependency).
+  // React to ?search= / ?tab= (global header search can navigate here
+  // while this page is already open).
+  const searchParams = useSearchParams();
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const q = params.get('search');
+    const q = searchParams.get('search');
     if (q) setSearchQuery(q);
-    const tab = params.get('tab');
+    const tab = searchParams.get('tab');
     if (tab === 'products' || tab === 'customers') setActiveTab(tab);
-  }, []);
+  }, [searchParams]);
+
+  // Debounce typing into the server search; new search starts at page 1.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setOrdersSearch(searchQuery.trim());
+      setOrdersPage(1);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
 
   const filteredOrders = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    // Hide TEST orders from the list. Summary comes from upstream and may include them.
-    const visible = orders.filter((order) => {
+    // Hide TEST orders from the list (search results are already
+    // filtered + TEST-hidden server-side). Summary comes from upstream
+    // and may include them.
+    return orders.filter((order) => {
       const name = `${order.customer.first_name} ${order.customer.last_name}`.toLowerCase();
       return !name.includes('test') && !order.items.some((i) => i.name.toLowerCase().includes('test order'));
     });
-    if (!q) return visible;
-    return visible.filter((order) => {
-      const haystack = [
-        String(order.id),
-        order.number,
-        order.customer.first_name,
-        order.customer.last_name,
-        order.customer.email,
-        ...order.items.map((item) => item.name),
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [orders, searchQuery]);
+  }, [orders]);
 
   useEffect(() => {
-    fetchOrders(ordersPage, ordersStatus);
-  }, [fetchOrders, ordersPage, ordersStatus]);
+    fetchOrders(ordersPage, ordersStatus, ordersSearch);
+  }, [fetchOrders, ordersPage, ordersStatus, ordersSearch]);
 
   useEffect(() => {
     fetchProducts(productsPage);
@@ -329,10 +330,10 @@ export function WebsiteStoreContent() {
   const refreshAll = useCallback(() => {
     clearApiFetchCache();
     fetchSummary();
-    fetchOrders(ordersPage, ordersStatus);
+    fetchOrders(ordersPage, ordersStatus, ordersSearch);
     fetchProducts(productsPage);
     fetchCustomers(customersPage);
-  }, [fetchSummary, fetchOrders, fetchProducts, fetchCustomers, ordersPage, ordersStatus, productsPage, customersPage]);
+  }, [fetchSummary, fetchOrders, fetchProducts, fetchCustomers, ordersPage, ordersStatus, ordersSearch, productsPage, customersPage]);
 
   const statusCounts = summary?.status_counts || {};
 
@@ -461,7 +462,7 @@ export function WebsiteStoreContent() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search this page by Order ID, customer, or product..."
+                placeholder="Search all orders by Order ID, customer, or product..."
                 className="border border-input bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 w-full h-10 rounded-full pl-9 pr-8 text-xs font-medium"
               />
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -476,15 +477,15 @@ export function WebsiteStoreContent() {
                 </button>
               )}
             </div>
-            {searchQuery.trim() && !ordersLoading && !ordersError && (
+            {ordersSearch && !ordersLoading && !ordersError && ordersPagination && (
               <span className="text-xs font-bold text-muted-foreground">
-                Showing {filteredOrders.length} of {orders.length} orders on this page
+                {ordersPagination.total} matching order{ordersPagination.total === 1 ? '' : 's'} across all store orders
               </span>
             )}
           </div>
 
           {ordersError ? (
-            <ErrorPanel message={ordersError} onRetry={() => fetchOrders(ordersPage, ordersStatus)} />
+            <ErrorPanel message={ordersError} onRetry={() => fetchOrders(ordersPage, ordersStatus, ordersSearch)} />
           ) : ordersLoading ? (
             <div className="space-y-2">
               {[0, 1, 2].map((i) => (

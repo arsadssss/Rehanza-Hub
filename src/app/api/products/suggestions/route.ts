@@ -46,8 +46,8 @@ export async function POST(request: NextRequest) {
       const result = await generateAiGroupingSuggestions(accountId);
       return NextResponse.json({
         success: true,
-        message: `Generated ${result.generated} suggestions (${result.evaluated} SKUs evaluated)`,
-        ...result,
+        message: `Generated ${result.length} suggestions`,
+        suggestions: result,
       });
     }
 
@@ -62,9 +62,9 @@ export async function POST(request: NextRequest) {
 
       const result = await resolveAiSuggestion(accountId, suggestionId, decision, userEmail);
       return NextResponse.json({
+        ...result,
         success: true,
         message: `Suggestion ${decision}d successfully`,
-        ...result,
       });
     }
 

@@ -213,7 +213,7 @@ export function AnalyticsSection({
                                         paddingAngle={5}
                                     >
                                         {mappedPlatformBreakdown.map((entry) => (
-                                            <Cell key={`cell-${entry.name}`} fill={platformChartConfig[entry.name as keyof typeof platformChartConfig]?.color} />
+                                            <Cell key={`cell-${entry.name}`} fill={(platformChartConfig[entry.name as keyof typeof platformChartConfig] as { color?: string } | undefined)?.color} />
                                         ))}
                                     </Pie>
                                 </PieChart>
@@ -225,7 +225,7 @@ export function AnalyticsSection({
                             {mappedPlatformBreakdown.map((platform) => (
                                 <li key={platform.name} className="flex items-center justify-start text-sm">
                                   <div className="flex items-center gap-2">
-                                      <span style={{ backgroundColor: platformChartConfig[platform.name as keyof typeof platformChartConfig]?.color }} className="h-3 w-3 rounded-lg shadow-lg" />
+                                      <span style={{ backgroundColor: (platformChartConfig[platform.name as keyof typeof platformChartConfig] as { color?: string } | undefined)?.color }} className="h-3 w-3 rounded-lg shadow-lg" />
                                       <span className="text-[11px] font-bold uppercase tracking-wider">{platform.name} — <span className="font-black text-xs">{platform.value}</span></span>
                                   </div>
                                 </li>

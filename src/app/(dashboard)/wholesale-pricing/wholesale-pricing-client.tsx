@@ -235,7 +235,7 @@ export function WholesalePricingClient() {
     <div className="space-y-6 p-4 sm:p-6">
       <div className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Wholesale Pricing</h1>
-        <p className="text-sm text-muted-foreground">{accountName ? `Account: ${accountName === "Rehanza" ? "Rehanza Shop" : accountName} · ` : ""}Unit price in ₹ · GST treatment is not stored here.</p>
+        <p className="text-sm text-muted-foreground">{accountName ? `Account: ${accountName === "Rehanza" ? "Rehanza Shop" : accountName} · ` : ""}Unit price in ₹ · GST rate is stored per item.</p>
               </div>
 
       <div className="flex flex-col gap-6">

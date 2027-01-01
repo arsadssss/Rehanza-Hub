@@ -40,6 +40,7 @@ export function ReconciliationContent() {
   const [financialRefreshTrigger, setFinancialRefreshTrigger] = useState(0);
   const [skuMasterRefreshTrigger, setSkuMasterRefreshTrigger] = useState(0);
   const [netProfit, setNetProfit] = useState<number | null>(null);
+  const [pendingCostSkus, setPendingCostSkus] = useState<number>(0);
   const [netProfitLoading, setNetProfitLoading] = useState<boolean>(true);
   const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
   const [platform, setPlatform] = useState<ReconPlatform>('Meesho');
@@ -67,6 +68,7 @@ export function ReconciliationContent() {
         const data = await res.json();
         if (seq === headerSeqRef.current) {
           setNetProfit(data.summary?.finalPayoutNetProfit ?? 0);
+          setPendingCostSkus(data.summary?.pendingCost?.skuCount ?? 0);
         }
       }
     } catch {
@@ -323,6 +325,11 @@ export function ReconciliationContent() {
             >
               {netProfitLoading && netProfit === null ? '...' : formatINRWithDecimals(netProfit ?? 0)}
             </span>
+            {pendingCostSkus > 0 && (
+              <span className="text-[9px] font-bold uppercase tracking-wider text-amber-600 leading-tight mt-0.5">
+                Cost pending: {pendingCostSkus} SKU{pendingCostSkus === 1 ? '' : 's'} — profit overstated
+              </span>
+            )}
           </div>
 
           {/* Compact Import Meesho Data Icon Button */}

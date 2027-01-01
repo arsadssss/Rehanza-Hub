@@ -11,7 +11,7 @@ import { RehanzaApiError, RehanzaNotConfiguredError } from './client';
 export async function requireSession(): Promise<boolean> {
   try {
     const session = await getServerSession(authOptions);
-    return Boolean(session?.user);
+    return Boolean((session?.user as { id?: string } | undefined)?.id);
   } catch {
     return false;
   }
@@ -50,12 +50,12 @@ export function errorResponse(error: unknown): NextResponse {
   );
 }
 
-export function parseListQuery(url: string): { page: number; perPage: number; status: string } {
+export function parseListQuery(url: string): { page: number; perPage: number; status: string; search: string } {
   const searchParams = new URL(url).searchParams;
   const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
   const perPage = Math.min(
     100,
     Math.max(1, Number.parseInt(searchParams.get('per_page') || '25', 10) || 25)
   );
-  return { page, perPage, status: searchParams.get('status') || '' };
+  return { page, perPage, status: searchParams.get('status') || '', search: (searchParams.get('search') || '').trim() };
 }

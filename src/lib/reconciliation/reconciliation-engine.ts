@@ -14,6 +14,7 @@ import { sql } from '@/lib/db';
 import { normalizeSku } from './sku-master-service';
 import { normalizeReconciliationStatus } from './status-normalizer';
 import { normalizeReconPlatform, type ReconPlatform } from './platform';
+import { allocateProportional } from './allocation';
 
 export interface PaymentPivotRecord {
   sub_order_no: string;
@@ -32,6 +33,53 @@ export interface PaymentPivotRecord {
   warehousing_fee: number;
   total_sale_amount: number;
   listing_price: number;
+  // Per-SKU breakdown when payment rows carry a SKU (Amazon order+SKU,
+  // Flipkart/Myntra item rows). Used so a multi-SKU order's settlement
+  // lands on the right SKU line instead of the full amount on every line.
+  by_sku?: Map<string, PaymentPivotRecord>;
+}
+
+const PIVOT_MONEY_FIELDS = [
+  'payment', 'shipping_cost', 'return_shipping_cost', 'tcs', 'tds',
+  'claim_amount', 'recovery_amount', 'fixed_fee', 'commission',
+  'warehousing_fee', 'total_sale_amount', 'listing_price',
+] as const;
+
+function emptyPivot(subOrder: string): PaymentPivotRecord {
+  return {
+    sub_order_no: subOrder, payment: 0, status: '', shipping_cost: 0,
+    return_shipping_cost: 0, tcs: 0, tds: 0, claim_amount: 0,
+    claim_reason: null, recovery_amount: 0, recovery_reason: null,
+    fixed_fee: 0, commission: 0, warehousing_fee: 0,
+    total_sale_amount: 0, listing_price: 0,
+  };
+}
+
+/**
+ * Split one order-level pivot across its SKU lines proportionally to
+ * line value. Shares sum back to the pivot total exactly (paise
+ * remainder on the largest line) — settlement is never double-counted.
+ */
+export function splitPivotProportional(
+  pivot: PaymentPivotRecord,
+  weights: number[]
+): PaymentPivotRecord[] {
+  if (weights.length === 1) return [pivot];
+  const splitFields = PIVOT_MONEY_FIELDS.map((field) =>
+    allocateProportional(Number(pivot[field] || 0), weights)
+  );
+  return weights.map((_, i) => {
+    const rec: PaymentPivotRecord = {
+      ...emptyPivot(pivot.sub_order_no),
+      status: pivot.status,
+      claim_reason: pivot.claim_reason,
+      recovery_reason: pivot.recovery_reason,
+    };
+    PIVOT_MONEY_FIELDS.forEach((field, fi) => {
+      (rec as any)[field] = splitFields[fi][i];
+    });
+    return rec;
+  });
 }
 
 /**
@@ -62,6 +110,9 @@ export async function generatePaymentPivot(
   for (const p of rawPayments) {
     const subOrder = String(p.sub_order_no || '').trim();
     if (!subOrder) continue;
+    // Non-order settlement (Amazon service fee / Myntra NOD) has no order
+    // line; it enters profit at headline level, never on an order row.
+    if (subOrder.toUpperCase().startsWith('NON-ORDER')) continue;
 
     const raw = (p.raw_data || {}) as Record<string, any>;
     const finalAmt = p.final_settlement_amount !== null ? Number(p.final_settlement_amount) : 0;
@@ -96,27 +147,28 @@ export async function generatePaymentPivot(
 
     let existing = pivot.get(subOrder);
     if (!existing) {
-      existing = {
-        sub_order_no: subOrder,
-        payment: 0,
-        status: '',
-        shipping_cost: 0,
-        return_shipping_cost: 0,
-        tcs: 0,
-        tds: 0,
-        claim_amount: 0,
-        claim_reason: null,
-        recovery_amount: 0,
-        recovery_reason: null,
-        fixed_fee: 0,
-        commission: 0,
-        warehousing_fee: 0,
-        total_sale_amount: 0,
-        listing_price: 0,
-      };
+      existing = emptyPivot(subOrder);
+      existing.by_sku = new Map();
       pivot.set(subOrder, existing);
     }
 
+    // Same accumulation into the per-SKU bucket when the payment row
+    // names its SKU (raw header varies by platform).
+    const paymentSku = String(
+      raw['Supplier SKU'] || raw['Seller SKU'] || raw['sku'] || raw['SKU'] || ''
+    ).trim();
+    const targets: PaymentPivotRecord[] = [existing];
+    if (paymentSku) {
+      const skuKey = normalizeSku(paymentSku).toLowerCase();
+      let skuRec = existing.by_sku!.get(skuKey);
+      if (!skuRec) {
+        skuRec = emptyPivot(subOrder);
+        existing.by_sku!.set(skuKey, skuRec);
+      }
+      targets.push(skuRec);
+    }
+
+    for (const existing of targets) {
     existing.payment += finalAmt;
     // Excel VLOOKUP returns the first non-empty Live Order Status
     if (!existing.status && liveStatusStr) {
@@ -143,6 +195,7 @@ export async function generatePaymentPivot(
     if (!existing.listing_price && listingPrice > 0) {
       existing.listing_price = listingPrice;
     }
+    }
   }
 
   // If status is still blank after checking all rows, Excel Payment Pivot
@@ -153,6 +206,9 @@ export async function generatePaymentPivot(
       if (!rec.status) {
         rec.status = 'Recovery';
       }
+      rec.by_sku?.forEach((skuRec) => {
+        if (!skuRec.status) skuRec.status = rec.status;
+      });
     }
   }
 
@@ -210,6 +266,64 @@ export async function rebuildAccountReconciliation(
     return { count: 0 };
   }
 
+  // 4b. Allocate each order's settlement across its SKU lines.
+  // One order can carry several SKU rows (Amazon order id, Myntra packet,
+  // Meesho sub-order repeats). Giving every line the full pivot payment
+  // double-counts settlement, fees and TCS/TDS. Exact per-SKU payment
+  // buckets win when they cover the whole pivot; otherwise the pivot is
+  // split proportionally to line value (discounted price, else listed
+  // price, else quantity) with shares summing to the pivot exactly.
+  const allocatedPivot = new Map<any, PaymentPivotRecord | undefined>();
+  const ordersBySubOrder = new Map<string, any[]>();
+  for (const order of rawOrders) {
+    const key = String(order.sub_order_no || '').trim();
+    const group = ordersBySubOrder.get(key) || [];
+    group.push(order);
+    ordersBySubOrder.set(key, group);
+  }
+  const lineWeight = (order: any): number => {
+    const discounted = Math.abs(Number(order.supplier_discounted_price || 0));
+    if (discounted > 0) return discounted;
+    const listed = Math.abs(Number(order.supplier_listed_price || 0));
+    if (listed > 0) return listed;
+    return Math.max(1, Number(order.quantity || 1));
+  };
+  for (const [subOrder, group] of ordersBySubOrder.entries()) {
+    const pivot = paymentPivot.get(subOrder);
+    if (!pivot || group.length === 1) {
+      for (const order of group) allocatedPivot.set(order.id, pivot);
+      continue;
+    }
+    const bySku = pivot.by_sku;
+    const distinctSkus = Array.from(
+      new Set(group.map((o) => normalizeSku(String(o.sku || '')).toLowerCase()))
+    );
+    const exactCover =
+      bySku &&
+      bySku.size > 0 &&
+      distinctSkus.every((sku) => bySku.has(sku)) &&
+      Math.abs(
+        Array.from(bySku.values()).reduce((sum, r) => sum + r.payment, 0) - pivot.payment
+      ) < 0.005;
+    if (exactCover) {
+      // Split each SKU bucket across that SKU's own lines only.
+      const linesBySku = new Map<string, any[]>();
+      for (const order of group) {
+        const sku = normalizeSku(String(order.sku || '')).toLowerCase();
+        const lines = linesBySku.get(sku) || [];
+        lines.push(order);
+        linesBySku.set(sku, lines);
+      }
+      for (const [sku, lines] of linesBySku.entries()) {
+        const shares = splitPivotProportional(bySku!.get(sku)!, lines.map(lineWeight));
+        lines.forEach((order, i) => allocatedPivot.set(order.id, shares[i]));
+      }
+    } else {
+      const shares = splitPivotProportional(pivot, group.map(lineWeight));
+      group.forEach((order, i) => allocatedPivot.set(order.id, shares[i]));
+    }
+  }
+
   // 5. Transform each order row into exact Working Sheet representation using batch transactions
   const batchSize = 100;
   let inserted = 0;
@@ -224,7 +338,7 @@ export async function rebuildAccountReconciliation(
       const qty = order.quantity ? Number(order.quantity) : 1;
       const skuConfig = skuMap.get(normSku) || { cost: 0, packaging: 0, isConfigured: false };
 
-      const pivot = paymentPivot.get(subOrder);
+      const pivot = allocatedPivot.get(order.id);
       // Working Sheet Status formula:
       // =IF(ISBLANK(A2), "", IFERROR(VLOOKUP(A2, 'Payment Pivot Table'!A:C, 3, FALSE), "Cancel"))
       // Other platforms: settlement status first, then the order-side

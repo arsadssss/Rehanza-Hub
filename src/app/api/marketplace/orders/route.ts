@@ -23,7 +23,7 @@ export const revalidate = 0;
 
 async function unauthorized() {
   const session = await getServerSession(authOptions);
-  return session
+  return (session?.user as { id?: string } | undefined)?.id
     ? null
     : NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
 }
@@ -93,9 +93,7 @@ export async function PUT(request: NextRequest) {
     const id = Number(body.id);
     if (!id) throw new Error('Order id is required');
     const order = await updateMarketplaceOrder(id, body);
-    if (['Cancelled', 'RTO', 'Return'].includes(order.status)) {
-      await applyOrderStockChange({ accountName: order.account, product: order.product, qty: order.qty, orderKey: `${order.platform}:${order.orderId}`, restock: true });
-    }
+    await applyOrderStockChange({ accountName: order.account, product: order.product, qty: order.qty, orderKey: `${order.platform}:${order.orderId}`, restock: ['Cancelled', 'RTO', 'Return'].includes(order.status) });
     return NextResponse.json({ success: true, data: order });
   } catch (error: any) {
     return errorResponse(error, 'Could not update order');
@@ -108,7 +106,10 @@ export async function DELETE(request: NextRequest) {
   try {
     const id = Number(request.nextUrl.searchParams.get('id'));
     if (!id) throw new Error('Order id is required');
+    const { orders } = await getMarketplaceOrders({});
+    const existing = orders.find((o: any) => Number(o.id) === id);
     await deleteMarketplaceOrder(id);
+    if (existing) await applyOrderStockChange({ accountName: existing.account, product: existing.product, qty: existing.qty, orderKey: `${existing.platform}:${existing.orderId}`, restock: true });
     return NextResponse.json({ success: true });
   } catch (error: any) {
     return errorResponse(error, 'Could not delete order');

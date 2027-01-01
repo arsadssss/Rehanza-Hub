@@ -154,9 +154,27 @@ export function FinancialTable({ summary, loading, platform = 'Meesho' }: Financ
       type: 'Fee',
       signType: costs.warehousingFee === 0 ? 'neutral' : 'expense',
     },
+    ...(costs.nonOrderSettlement
+      ? [
+          {
+            metric: 'Non-Order Settlement',
+            source:
+              platform === 'Amazon'
+                ? 'Service fee rows (no order), included in settlement'
+                : platform === 'Myntra'
+                ? 'NOD rows (no order), included in settlement'
+                : 'Non-order charges/credits, included in settlement',
+            amount: costs.nonOrderSettlement,
+            type: 'Fee' as const,
+            signType: costs.nonOrderSettlement < 0 ? ('expense' as const) : ('inflow' as const),
+          },
+        ]
+      : []),
     {
       metric: 'Return Filing Charge',
-      source: 'Administrative filing charge',
+      source: costs.returnFilingMonths
+        ? `Monthly filing rate x ${costs.returnFilingMonths} month${costs.returnFilingMonths === 1 ? '' : 's'} in period`
+        : 'Administrative filing charge',
       amount: costs.returnFilingCharge ? -Math.abs(costs.returnFilingCharge) : 0,
       type: 'Fee',
       signType: costs.returnFilingCharge === 0 ? 'neutral' : 'expense',

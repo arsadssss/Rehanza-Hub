@@ -16,7 +16,7 @@
 
 import 'dotenv/config';
 import { sql } from '../db';
-import { executeUploadPipeline } from '@/app/api/reconciliation/upload/route';
+import { executeUploadPipeline } from '@/lib/reconciliation/upload-pipeline';
 import { runExcelParityTests } from './validate-excel-parity';
 import { runValidationTests } from './validate-formulas';
 import { rebuildAccountReconciliation } from './reconciliation-engine';

@@ -9,7 +9,7 @@ import 'dotenv/config';
 import fs from 'fs';
 import openpyxl from 'child_process';
 import { sql } from '../db';
-import { executeUploadPipeline } from '@/app/api/reconciliation/upload/route';
+import { executeUploadPipeline } from '@/lib/reconciliation/upload-pipeline';
 import { calculateReconciliationFinancials } from './financial-calculator';
 
 const FASHION_ACCOUNT = '1323beea-04db-4d44-a1ca-3ab7a1556f09';
@@ -81,7 +81,7 @@ export async function runParityAuditSuite() {
 
   // 3. Check Financial Parity Metrics
   console.log('\n--- TEST 3: Authoritative Financial Parity Metrics ---');
-  const financials = await calculateReconciliationFinancials(FASHION_ACCOUNT, { preset: 'all' });
+  const financials = await calculateReconciliationFinancials(FASHION_ACCOUNT, {});
 
   // Core Financials
   assert(financials.totalSalesInvoice === 207353.00, 'Total Sales matches Final!A8 (₹207,353.00)', financials.totalSalesInvoice, 207353.00);
@@ -162,7 +162,7 @@ export async function runParityAuditSuite() {
 
   // 6. Multi-Tenant Account Isolation
   console.log('\n--- TEST 6: Multi-Tenant Account Isolation ---');
-  const cosmeticsFinancials = await calculateReconciliationFinancials(COSMETICS_ACCOUNT, { preset: 'all' });
+  const cosmeticsFinancials = await calculateReconciliationFinancials(COSMETICS_ACCOUNT, {});
   assert(cosmeticsFinancials.costs.adsCost === 0, 'Cosmetics account does not see Fashion RM Ads cost', cosmeticsFinancials.costs.adsCost, 0);
   assert(cosmeticsFinancials.settlementAmount === 0, 'Cosmetics account does not see Fashion settlements', cosmeticsFinancials.settlementAmount, 0);
 

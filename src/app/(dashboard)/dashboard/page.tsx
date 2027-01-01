@@ -546,7 +546,7 @@ export default function DashboardPage() {
           if (e.period?.label) label = e.period.label;
         }
         const summaries = entries.map((e) => e.summary).filter(Boolean);
-        setPartialData(entries.some((e: any) => e.partial) || (Array.isArray(combined.dailyAnalytics) && combined.dailyAnalytics.some((e: any) => e.partial)) || accounts.length < 2);
+        setPartialData(entries.some((e: any) => e.partial) || accounts.length < 2);
         if (summaries.length > 0) {
           setReconciliationSummary(mergeFinancialSummaries(summaries));
           setReconciliationBreakdown({
