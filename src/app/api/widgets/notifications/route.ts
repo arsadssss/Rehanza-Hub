@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { authorizeWidgetRequest } from '@/lib/widgets/auth';
-import { ensureMarketplaceOrdersTable } from '@/lib/marketplace/orders-service';
+import {
+  ensureMarketplaceOrdersTable,
+  todayIST,
+} from '@/lib/marketplace/orders-service';
 import { ensureAlerts } from '@/lib/order-alerts/server';
+import { getStoreOrdersAcrossPages } from '@/lib/rehanza/client';
 
 export const dynamic = 'force-dynamic';
 
@@ -113,17 +117,36 @@ export async function GET(request: Request) {
       });
     }
 
+    // Pending = today's (IST) Pending / Ready to Ship only. Picked,
+    // Shipped, Delivered, Cancelled, RTO and Return never count, and
+    // neither do older orders.
     const [pending] = await sql`
       SELECT COUNT(*)::int AS count FROM marketplace_orders
-      WHERE status IN ('Pending', 'Ready to Ship', 'Processing')`;
-    const pendingCount = Number(pending?.count || 0);
+      WHERE order_date = ${todayIST()}::date
+        AND status IN ('Pending', 'Ready to Ship')`;
+    let pendingCount = Number(pending?.count || 0);
+    // Website today's pending too, so this matches the orders widget.
+    try {
+      const date = todayIST();
+      const todayStoreOrders = await getStoreOrdersAcrossPages({
+        from: date,
+        to: date,
+      });
+      pendingCount += todayStoreOrders.filter((order) =>
+        ['pending', 'processing', 'on-hold'].includes(
+          String(order.status).toLowerCase(),
+        ),
+      ).length;
+    } catch {
+      // Website integration down — marketplace pending still shows.
+    }
     if (pendingCount > 0) {
       notifications.push({
         id: 'pending-dispatch',
         type: 'pending_dispatch',
         platform: null,
         title: 'Pending dispatch',
-        description: `${pendingCount} order${pendingCount === 1 ? '' : 's'} pending dispatch`,
+        description: `${pendingCount} order${pendingCount === 1 ? '' : 's'} pending dispatch today`,
         orderId: null,
         amount: null,
         createdAt: serverTime,
