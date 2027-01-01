@@ -46,6 +46,7 @@ export async function GET(request: Request) {
              COALESCE(SUM(amount), 0)::numeric AS amount
       FROM marketplace_orders
       WHERE order_date = ${date}::date
+        AND status NOT IN ('Cancelled', 'RTO', 'Return')
       GROUP BY platform`;
     for (const row of todayRows) {
       const key = String(row.platform).toLowerCase();
@@ -102,6 +103,7 @@ export async function GET(request: Request) {
       platforms,
       pendingDispatch,
       available: true,
+      scope: 'Both accounts combined · Cancelled/RTO/Return excluded',
     },
     { headers: { 'Cache-Control': 'no-store' } },
   );

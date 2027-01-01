@@ -126,30 +126,40 @@ export async function POST(request: Request) {
     const { gst_account, platform, amount, payout_date, reference } = body;
 
     if (!accountId) return NextResponse.json({ message: "Account not selected" }, { status: 400 });
-    if (!platform || !amount || !payout_date) return NextResponse.json({ message: "Missing required fields" }, { status: 400 });
+    if (!platform || amount === undefined || amount === null || amount === '' || !Number.isFinite(Number(amount)) || Number(amount) === 0 || !payout_date) return NextResponse.json({ message: "Missing required fields" }, { status: 400 });
 
-    // Duplicate check: same account + platform + date + amount dobara add nahi hoga.
-    const dup = await sql`
-      SELECT id FROM platform_payouts
-      WHERE account_id = ${accountId} AND platform = ${platform}
-        AND payout_date = ${payout_date} AND amount = ${amount} AND is_deleted = false
-      LIMIT 1`;
+    // Duplicate check: reference ho to reference hi identity hai; warna
+    // same account + platform + date + amount dobara add nahi hoga.
+    const cleanReference = typeof reference === 'string' && reference.trim() ? reference.trim() : null;
+    const dup = cleanReference
+      ? await sql`
+          SELECT id FROM platform_payouts
+          WHERE account_id = ${accountId} AND platform = ${platform}
+            AND LOWER(TRIM(reference)) = LOWER(${cleanReference}) AND is_deleted = false
+          LIMIT 1`
+      : await sql`
+          SELECT id FROM platform_payouts
+          WHERE account_id = ${accountId} AND platform = ${platform}
+            AND payout_date = ${payout_date} AND amount = ${amount} AND is_deleted = false
+          LIMIT 1`;
     if (dup.length) {
       return NextResponse.json({ success: false, duplicate: true, message: "This payment is already added (duplicate)" }, { status: 409 });
     }
 
     const result = await sql`
       INSERT INTO platform_payouts (gst_account, platform, amount, payout_date, reference, account_id)
-      VALUES (${gst_account}, ${platform}, ${amount}, ${payout_date}, ${reference}, ${accountId})
+      VALUES (${gst_account}, ${platform}, ${amount}, ${payout_date}, ${cleanReference}, ${accountId})
       RETURNING *;
     `;
 
     let alert = null;
     try {
       const payout = result[0];
+      const [accountRow] = await sql`SELECT name FROM accounts WHERE id = ${accountId} LIMIT 1`;
       alert = await recordActivity('payout:' + payout.id, {
         kind:'payout', platform:String(payout.platform).slice(0,50),
         amount:Number(payout.amount), date:String(payout_date).slice(0,10),
+        account: accountRow?.name ? String(accountRow.name) : undefined,
       });
       const event = alert;
       if (event) after(() => notify(event));
@@ -165,16 +175,23 @@ export async function POST(request: Request) {
  * Updates an existing payout record.
  */
 export async function PUT(request: Request) {
+  if (!await requireSession()) return unauthorizedResponse();
   try {
     const accountId = request.headers.get("x-account-id");
     const body = await request.json();
     const { id, gst_account, platform, amount, payout_date, reference } = body;
 
     if (!id || !accountId) return NextResponse.json({ message: "ID and Account required" }, { status: 400 });
+    if (!platform || !Number.isFinite(Number(amount)) || Number(amount) === 0 || !payout_date) return NextResponse.json({ message: "Missing required fields" }, { status: 400 });
+    const cleanReference = typeof reference === 'string' && reference.trim() ? reference.trim() : null;
+    const dup = cleanReference
+      ? await sql`SELECT id FROM platform_payouts WHERE account_id = ${accountId} AND platform = ${platform} AND LOWER(TRIM(reference)) = LOWER(${cleanReference}) AND is_deleted = false AND id <> ${id} LIMIT 1`
+      : await sql`SELECT id FROM platform_payouts WHERE account_id = ${accountId} AND platform = ${platform} AND payout_date = ${payout_date} AND amount = ${amount} AND is_deleted = false AND id <> ${id} LIMIT 1`;
+    if (dup.length) return NextResponse.json({ success: false, duplicate: true, message: "This payment is already added (duplicate)" }, { status: 409 });
 
     const result = await sql`
       UPDATE platform_payouts
-      SET gst_account = ${gst_account}, platform = ${platform}, amount = ${amount}, payout_date = ${payout_date}, reference = ${reference}
+      SET gst_account = ${gst_account}, platform = ${platform}, amount = ${amount}, payout_date = ${payout_date}, reference = ${cleanReference}
       WHERE id = ${id} AND account_id = ${accountId} AND is_deleted = false
       RETURNING *;
     `;
@@ -191,6 +208,7 @@ export async function PUT(request: Request) {
  * Soft-deletes a payout record.
  */
 export async function DELETE(request: Request) {
+  if (!await requireSession()) return unauthorizedResponse();
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

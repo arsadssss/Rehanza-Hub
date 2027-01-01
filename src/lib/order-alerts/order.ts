@@ -5,6 +5,8 @@ export type OrderAlert = {
   product: string;
   qty: number;
   amount: number;
+  account?: string;
+  orderDate?: string;
 };
 
 const wooOrder = z.object({
@@ -73,7 +75,7 @@ export const subscription = z.object({
 
 export type Activity =
   | (OrderAlert & { kind: 'order' })
-  | { kind: 'payout'; amount: number; platform: string; date: string };
+  | { kind: 'payout'; amount: number; platform: string; date: string; account?: string };
 export type ActivityRow = { id: string; details: Activity };
 
 export function amountLabel(amount: number) {

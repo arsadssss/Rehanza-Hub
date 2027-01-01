@@ -40,6 +40,7 @@ export function ReturnRtoDamage({ report, loading }: ReturnRtoDamageProps) {
     rtoRate,
     deliveryFailureRate,
     estimatedRtoLoss,
+    estimateAssumptions,
     estimatedReturnLoss,
     totalFailedDeliveryLoss,
     topReturnBleeders,
@@ -186,6 +187,7 @@ export function ReturnRtoDamage({ report, loading }: ReturnRtoDamageProps) {
           </Table>
         </div>
       </div>
+          <p className="px-5 pb-4 text-xs text-muted-foreground">{estimateAssumptions}</p>
     </Card>
   );
 }

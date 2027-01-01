@@ -62,10 +62,10 @@ function BreakdownCells({
       <p className={cn('min-w-0 truncate text-[11px] sm:text-xs', strong ? 'font-black text-foreground' : 'font-semibold text-muted-foreground')}>
         {label}
       </p>
-      <p className={cell}>{rowSummary?.orders.totalOrders || 0}</p>
-      <p className={cell}>{formatINRWithDecimals(rowSummary?.settlementAmount || 0)}</p>
+      <p className={cell}>{rowSummary ? rowSummary.orders.totalOrders : '—'}</p>
+      <p className={cell}>{rowSummary ? formatINRWithDecimals(rowSummary.settlementAmount) : '—'}</p>
       <p className={cn(cell, profit < 0 ? 'text-rose-600' : 'text-emerald-600')}>
-        {formatINRWithDecimals(profit)}
+        {rowSummary ? formatINRWithDecimals(profit) : '—'}
       </p>
     </>
   );
@@ -258,14 +258,15 @@ export function ReconciliationSnapshot({
   // Compact reference layout: settlement progress bar + metric rows
   if (compact) {
     const settlementPct = summary.totalSalesInvoice > 0
-      ? Math.min(100, Math.max(0, (summary.settlementAmount / summary.totalSalesInvoice) * 100))
-      : 0;
+      ? (summary.settlementAmount / summary.totalSalesInvoice) * 100
+      : null;
+    const settlementBarPct = settlementPct === null ? 0 : Math.min(100, Math.max(0, settlementPct));
     return (
       <Card className="relative h-full overflow-hidden p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(16,16,16,0.10)]">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="font-headline text-base font-black tracking-tight text-foreground">
-              Settlement Progress
+              Settlement Ratio
             </h3>
             <p className="mt-0.5 text-xs font-medium text-muted-foreground">
               Reconciliation · {periodLabel}
@@ -282,7 +283,7 @@ export function ReconciliationSnapshot({
         <div className="mt-5 h-2.5 w-full overflow-hidden rounded-full bg-muted">
           <div
             className="animate-progress-grow h-full rounded-full bg-gradient-to-r from-[#147b4f] to-[#076741]"
-            style={{ width: `${settlementPct}%` }}
+            style={{ width: `${settlementBarPct}%` }}
           />
         </div>
         <div className="mt-2.5 flex items-center justify-between text-xs">
@@ -291,7 +292,7 @@ export function ReconciliationSnapshot({
             <span className="font-semibold text-muted-foreground">settled</span>
           </span>
           <span className="font-semibold text-muted-foreground">
-            {settlementPct.toFixed(1)}% of {formatINRWithDecimals(summary.totalSalesInvoice)}
+            {settlementPct === null ? '—' : `${settlementPct.toFixed(1)}%`} of gross invoice (incl. returns/RTO) {formatINRWithDecimals(summary.totalSalesInvoice)}
           </span>
         </div>
 

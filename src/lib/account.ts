@@ -37,7 +37,7 @@ export async function resolveActiveAccount(forceRefresh = false): Promise<Accoun
   const storedId = sessionStorage.getItem(ACTIVE_ACCOUNT_STORAGE_KEY);
   const storedName = sessionStorage.getItem(ACTIVE_ACCOUNT_NAME_STORAGE_KEY);
 
-  if (!forceRefresh && storedId && storedName && storedName.toLowerCase().includes("rehanza")) {
+  if (!forceRefresh && storedId && storedName && ["rehanza", "rehanza shop", "rehanza lifestyle"].includes(storedName.trim().toLowerCase())) {
     return { id: storedId, name: storedName };
   }
 
@@ -53,7 +53,7 @@ export async function resolveActiveAccount(forceRefresh = false): Promise<Accoun
       if (!json.success || !json.data || json.data.length === 0) return null;
 
       const accounts: Account[] = json.data;
-      const primary = accounts.find((a) => a.name.toLowerCase().includes("rehanza") || a.name.toLowerCase().includes("fashion")) || accounts[0];
+      const primary = accounts.find((a) => ["rehanza", "rehanza shop"].includes(a.name.trim().toLowerCase())) || accounts[0];
 
       setStoredAccount(primary);
       return primary;

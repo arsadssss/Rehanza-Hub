@@ -20,8 +20,8 @@ export async function GET(request: Request) {
 
     const search = searchParams.get('search') || '';
     const sort = searchParams.get('sort') || 'latest';
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const pageSize = parseInt(searchParams.get('pageSize') || '10', 10);
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get('pageSize') || '10', 10) || 10));
     const offset = (page - 1) * pageSize;
 
     // Build dynamic where clause components
@@ -65,8 +65,10 @@ export async function GET(request: Request) {
     
     const tiers = await sql(dataQuery, params);
 
+    const [accountRow] = await sql`SELECT name FROM accounts WHERE id = ${accountId} LIMIT 1`;
     return NextResponse.json({
       success: true,
+      accountName: accountRow?.name || null,
       tiers: (tiers || []).map((t: any) => ({
         ...t,
         wholesale_price: Number(t.wholesale_price || 0)
@@ -141,6 +143,8 @@ export async function POST(request: Request) {
  */
 export async function DELETE(request: Request) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return NextResponse.json({ success: false, message: "Unauthorized access" }, { status: 401 });
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     const accountId = request.headers.get("x-account-id");
@@ -165,5 +169,44 @@ export async function DELETE(request: Request) {
   } catch (error: any) {
     console.error("Wholesale DELETE API Error:", error);
     return NextResponse.json({ success: false, message: "Failed to delete tier" }, { status: 500 });
+  }
+}
+
+
+/**
+ * PUT /api/wholesale
+ * Updates a wholesale tier in the active account.
+ */
+export async function PUT(request: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+    const accountId = request.headers.get("x-account-id");
+    if (!session || !session.user?.id || !accountId) {
+      return NextResponse.json({ success: false, message: "Unauthorized access" }, { status: 401 });
+    }
+    const body = await request.json();
+    const { id, product_name, min_quantity, wholesale_price } = body;
+    if (!id || !product_name?.trim() || Number(min_quantity) <= 0 || Number(wholesale_price) <= 0) {
+      return NextResponse.json({ success: false, message: "Valid id, product name, quantity and price are required" }, { status: 400 });
+    }
+    const duplicate = await sql`
+      SELECT id FROM wholesale_prices
+      WHERE account_id = ${accountId} AND id <> ${id}
+        AND LOWER(product_name) = LOWER(${product_name.trim()})
+        AND min_quantity = ${min_quantity}
+      LIMIT 1`;
+    if (duplicate.length) {
+      return NextResponse.json({ success: false, message: "Duplicate tier for this product and quantity" }, { status: 409 });
+    }
+    const result = await sql`
+      UPDATE wholesale_prices
+      SET product_name = ${product_name.trim()}, min_quantity = ${min_quantity}, wholesale_price = ${wholesale_price}
+      WHERE id = ${id} AND account_id = ${accountId}
+      RETURNING *`;
+    if (!result.length) return NextResponse.json({ success: false, message: "Tier not found or access denied" }, { status: 404 });
+    return NextResponse.json({ success: true, data: result[0] });
+  } catch (error: any) {
+    console.error("Wholesale PUT API Error:", error);
+    return NextResponse.json({ success: false, message: "Failed to update wholesale tier" }, { status: 500 });
   }
 }

@@ -68,6 +68,7 @@ export function ProfileForm({
   const [photo, setPhoto] = useState<string | null>(null);
   const [role, setRole] = useState(initialRole);
   const [savedEmail, setSavedEmail] = useState(initialEmail);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [photoChanged, setPhotoChanged] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -157,6 +158,7 @@ export function ProfileForm({
         phone: phone.trim() || null,
       };
       if (photoChanged) payload.photo = photo;
+      if (emailChanged) payload.currentPassword = currentPassword;
 
       const res = await apiFetch("/api/users/me", {
         method: "PATCH",
@@ -178,6 +180,7 @@ export function ProfileForm({
         if (p.role) setRole(p.role);
       }
       setPhotoChanged(false);
+      setCurrentPassword("");
       if (json.warning) setWarning(json.warning);
       setSuccess("Profile updated successfully.");
 
@@ -309,10 +312,21 @@ export function ProfileForm({
               className="rounded-2xl"
             />,
             emailChanged ? (
-              <p className="flex items-start gap-1.5 text-xs font-medium text-amber-600">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                Your login email will change — use the new email next time you sign in.
-              </p>
+              <div className="space-y-2">
+                <p className="flex items-start gap-1.5 text-xs font-medium text-amber-600">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  Your login email will change — use the new email next time you sign in. Enter your current password to confirm.
+                </p>
+                <Input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Current password"
+                  autoComplete="current-password"
+                  disabled={loadingProfile || saving}
+                  className="rounded-2xl"
+                />
+              </div>
             ) : undefined
           )}
 

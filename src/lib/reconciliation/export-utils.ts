@@ -17,7 +17,8 @@ function downloadCSV(csvContent: string, fileName: string) {
 
 function escapeCSV(val: any): string {
   if (val === null || val === undefined) return '';
-  const str = String(val);
+  let str = String(val);
+  if (/^[=+\-@\t\r]/.test(str)) str = `'${str}`;
   if (str.includes(',') || str.includes('"') || str.includes('\n')) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -66,7 +67,7 @@ export function exportFinancialSummaryToCSV(summary: any, periodLabel: string = 
     ['RM Ads Spend', summary.costs?.adsCost ?? 0, 'Final!G6'],
     ['Fixed Platform Fees', summary.costs?.fixedFee ?? 0, 'Final!H9'],
     ['Warehousing Fees', summary.costs?.warehousingFee ?? 0, 'Final!H12'],
-    ['Commission Fees', summary.costs?.commission ?? 0, 'Final!H15'],
+    ['Commission Fees', summary.costs?.meeshoCommission ?? summary.costs?.commission ?? 0, 'Final!H15'],
     ['Input Tax Credit (GST)', summary.gstInputAmount ?? 0, 'Final!A21'],
     [],
     ['FINAL EXECUTIVE TOTALS', 'AMOUNT (INR)', 'EXCEL CELL'],
@@ -123,7 +124,7 @@ export function exportSkuAnalyticsToCSV(skus: any[], periodLabel: string = 'All 
     s.logisticsCost ?? 0,
     s.profit ?? 0,
     s.profitMargin != null ? Number(s.profitMargin).toFixed(2) : 'N/A',
-    s.averageOrderValue != null ? Number(s.averageOrderValue).toFixed(2) : '0.00'
+    (s.aov ?? s.averageOrderValue) != null ? Number(s.aov ?? s.averageOrderValue).toFixed(2) : '0.00'
   ]);
 
   const csv = [

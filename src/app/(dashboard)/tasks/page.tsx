@@ -261,7 +261,7 @@ export default function TasksPage() {
     const fetchTrackRecord = useCallback(async () => {
         setLoadingTrackRecord(true);
         try {
-            const res = await apiFetch('/api/tasks/track-record');
+            const res = await apiFetch(`/api/tasks/track-record?group=${encodeURIComponent(groupFilter)}`);
             if (!res.ok) throw new Error('Failed to fetch track record');
             const json = await res.json();
             setTrackRecord(Array.isArray(json?.data) ? json.data : []);
@@ -270,7 +270,7 @@ export default function TasksPage() {
         } finally {
             setLoadingTrackRecord(false);
         }
-    }, []);
+    }, [groupFilter]);
 
     const fetchPageData = useCallback(async () => {
         setLoadingTasks(true);
@@ -447,6 +447,7 @@ export default function TasksPage() {
     // wale is_today tasks yahan nahi dikhenge.
     const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     const todayTasks = todayTasksAll.filter((t) => {
+      if (t.is_today) return true;
       if (!t.task_date) return false;
       const d = new Date(t.task_date);
       return !isNaN(d.getTime()) && d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) === todayIST;
@@ -736,7 +737,7 @@ export default function TasksPage() {
 
                     <Tabs value={taskView} onValueChange={setTaskView} className="w-full">
                         <FilterSelect label="Task view" value={taskView} onChange={setTaskView} className="mb-4 sm:max-w-xs"
-                          options={[{value:'today',label:'Today · Deadline today ('+todayTasks.length+')'},{value:'all',label:'All tasks ('+totalRows+')'}]} />
+                          options={[{value:'today',label:'Today ('+todayTasks.length+')'},{value:'all',label:'All tasks ('+totalRows+')'}]} />
 
                         <TabsContent value="today" role="region" aria-labelledby={undefined} aria-label="Today" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
                             <p className="sm:hidden text-[10px] font-bold uppercase tracking-widest text-muted-foreground/90 mb-2">Scroll the table sideways — the task name stays fixed on the left</p>

@@ -40,8 +40,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Trash2, PlusCircle, Tag, TrendingDown, Search, FilterX, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Trash2, PlusCircle, Tag, TrendingDown, Search, FilterX, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { apiFetch } from '@/lib/apiFetch';
+import { resolveActiveAccount } from '@/lib/account';
 
 const formSchema = z.object({
   product_name: z.string().min(1, "Product name is required"),
@@ -63,6 +64,8 @@ export function WholesalePricingClient() {
   
   // Account detection state
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
+  const [accountName, setAccountName] = useState('');
+  const [editingTier, setEditingTier] = useState<WholesaleTier | null>(null);
 
   const [tiers, setTiers] = useState<WholesaleTier[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,6 +107,7 @@ export function WholesalePricingClient() {
       }
       
       setTiers(json.tiers || []);
+      setAccountName(json.accountName || '');
       setTotalPages(json.pagination?.totalPages || 1);
       setTotalRows(json.pagination?.total || 0);
     } catch (error: any) {
@@ -122,6 +126,7 @@ export function WholesalePricingClient() {
     setIsMounted(true);
     const id = sessionStorage.getItem("active_account");
     if (id) setActiveAccountId(id);
+    else resolveActiveAccount().then((acc) => { if (acc?.id) setActiveAccountId(acc.id); });
 
     const handleAccountInit = () => {
       const freshId = sessionStorage.getItem("active_account");
@@ -145,8 +150,8 @@ export function WholesalePricingClient() {
     setIsSubmitting(true);
     try {
       const res = await apiFetch('/api/wholesale', {
-        method: 'POST',
-        body: JSON.stringify(values),
+        method: editingTier ? 'PUT' : 'POST',
+        body: JSON.stringify(editingTier ? { ...values, id: editingTier.id } : values),
       });
 
       const json = await res.json();
@@ -157,10 +162,11 @@ export function WholesalePricingClient() {
 
       toast({
         title: 'Success',
-        description: 'Wholesale pricing tier added successfully.',
+        description: editingTier ? 'Wholesale pricing tier updated successfully.' : 'Wholesale pricing tier added successfully.',
       });
       
       form.reset({ product_name: "", min_quantity: 1, wholesale_price: 0 });
+      setEditingTier(null);
       fetchData(searchTerm, sortOrder, 1);
       setPage(1);
     } catch (error: any) {
@@ -189,7 +195,9 @@ export function WholesalePricingClient() {
         title: 'Success',
         description: 'Pricing tier removed successfully.',
       });
-      fetchData(searchTerm, sortOrder, page);
+      const nextPage = tiers.length <= 1 && page > 1 ? page - 1 : page;
+      setPage(nextPage);
+      fetchData(searchTerm, sortOrder, nextPage);
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -221,6 +229,7 @@ export function WholesalePricingClient() {
     <div className="space-y-6 p-4 sm:p-6">
       <div className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Wholesale Pricing</h1>
+        <p className="text-sm text-muted-foreground">{accountName ? `Account: ${accountName === "Rehanza" ? "Rehanza Shop" : accountName} · ` : ""}Unit price in ₹ · GST treatment is not stored here.</p>
               </div>
 
       <div className="flex flex-col gap-6">
@@ -231,7 +240,7 @@ export function WholesalePricingClient() {
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
                 <PlusCircle className="h-5 w-5 text-primary" />
               </div>
-              <CardTitle className="text-base font-semibold">Add Item</CardTitle>
+              <CardTitle className="text-base font-semibold">{editingTier ? "Edit Item" : "Add Item"}</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="p-5 pt-4 sm:p-6 sm:pt-4">
@@ -299,7 +308,7 @@ export function WholesalePricingClient() {
                     disabled={isSubmitting}
                     className="w-full px-8 font-semibold md:w-auto"
                   >
-                    {isSubmitting ? "Processing..." : "Add Pricing Tier"}
+                    {isSubmitting ? "Processing..." : editingTier ? "Save Pricing Tier" : "Add Pricing Tier"}
                   </Button>
                 </div>
               </form>
@@ -389,6 +398,22 @@ export function WholesalePricingClient() {
                           </div>
                         </TableCell>
                         <TableCell className="text-right px-6 py-5">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setEditingTier(tier);
+                              form.reset({
+                                product_name: tier.product_name,
+                                min_quantity: tier.min_quantity,
+                                wholesale_price: tier.wholesale_price,
+                              });
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            className="h-9 w-9 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
                           <Button 
                             variant="ghost" 
                             size="icon" 

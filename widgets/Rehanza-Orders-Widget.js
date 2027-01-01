@@ -485,12 +485,12 @@ async function resolveToken() {
   if (!existing) {
     return await promptToken(
       "REHANZA Widget Setup",
-      "CRM widget token paste karo. Token sirf is iPhone ke Keychain me save hoga."
+      "Paste the CRM widget token. It will be saved only in this iPhone Keychain."
     );
   }
   const menu = new Alert();
   menu.title = "REHANZA Orders Widget";
-  menu.message = "Token Keychain me save hai.";
+  menu.message = "Token is saved in Keychain.";
   menu.addAction("Preview Widget");
   menu.addAction("Update Token");
   menu.addDestructiveAction("Reset Token");
@@ -500,7 +500,7 @@ async function resolveToken() {
   if (choice === 1) {
     const updated = await promptToken(
       "Update Token",
-      "Naya CRM widget token paste karo. Purana token replace ho jayega."
+      "Paste a new CRM widget token. The old token will be replaced."
     );
     return updated || existing;
   }
@@ -508,7 +508,7 @@ async function resolveToken() {
     Keychain.remove(TOKEN_KEY);
     return await promptToken(
       "Reset Token",
-      "Purana token hata diya. Naya CRM widget token paste karo."
+      "Old token removed. Paste a new CRM widget token."
     );
   }
   return existing;
@@ -699,10 +699,10 @@ async function buildLarge(widget, state) {
       Font.boldSystemFont(16), COLORS.text);
     widget.addSpacer(4);
     const msg = widget.addText(state.tokenInvalid
-      ? "Token invalid — Scriptable me script chalakar naya token dalo."
+      ? "Token invalid — run this script in Scriptable and enter a new token."
       : state.needsSetup
-        ? "Scriptable app me ye script run karke widget token dalo."
-        : "Internet ya CRM connection check karo. Widget dobara try karega.");
+        ? "Run this script in the Scriptable app and enter the widget token."
+        : "Check the internet or CRM connection. The widget will try again.");
     msg.font = Font.systemFont(12);
     msg.textColor = COLORS.secondary;
     msg.lineLimit = 3;
@@ -775,10 +775,10 @@ async function buildMedium(widget, state) {
       Font.boldSystemFont(14), COLORS.text);
     widget.addSpacer(3);
     const msg = widget.addText(state.tokenInvalid
-      ? "Token invalid — Scriptable me script chalakar naya token dalo."
+      ? "Token invalid — run this script in Scriptable and enter a new token."
       : state.needsSetup
-        ? "Scriptable app me script run karke token dalo."
-        : "Internet ya CRM connection check karo.");
+        ? "Run this script in the Scriptable app and enter the token."
+        : "Check the internet or CRM connection.");
     msg.font = Font.systemFont(11);
     msg.textColor = COLORS.secondary;
     msg.lineLimit = 2;
@@ -869,7 +869,7 @@ async function loadState() {
         if (config.runsInApp && attempt === 0) {
           token = await promptToken(
             "Token Invalid",
-            "Purana token kaam nahi kar raha. Naya CRM widget token paste karo."
+            "The old token is not working. Paste a new CRM widget token."
           );
           if (token) continue;
         }

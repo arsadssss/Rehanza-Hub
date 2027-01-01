@@ -20,7 +20,7 @@ export async function GET(request: Request) {
             // Global Account Summary (Top Cards)
             sql`
                 SELECT 
-                    (SELECT COALESCE(SUM(total_amount), 0) FROM vendor_purchases WHERE account_id = ${accountId} AND is_deleted = false) as total_purchase_value,
+                    (SELECT COALESCE(SUM(COALESCE(NULLIF(total_amount, 0), quantity * cost_per_unit)), 0) FROM vendor_purchases WHERE account_id = ${accountId} AND is_deleted = false) as total_purchase_value,
                     (SELECT COALESCE(SUM(amount), 0) FROM vendor_payments WHERE account_id = ${accountId} AND is_deleted = false) as total_paid_value
             `,
             // Per Vendor Detail
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
                     COALESCE(pm.total_paid, 0)::numeric as total_paid
                 FROM vendors v
                 LEFT JOIN (
-                    SELECT vendor_id, SUM(total_amount) as total_purchase
+                    SELECT vendor_id, SUM(COALESCE(NULLIF(total_amount, 0), quantity * cost_per_unit)) as total_purchase
                     FROM vendor_purchases
                     WHERE account_id = ${accountId} AND is_deleted = false
                     GROUP BY vendor_id
@@ -62,7 +62,7 @@ export async function GET(request: Request) {
                 total_purchase: tp,
                 total_paid: tpaid,
                 balance_due: balance,
-                status: balance > 0 ? "DUE" : "SETTLED"
+                status: balance > 0 ? "DUE" : balance < 0 ? "ADVANCE" : "SETTLED"
             };
         });
 
@@ -99,6 +99,13 @@ export async function POST(request: Request) {
             return NextResponse.json({ success: false, message: 'Vendor name and Account are required' }, { status: 400 });
         }
         
+        const duplicate = await sql`
+            SELECT id FROM vendors
+            WHERE account_id = ${accountId} AND LOWER(TRIM(vendor_name)) = LOWER(TRIM(${vendor_name}))
+            LIMIT 1`;
+        if (duplicate.length) {
+            return NextResponse.json({ success: false, message: 'Vendor already exists in this account' }, { status: 409 });
+        }
         const result = await sql`
             INSERT INTO vendors (vendor_name, contact_person, email, phone, account_id)
             VALUES (${vendor_name}, ${contact_person}, ${email}, ${phone}, ${accountId})

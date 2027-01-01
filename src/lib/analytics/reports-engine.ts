@@ -86,6 +86,7 @@ export interface ReturnRtoDamageReport {
   deliveryFailureRate: number; // ((return + rto) / total) * 100
   estimatedRtoLoss: number; // Forward freight + packaging wasted
   estimatedReturnLoss: number; // Forward freight + reverse freight + packaging
+  estimateAssumptions: string;
   totalFailedDeliveryLoss: number;
   topReturnBleeders: {
     sku: string;
@@ -193,7 +194,7 @@ function derivePriorFilter(
   currentFilter?: ReconciliationDateFilter,
   dateBounds?: { minDate: Date; maxDate: Date }
 ): ReconciliationDateFilter {
-  const now = new Date();
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
 
   // If specific month (e.g. 2026-08 or month=8, year=2026)
   if (currentFilter?.month) {
@@ -238,7 +239,7 @@ function derivePriorFilter(
 
   if (currentFilter?.range === '7d') {
     const end = new Date(now.getTime() - 7 * 86400000);
-    const start = new Date(now.getTime() - 14 * 86400000);
+    const start = new Date(now.getTime() - 13 * 86400000);
     return {
       startDate: start.toISOString().split('T')[0],
       endDate: end.toISOString().split('T')[0],
@@ -248,7 +249,7 @@ function derivePriorFilter(
 
   if (currentFilter?.range === '30d') {
     const end = new Date(now.getTime() - 30 * 86400000);
-    const start = new Date(now.getTime() - 60 * 86400000);
+    const start = new Date(now.getTime() - 59 * 86400000);
     return {
       startDate: start.toISOString().split('T')[0],
       endDate: end.toISOString().split('T')[0],
@@ -258,7 +259,7 @@ function derivePriorFilter(
 
   if (currentFilter?.range === '90d') {
     const end = new Date(now.getTime() - 90 * 86400000);
-    const start = new Date(now.getTime() - 180 * 86400000);
+    const start = new Date(now.getTime() - 179 * 86400000);
     return {
       startDate: start.toISOString().split('T')[0],
       endDate: end.toISOString().split('T')[0],
@@ -439,9 +440,13 @@ export async function generateManagementReport(
   const averageDeductionPerOrder = currOrders > 0 ? round2(invoicedToSettledGap / currOrders) : 0;
   const settlementEfficiencyRate = currRev > 0 ? round2((currentFinancials.settlementAmount / currRev) * 100) : 0;
 
+  const disputedRange = resolveDateFilter(filter);
   const [disputedRes] = await sql`
     SELECT COUNT(*)::int as c FROM reconciliation_transactions
-    WHERE account_id = ${accountId} AND platform = 'Meesho' AND (payment <= 0 OR recovery_amount < 0);
+    WHERE account_id = ${accountId} AND platform = 'Meesho'
+      AND (payment <= 0 OR recovery_amount < 0)
+      AND (${disputedRange.startDate}::timestamp IS NULL OR order_date >= ${disputedRange.startDate}::timestamp)
+      AND (${disputedRange.endDate}::timestamp IS NULL OR order_date <= ${disputedRange.endDate}::timestamp);
   `;
 
   const settlementIntelligence: SettlementIntelligence = {
@@ -532,6 +537,7 @@ export async function generateManagementReport(
     estimatedRtoLoss,
     estimatedReturnLoss,
     totalFailedDeliveryLoss,
+    estimateAssumptions: `Estimate only: average shipping ₹${round2(avgShipping)}, average packaging ₹${round2(avgPackaging)}, return damage allowance ₹40 per return.`,
     topReturnBleeders,
   };
 

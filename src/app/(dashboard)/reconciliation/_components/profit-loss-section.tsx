@@ -29,6 +29,8 @@ interface BreakdownEntry {
 interface ProfitLossSectionProps {
   accounts: { id: string; name: string }[];
   refreshTrigger?: number;
+  initialPlatform?: ReconPlatform;
+  initialAccountId?: string;
 }
 
 type PlatformFilter = 'All' | ReconPlatform;
@@ -67,12 +69,12 @@ function ProfitLossFilter<T extends string>({
  * account and month — then combine locally, so every combination is
  * instant and the numbers always match the reconciliation engine.
  */
-export function ProfitLossSection({ accounts, refreshTrigger }: ProfitLossSectionProps) {
+export function ProfitLossSection({ accounts, refreshTrigger, initialPlatform, initialAccountId }: ProfitLossSectionProps) {
   const [breakdown, setBreakdown] = useState<BreakdownEntry[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [platformFilter, setPlatformFilter] = useState<PlatformFilter>('All');
-  const [accountFilter, setAccountFilter] = useState<AccountFilter>('Both');
+  const [platformFilter, setPlatformFilter] = useState<PlatformFilter>(initialPlatform || 'All');
+  const [accountFilter, setAccountFilter] = useState<AccountFilter>(initialAccountId || 'Both');
   const [monthFilter, setMonthFilter] = useState<MonthFilter>('All');
   const fetchSeqRef = useRef(0);
 
@@ -143,7 +145,7 @@ export function ProfitLossSection({ accounts, refreshTrigger }: ProfitLossSectio
       ? 'Both Accounts'
       : accountPillLabel(accounts.find((a) => a.id === accountFilter)?.name || ''),
     monthFilter === 'All'
-      ? 'All Months'
+      ? 'Last 6 Months'
       : rows.find((r) => r.month === monthFilter)?.label || '',
   ]
     .filter(Boolean)
@@ -158,7 +160,7 @@ export function ProfitLossSection({ accounts, refreshTrigger }: ProfitLossSectio
               Profit &amp; Loss
             </CardTitle>
             <p className="text-sm text-muted-foreground mt-0.5">
-              Month-wise profit and loss by order month. Green is profit, red is loss.
+              Last 6 months by order month; ads are counted in deduction month. Green is profit, red is loss.
               Recent orders may settle next month.
             </p>
           </div>
@@ -208,7 +210,7 @@ export function ProfitLossSection({ accounts, refreshTrigger }: ProfitLossSectio
             value={monthFilter}
             onChange={setMonthFilter}
             options={[
-              { value: 'All', label: 'All Months' },
+              { value: 'All', label: 'Last 6 Months' },
               ...rows.map((r) => ({ value: r.month, label: r.label })),
             ]}
           />

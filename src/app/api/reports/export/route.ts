@@ -4,14 +4,15 @@ import { NextResponse } from 'next/server';
 export const revalidate = 0;
 
 function csvEscape(v: any) {
-  const s = v === null || v === undefined ? '' : String(v);
+  let s = v === null || v === undefined ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 /**
  * GET /api/reports/export?type=payouts|expenses|products|sku|tasks
  *   &from=YYYY-MM-DD&to=YYYY-MM-DD&accountId=&platform=&productType=
- * CSV download. PDF client print-window se banta hai (same data JSON format=json).
+ * CSV download. PDF uses the same data with format=json. Unsupported filters return 400 instead of being ignored.
  */
 export async function GET(request: Request) {
   try {
@@ -23,6 +24,30 @@ export async function GET(request: Request) {
     const accountId = searchParams.get('accountId') || null;
     const platform = searchParams.get('platform') || null;
     const productType = searchParams.get('productType') || null;
+
+    const supported: Record<string, string[]> = {
+      payouts: ['from', 'to', 'accountId', 'platform'],
+      expenses: ['from', 'to'],
+      products: ['accountId', 'platform', 'productType'],
+      sku: ['accountId', 'platform', 'productType'],
+      tasks: ['from', 'to'],
+    };
+    if (!supported[type]) {
+      return NextResponse.json({ success: false, message: 'Unknown report type' }, { status: 400 });
+    }
+    const supplied = { from, to, accountId, platform, productType };
+    const unsupported = Object.entries(supplied)
+      .filter(([key, value]) => value && !supported[type].includes(key))
+      .map(([key]) => key);
+    if (unsupported.length) {
+      return NextResponse.json({
+        success: false,
+        message: `Filter not supported for ${type} report: ${unsupported.join(', ')}`,
+      }, { status: 400 });
+    }
+    if ((from && Number.isNaN(Date.parse(from))) || (to && Number.isNaN(Date.parse(to))) || (from && to && from > to)) {
+      return NextResponse.json({ success: false, message: 'Invalid date range' }, { status: 400 });
+    }
 
     let rows: any[] = [];
     if (type === 'payouts') {
@@ -46,7 +71,7 @@ export async function GET(request: Request) {
     } else if (type === 'products' || type === 'sku') {
       rows = await sql`
         SELECT a.name AS account, ps.platform, ps.sku, ps.product_type, ps.variant,
-               ps.price, ps.mrp, ps.stock, ps.listing_status, ps.listing_url
+               ps.price, ps.mrp, ps.stock, ps.listing_status, ps.listing_url, ps.updated_at
         FROM product_skus ps LEFT JOIN accounts a ON ps.account_id::text = a.id::text
         WHERE (${accountId}::text IS NULL OR ps.account_id::text = ${accountId})
           AND (${platform}::text IS NULL OR ps.platform = ${platform})
@@ -60,8 +85,6 @@ export async function GET(request: Request) {
           AND (${from}::date IS NULL OR t.task_date >= ${from}::date)
           AND (${to}::date IS NULL OR t.task_date <= ${to}::date)
         ORDER BY t.task_date ASC`;
-    } else {
-      return NextResponse.json({ success: false, message: 'Unknown report type' }, { status: 400 });
     }
 
     if (format === 'json') return NextResponse.json({ success: true, type, rows });

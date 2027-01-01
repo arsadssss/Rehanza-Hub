@@ -87,7 +87,7 @@ export async function getInventoryDataset(
 
   // Teeno query ek dusre par nirbhar nahi hain — parallel chalao,
   // sequential 3 round trip ki jagah 1 round trip ka samay lagega.
-  const [mainProducts, allProds, inventoryRows] = await Promise.all([
+  const [mainProducts, allProds, listingProducts, inventoryRows] = await Promise.all([
     // 1. Fetch Main Products (authoritative two-tier catalog)
     sql`
       SELECT
@@ -95,7 +95,7 @@ export async function getInventoryDataset(
         mp.name,
         mp.main_sku,
         COALESCE(mp.category, 'General') as category,
-        COALESCE(AVG(ps.purchase_cost), 0)::numeric as avg_cost_price
+        COALESCE(AVG(NULLIF(ps.purchase_cost, 0)), 0)::numeric as avg_cost_price
       FROM main_products mp
       LEFT JOIN product_skus ps ON mp.id = ps.main_product_id
       WHERE mp.account_id = ${accountId}
@@ -114,6 +114,18 @@ export async function getInventoryDataset(
       WHERE account_id = ${accountId} AND is_deleted = false
       ORDER BY created_at DESC;
     `,
+    // Current marketplace listings (251) are also inventory SKUs.
+    sql`
+      SELECT sku AS main_sku,
+             COALESCE(MAX(title), sku) AS name,
+             COALESCE(MAX(product_type), 'General') AS category,
+             COALESCE(AVG(NULLIF(purchase_cost, 0)), 0)::numeric AS cost_price
+      FROM product_skus
+      WHERE account_id::text = ${accountId}
+        AND product_type IN ('bottle', 'juicer', 'makhana')
+      GROUP BY sku
+      ORDER BY sku ASC
+    `.catch(() => []),
     // 3. Fetch existing inventory rows
     sql`
       SELECT
@@ -161,6 +173,19 @@ export async function getInventoryDataset(
         baseCost: Number(ap.cost_price || 0),
       });
       existingMainSkus.add(ap.main_sku.trim().toLowerCase());
+    }
+  }
+
+  for (const lp of listingProducts || []) {
+    if (!existingMainSkus.has(lp.main_sku.trim().toLowerCase())) {
+      masterProducts.push({
+        id: `listing-${lp.main_sku}`,
+        name: lp.name,
+        mainSku: lp.main_sku,
+        category: lp.category === 'bottle' ? 'Water Steel Bottles' : lp.category === 'juicer' ? 'Manual Hand Juicers' : lp.category === 'makhana' ? 'Makhana' : lp.category,
+        baseCost: Number(lp.cost_price || 0),
+      });
+      existingMainSkus.add(lp.main_sku.trim().toLowerCase());
     }
   }
 
@@ -272,7 +297,7 @@ export async function getInventoryDataset(
     if (item.availableQuantity === 0) {
       outOfStockCount++;
     }
-    if (item.availableQuantity <= item.reorderLevel) {
+    if (item.availableQuantity > 0 && item.availableQuantity <= item.reorderLevel) {
       lowStockCount++;
     }
   }
@@ -807,12 +832,7 @@ export async function deleteInventoryRecord(
     throw new Error('Main SKU is required.');
   }
 
-  // Delete movements and inventory record for this account and SKU only
-  await sql`
-    DELETE FROM inventory_movements
-    WHERE account_id = ${accountId} AND LOWER(main_sku) = LOWER(${normSku});
-  `;
-
+  // Movement history is audit history and is preserved.
   await sql`
     DELETE FROM inventory
     WHERE account_id = ${accountId} AND LOWER(main_sku) = LOWER(${normSku});

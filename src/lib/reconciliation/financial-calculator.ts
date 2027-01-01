@@ -32,53 +32,31 @@ export function resolveDateFilter(filter?: ReconciliationDateFilter): DateFilter
     return { startDate: null, endDate: null, label: 'All Available Data' };
   }
 
-  const now = new Date();
+  const istToday = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+  const addDays = (date: string, days: number) => {
+    const d = new Date(`${date}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  };
 
-  // Preset ranges
-  if (filter.range === '7d') {
-    const start = new Date(now);
-    start.setDate(start.getDate() - 7);
+  const presetDays = filter.range === '7d' ? 7 : filter.range === '30d' ? 30 : filter.range === '90d' ? 90 : null;
+  if (presetDays) {
     return {
-      startDate: start.toISOString().split('T')[0] + ' 00:00:00',
-      endDate: now.toISOString().split('T')[0] + ' 23:59:59.999',
-      label: 'Last 7 Days',
+      startDate: `${addDays(istToday, -(presetDays - 1))} 00:00:00`,
+      endDate: `${istToday} 23:59:59.999`,
+      label: `Last ${presetDays} Days`,
     };
   }
 
-  if (filter.range === '30d') {
-    const start = new Date(now);
-    start.setDate(start.getDate() - 30);
-    return {
-      startDate: start.toISOString().split('T')[0] + ' 00:00:00',
-      endDate: now.toISOString().split('T')[0] + ' 23:59:59.999',
-      label: 'Last 30 Days',
-    };
-  }
-
-  if (filter.range === '90d') {
-    const start = new Date(now);
-    start.setDate(start.getDate() - 90);
-    return {
-      startDate: start.toISOString().split('T')[0] + ' 00:00:00',
-      endDate: now.toISOString().split('T')[0] + ' 23:59:59.999',
-      label: 'Last 90 Days',
-    };
-  }
-
-  // "This Month" preset (range='month', no explicit month) = current IST month
   if (filter.range === 'month' && !filter.month) {
-    const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
-    filter = {
-      ...filter,
-      month: `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, '0')}`,
-    };
+    filter = { ...filter, month: istToday.slice(0, 7) };
   }
 
-  // Month filter (e.g. '2026-07' or month=7, year=2026)
   if (filter.month) {
-    let year = filter.year || now.getFullYear();
+    let year = filter.year || Number(istToday.slice(0, 4));
     let monthNum: number;
-
     if (filter.month.includes('-')) {
       const parts = filter.month.split('-');
       year = parseInt(parts[0], 10);
@@ -86,25 +64,18 @@ export function resolveDateFilter(filter?: ReconciliationDateFilter): DateFilter
     } else {
       monthNum = parseInt(filter.month, 10);
     }
-
     if (!isNaN(year) && !isNaN(monthNum) && monthNum >= 1 && monthNum <= 12) {
-      const firstDay = new Date(Date.UTC(year, monthNum - 1, 1));
-      const lastDay = new Date(Date.UTC(year, monthNum, 0));
-      const startStr = firstDay.toISOString().split('T')[0] + ' 00:00:00';
-      const endStr = lastDay.toISOString().split('T')[0] + ' 23:59:59.999';
-      const monthNames = [
-        'January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'
-      ];
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const lastDay = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
       return {
-        startDate: startStr,
-        endDate: endStr,
+        startDate: `${year}-${pad(monthNum)}-01 00:00:00`,
+        endDate: `${year}-${pad(monthNum)}-${pad(lastDay)} 23:59:59.999`,
         label: `${monthNames[monthNum - 1]} ${year}`,
       };
     }
   }
 
-  // Custom date range
   if (filter.startDate && filter.endDate) {
     return {
       startDate: filter.startDate.includes(' ') ? filter.startDate : `${filter.startDate} 00:00:00`,
@@ -202,16 +173,16 @@ export async function calculateReconciliationFinancials(
     ? sql`
         SELECT 
           COALESCE(SUM(quantity), 0)::numeric AS total_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'delivered' OR LOWER(live_order_status) = 'delivered'), 0)::numeric AS delivered_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'shipped' OR LOWER(live_order_status) = 'shipped'), 0)::numeric AS shipped_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'exchange' OR LOWER(live_order_status) = 'exchange'), 0)::numeric AS exchange_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'return' OR LOWER(live_order_status) = 'return'), 0)::numeric AS return_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'rto' OR LOWER(live_order_status) = 'rto'), 0)::numeric AS rto_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) IN ('cancel', 'cancelled')), 0)::numeric AS cancel_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'delivered'), 0)::numeric AS delivered_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'shipped'), 0)::numeric AS shipped_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'exchange'), 0)::numeric AS exchange_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'return'), 0)::numeric AS return_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'rto'), 0)::numeric AS rto_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) IN ('cancel', 'cancelled')), 0)::numeric AS cancel_orders,
 
           -- Awaiting Payment: Delivered orders where payment is 0 or null
           COALESCE(COUNT(*) FILTER (
-            WHERE (LOWER(status) = 'delivered' OR LOWER(live_order_status) = 'delivered') 
+            WHERE (LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'delivered') 
               AND (payment IS NULL OR payment = 0)
           ), 0)::numeric AS awaiting_payment,
 
@@ -271,16 +242,16 @@ export async function calculateReconciliationFinancials(
     : sql`
         SELECT 
           COALESCE(SUM(quantity), 0)::numeric AS total_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'delivered' OR LOWER(live_order_status) = 'delivered'), 0)::numeric AS delivered_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'shipped' OR LOWER(live_order_status) = 'shipped'), 0)::numeric AS shipped_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'exchange' OR LOWER(live_order_status) = 'exchange'), 0)::numeric AS exchange_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'return' OR LOWER(live_order_status) = 'return'), 0)::numeric AS return_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) = 'rto' OR LOWER(live_order_status) = 'rto'), 0)::numeric AS rto_orders,
-          COALESCE(SUM(quantity) FILTER (WHERE LOWER(status) IN ('cancel', 'cancelled')), 0)::numeric AS cancel_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'delivered'), 0)::numeric AS delivered_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'shipped'), 0)::numeric AS shipped_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'exchange'), 0)::numeric AS exchange_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'return'), 0)::numeric AS return_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'rto'), 0)::numeric AS rto_orders,
+          COALESCE(SUM(quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(live_order_status, ''), status)) IN ('cancel', 'cancelled')), 0)::numeric AS cancel_orders,
 
           -- Awaiting Payment: Delivered orders where payment is 0 or null
           COALESCE(COUNT(*) FILTER (
-            WHERE (LOWER(status) = 'delivered' OR LOWER(live_order_status) = 'delivered') 
+            WHERE (LOWER(COALESCE(NULLIF(live_order_status, ''), status)) = 'delivered') 
               AND (payment IS NULL OR payment = 0)
           ), 0)::numeric AS awaiting_payment,
 
@@ -481,7 +452,7 @@ export async function calculateReconciliationFinancials(
 
   const returnFilingCharge = round2(settings.returnFilingCharge);
   const gstRate = settings.gstRate;
-  const gstInputAmount = round2(totalSalesInvoice * gstRate);
+  const gstInputAmount = gstRate > 0 ? round2(totalSalesInvoice * gstRate / (1 + gstRate)) : 0;
   const averageOrderValue = round2(Number(txData.average_order_value || 0));
 
   const costs: FinancialCostMetrics = {

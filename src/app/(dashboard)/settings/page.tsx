@@ -210,7 +210,7 @@ export default function SettingsPage() {
         <TabsContent value="business_config" role="region" aria-labelledby={undefined} aria-label="Business Config">
           <SettingsForm
             title="Business Config"
-            description="Manage core business information."
+            description="Business name and contact email are reference only. GST rate is used as reconciliation fallback."
             settingKey="business_config"
             initialData={settings.business_config!}
             schema={businessConfigSchema}
@@ -346,7 +346,7 @@ export default function SettingsPage() {
 
           <SettingsForm
             title="Profit & Cost Rules"
-            description="Set default costs applied to products."
+            description="Reference only — not used in automatic calculations yet."
             settingKey="profit_rules"
             initialData={settings.profit_rules!}
             schema={profitRulesSchema}
@@ -395,7 +395,7 @@ export default function SettingsPage() {
 
           <SettingsForm
             title="Return Rules"
-            description="Define how financial losses from returns are calculated."
+            description="Reference only — not used in automatic calculations yet."
             settingKey="return_rules"
             initialData={settings.return_rules!}
             schema={returnRulesSchema}
@@ -430,7 +430,7 @@ export default function SettingsPage() {
         <TabsContent value="inventory_settings" role="region" aria-labelledby={undefined} aria-label="Inventory Settings">
             <SettingsForm
                 title="Inventory Settings"
-                description="Configure default inventory management rules."
+                description="Reference only — inventory uses each SKU reorder level, not this default yet."
                 settingKey="inventory_settings"
                 initialData={settings.inventory_settings!}
                 schema={inventorySchema}
@@ -445,7 +445,7 @@ export default function SettingsPage() {
                         <FormLabel>Default Low Stock Threshold</FormLabel>
                         <FormControl><Input type="number" {...field} /></FormControl>
                         <FormDescription>
-                            Products will be marked as "Low Stock" when their quantity falls to or below this number.
+                            Reference threshold only. Current inventory low-stock status uses each SKU reorder level.
                         </FormDescription>
                         <FormMessage />
                         </FormItem>
@@ -482,7 +482,7 @@ export default function SettingsPage() {
                             <FormItem className="flex flex-row items-center justify-between gap-4 rounded-[1.5rem] border border-border p-5 bg-muted/50">
                                 <div className="space-y-0.5 min-w-0">
                                     <FormLabel className="text-sm font-bold">In-App Notifications</FormLabel>
-                                    <FormDescription className="text-xs">Receive toast alerts for critical system events.</FormDescription>
+                                    <FormDescription className="text-xs">Saved preference only — toast alerts are not controlled by this switch yet.</FormDescription>
                                 </div>
                                 <FormControl>
                                     <Switch

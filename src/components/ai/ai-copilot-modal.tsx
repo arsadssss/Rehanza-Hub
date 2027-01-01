@@ -250,7 +250,8 @@ export function AiCopilotModal({
     setErrorMessage(null);
 
     try {
-      const accountId = activeAccountId || getStoredAccountId() || "1323beea-04db-4d44-a1ca-3ab7a1556f09";
+      const accountId = activeAccountId || getStoredAccountId();
+      if (!accountId) throw new Error("Select an account before using AI Copilot.");
 
       const historyPayload = updatedMessages.slice(-6).map((m) => ({
         role: m.role,

@@ -221,8 +221,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex shrink-0 items-center gap-2">
             {/* New Order */}
             <Link
-              href="/marketplace"
-              title="Open Rehanza Store orders"
+              href="/marketplace?tab=orders&add=1"
+              title="Add a marketplace order"
               className="hidden h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-black text-primary-foreground shadow-[0_8px_20px_rgba(8,115,70,0.30)] transition-all hover:bg-primary/90 active:scale-95 2xl:flex"
             >
               <Plus className="h-4 w-4" />
@@ -241,8 +241,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search orders..."
-                  aria-label="Search orders"
+                  placeholder="Search website orders..."
+                  aria-label="Search website orders"
                   className="h-10 w-36 rounded-full border-2 border-foreground/80 bg-card pl-4 pr-11 text-sm font-medium text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-primary xl:w-44 xl:focus:w-52 2xl:w-64 2xl:focus:w-72"
                 />
                 <button
@@ -384,7 +384,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   );
                 })}
                 <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-2.5 py-2 text-xs font-bold 2xl:hidden">
-                  <Link href="/marketplace" className="flex items-center gap-2">
+                  <Link href="/marketplace?tab=orders&add=1" className="flex items-center gap-2">
                     <Plus className="h-3.5 w-3.5 text-muted-foreground" />
                     New Order
                   </Link>

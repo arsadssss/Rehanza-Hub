@@ -42,8 +42,12 @@ export async function POST(request: Request) {
           ? { ...body.value, theme: "classic" }
           : body.value;
 
-        if (!key || value === undefined) {
+        const allowedKeys = ['business_config', 'platform_charges', 'profit_rules', 'return_rules', 'inventory_settings', 'preferences', 'sidebar_config'];
+        if (!key || value === undefined || !allowedKeys.includes(key)) {
             return NextResponse.json({ message: 'Setting key and value are required' }, { status: 400 });
+        }
+        if (!session?.user) {
+            return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
         }
         
         // If updating preferences and user is authenticated, save per-user preference
@@ -56,6 +60,9 @@ export async function POST(request: Request) {
             `;
         }
 
+        if (key === 'preferences' && userId) {
+            return NextResponse.json({ setting_key: 'preferences', setting_value: value });
+        }
         const result = await sql`
             INSERT INTO app_settings (setting_key, setting_value)
             VALUES (${key}, ${JSON.stringify(value)})
@@ -63,7 +70,6 @@ export async function POST(request: Request) {
             DO UPDATE SET setting_value = EXCLUDED.setting_value
             RETURNING *;
         `;
-        
         return NextResponse.json(result[0]);
     } catch (error: any) {
         console.error("API Settings POST Error:", error);

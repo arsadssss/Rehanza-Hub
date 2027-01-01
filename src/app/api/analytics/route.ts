@@ -43,7 +43,11 @@ export async function GET(request: NextRequest) {
 
     // 2. Parse query parameters
     const { searchParams } = new URL(request.url);
-    const range = searchParams.get('range') as DateRangePreset | null;
+    const rangeParam = searchParams.get('range');
+    if (rangeParam && !['all', '7d', '30d', '90d', 'month', 'custom'].includes(rangeParam)) {
+      return NextResponse.json({ success: false, message: 'Invalid range' }, { status: 400 });
+    }
+    const range = rangeParam as DateRangePreset | null;
     const month = searchParams.get('month');
     const yearStr = searchParams.get('year');
     const startDate = searchParams.get('startDate');
@@ -93,15 +97,7 @@ export async function GET(request: NextRequest) {
         totalReturns: report.returnRtoDamage.returnOrders,
         netProfit: report.summaryParity.finalPayoutNetProfit,
         returnRate: report.returnRtoDamage.returnRate,
-        salesTrend: report.businessTrajectory.dates.map((d, i) => ({
-          date: d,
-          revenue: report.costWaterfall[0].amount,
-          orders: report.summaryParity.totalOrders,
-        })),
-        platformOrders: {
-          totalOrders: report.summaryParity.totalOrders,
-          breakdown: [{ platform: 'Meesho', orders: report.summaryParity.totalOrders }],
-        },
+        scope: 'Meesho reconciliation only · selected account',
       },
       { status: 200 }
     );

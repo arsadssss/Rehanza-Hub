@@ -166,6 +166,14 @@ export function MarketplaceOrders() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('add') === '1') {
+      setEditing(null);
+      setForm(emptyForm());
+      setFormOpen(true);
+    }
+  }, []);
+
   const visibleOrders = useMemo(() => {
     const query = search.trim().toLowerCase();
     return orders.filter(o =>
@@ -174,7 +182,7 @@ export function MarketplaceOrders() {
     );
   }, [orders, statusFilter, search]);
   const filteredTotal = useMemo(
-    () => visibleOrders.reduce((sum, o) => sum + o.amount, 0),
+    () => visibleOrders.filter(o => !['Cancelled', 'RTO', 'Return'].includes(o.status)).reduce((sum, o) => sum + o.amount, 0),
     [visibleOrders],
   );
 
@@ -331,7 +339,7 @@ export function MarketplaceOrders() {
           options={RANGES.map(r => ({ value: r.key, label: r.label }))} />
       </div>
 
-      <OrderAnalytics orders={orders} bounds={rangeDates(range)} loading={loading} unavailable={loadError} />
+      <OrderAnalytics orders={visibleOrders} bounds={rangeDates(range)} loading={loading} unavailable={loadError} />
 
       <section aria-label="Recent orders" className="min-w-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
         <div className="space-y-2 border-b border-neutral-200 px-3 py-3 sm:px-4">

@@ -79,6 +79,7 @@ interface Listing {
   listingStatus: string | null;
   listingUrl: string | null;
   imageUrl: string | null;
+  updatedAt?: string | null;
 }
 
 interface Counts {
@@ -380,9 +381,13 @@ export default function ProductsPage() {
                 {l.shopLabel}
                 {l.shopEmail ? ` · ${l.shopEmail}` : ''}
               </p>
+              <p className="text-xs text-neutral-500">
+                Updated {l.updatedAt ? new Date(l.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+              </p>
 
               <div className="mt-3 flex items-end justify-between">
                 <div>
+                  <p className="text-[11px] font-bold text-neutral-500">{l.platform === 'Meesho' ? 'Meesho Price' : l.platform === 'Flipkart' ? 'Listing Price' : 'Price'}</p>
                   <p className="text-lg font-black">
                     {l.price == null ? '—' : formatINR(l.price)}
                   </p>

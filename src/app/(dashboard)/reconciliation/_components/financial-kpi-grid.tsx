@@ -147,7 +147,7 @@ export function FinancialKpiGrid({ summary, loading, platform = 'Meesho' }: Fina
         <CardContent className="p-5 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black uppercase tracking-[0.14em] text-muted-foreground">
-              Total Orders
+              Total Quantity
             </span>
             <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
               <PackageCheck className="h-4 w-4" />
@@ -157,7 +157,7 @@ export function FinancialKpiGrid({ summary, loading, platform = 'Meesho' }: Fina
             {orders.totalOrders.toLocaleString('en-IN')}
           </div>
           <p className="text-xs text-muted-foreground font-medium">
-            Quantity-weighted orders
+            Units across orders
           </p>
         </CardContent>
       </Card>

@@ -1,18 +1,30 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { signIn, useSession } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { status } = useSession();
+  const callbackUrl = searchParams.get("callbackUrl");
+  const safeCallbackUrl = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/dashboard";
+
+  useEffect(() => {
+    if (status === "authenticated") router.replace(safeCallbackUrl);
+  }, [router, safeCallbackUrl, status]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleLogin = async () => {
+  const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     setError("");
 
     const res = await signIn("credentials", {
@@ -23,8 +35,9 @@ export default function LoginPage() {
 
     if (res?.error) {
       setError("Invalid email or password");
+      setSubmitting(false);
     } else {
-      router.push("/dashboard");
+      router.push(safeCallbackUrl);
     }
   };
 
@@ -38,8 +51,12 @@ export default function LoginPage() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Login</h1>
                   </div>
 
+        <form onSubmit={handleLogin}>
         <input
           type="email"
+          autoComplete="email"
+          required
+          value={email}
           placeholder="Email"
           className="mb-3 h-11 w-full rounded-full border border-input bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
           onChange={(e) => setEmail(e.target.value)}
@@ -47,6 +64,9 @@ export default function LoginPage() {
 
         <input
           type="password"
+          autoComplete="current-password"
+          required
+          value={password}
           placeholder="Password"
           className="mb-3 h-11 w-full rounded-full border border-input bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
           onChange={(e) => setPassword(e.target.value)}
@@ -57,12 +77,22 @@ export default function LoginPage() {
         )}
 
         <button
-          onClick={handleLogin}
+          type="submit"
+          disabled={submitting}
           className="h-11 w-full rounded-full bg-primary text-sm font-semibold text-white shadow-[0_8px_20px_rgba(255,90,31,0.28)] transition-colors hover:bg-primary/90"
         >
-          Login
+          {submitting ? "Logging in..." : "Login"}
         </button>
+        </form>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

@@ -176,10 +176,12 @@ const BalanceCard = ({
   value,
   loading,
   wallets,
+  synced,
 }: {
   value: number;
   loading: boolean;
   wallets: PlatformWallet[];
+  synced: boolean;
 }) => {
   const cells = PLATFORM_ORDER.map((name) => {
     const found = wallets.find((w) => w.platform?.toLowerCase() === name.toLowerCase());
@@ -207,7 +209,7 @@ const BalanceCard = ({
         )}
         <p className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
           <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-black text-emerald-600">
-            <TrendingUp className="h-3 w-3" /> Live
+            <TrendingUp className="h-3 w-3" /> {synced ? 'Synced' : 'Sync pending'}
           </span>
           Total received payouts from both accounts · all-time
         </p>
@@ -230,7 +232,7 @@ const BalanceCard = ({
         <div className="mt-auto pt-6">
           <div className="border-t border-border pt-4">
             <p className="text-xs font-bold text-muted-foreground">
-              Platform Wallets · Available Balance (All Time) <span className="font-medium">| {cells.filter((c) => c.active).length} active</span>
+              Payouts by Platform · All Time <span className="font-medium">| {cells.filter((c) => c.active).length} active{wallets.some((w) => !PLATFORM_ORDER.some((n) => n.toLowerCase() === w.platform?.toLowerCase())) ? ' · Other platform included in total' : ''}</span>
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               {cells.map((cell) => (
@@ -271,7 +273,7 @@ const BalanceCard = ({
 
 interface SmallCardProps {
   title: string;
-  value: number;
+  value: number | null;
   icon: React.ComponentType<{ className?: string }>;
   description: string;
   variant?: 'black' | 'orange' | 'white';
@@ -364,7 +366,7 @@ const SmallCard = ({
           <Skeleton className={cn('mt-3 h-8 w-24', isDark ? 'bg-white/20' : 'bg-muted')} />
         ) : (
           <h3 className={cn('mt-1.5 font-headline text-[clamp(16px,5.4vw,26px)] sm:text-[26px] break-words font-black leading-tight tracking-tight', isDark ? '!text-white' : 'text-foreground')}>
-            <AnimatedValue value={value} isCurrency={isCurrency} suffix={suffix} />
+            {value === null ? '—' : <AnimatedValue value={value} isCurrency={isCurrency} suffix={suffix} />}
           </h3>
         )}
         {!loading && spark && spark.length >= 2 ? (
@@ -424,8 +426,11 @@ export default function DashboardPage() {
   const [taskProgress, setTaskProgress] = useState<{ total: number; completed: number } | null>(null);
   const [totalPaymentReceived, setTotalPaymentReceived] = useState(0);
   const [netCashFlow, setNetCashFlow] = useState(0);
+  const [cashFlowDetail, setCashFlowDetail] = useState<{ payouts: number; expenses: number } | null>(null);
   const [platformWallets, setPlatformWallets] = useState<PlatformWallet[]>([]);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const [partialData, setPartialData] = useState(false);
 
   // Reconciliation Intelligence States
   const [reconciliationSummary, setReconciliationSummary] = useState<FinancialSummary | null>(null);
@@ -446,15 +451,11 @@ export default function DashboardPage() {
     from.setDate(ist.getDate() - 6);
     return { fromDate: fmt(from), toDate: fmt(ist) };
   }, []);
-  const [periodLabel, setPeriodLabel] = useState<string>('Last 7 Days');
-  const [chartLabel, setChartLabel] = useState<string>('Last 7 Days');
-
-  const netProfitPeriodLabel = useMemo(() => {
-    if (periodLabel && periodLabel !== 'All Available Data') {
-      return periodLabel;
-    }
-    return format(new Date(), 'MMMM yyyy');
-  }, [periodLabel]);
+  const periodLabel = useMemo(() => {
+    const fmt = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    return `Last 7 Days · ${fmt(last7.fromDate)} – ${fmt(last7.toDate)}`;
+  }, [last7]);
+  const [chartLabel, setChartLabel] = useState<string>('Latest available data');
 
   const fetchAllData = useCallback(async (force = false) => {
     const version = ++requestVersion.current;
@@ -479,6 +480,7 @@ export default function DashboardPage() {
       try {
         const combined = await getPart('core');
         if (!current()) return;
+        if (combined.dashboard && combined.payments?.success) setLastSyncedAt(new Date());
         if (!combined.dashboard || !combined.payments?.success) {
           setFetchError('Some dashboard totals could not be loaded. Please retry.');
         }
@@ -488,6 +490,7 @@ export default function DashboardPage() {
         if (d) {
           setSummary(d.summary);
           setNetCashFlow(d.netCashFlow || 0);
+          setCashFlowDetail({ payouts: Number(d.totalPaymentReceived || 0), expenses: Number(d.totalExpenses || 0) });
           if (typeof d.activeTasks === 'number') {
             setActiveTasks(d.activeTasks);
           } else if (d.taskProgress?.overall) {
@@ -530,9 +533,11 @@ export default function DashboardPage() {
       // 2. Reconciliation Financials — dono account jod kar (combined),
       //    saath me account-wise + platform-wise breakdown bhi rakho.
       {
-        const entries: { accountLabel: string; platform: string; summary: any }[] =
+        const entries: { accountId: string; accountLabel: string; platform: string; summary: any; partial?: boolean }[] =
           (Array.isArray(combined.financials) ? combined.financials : []).map((e: any) => ({
+            accountId: String(e.accountId || ''),
             accountLabel: e.accountLabel,
+            partial: !!e.partial,
             platform: e.platform,
             summary: e.summary || null,
           }));
@@ -541,13 +546,14 @@ export default function DashboardPage() {
           if (e.period?.label) label = e.period.label;
         }
         const summaries = entries.map((e) => e.summary).filter(Boolean);
+        setPartialData(entries.some((e: any) => e.partial) || (Array.isArray(combined.dailyAnalytics) && combined.dailyAnalytics.some((e: any) => e.partial)) || accounts.length < 2);
         if (summaries.length > 0) {
           setReconciliationSummary(mergeFinancialSummaries(summaries));
           setReconciliationBreakdown({
             accounts: accounts.map((account) => ({
               label: account.label,
               summary: mergeFinancialSummaries(
-                entries.filter((e) => e.accountLabel === account.label).map((e) => e.summary)
+                entries.filter((e) => e.accountId === account.id).map((e) => e.summary)
               ),
             })),
             platforms: PLATFORM_ORDER.map((platform) => ({
@@ -557,7 +563,6 @@ export default function DashboardPage() {
               ),
             })),
           });
-          if (label) setPeriodLabel(label);
           setFinancialsError(null);
         } else {
           setFinancialsError('Reconciliation financials API unavailable');
@@ -572,7 +577,7 @@ export default function DashboardPage() {
         trends = mergeDailyTrends(lists);
       }
       const active = trends.filter((d) => (d.revenue || 0) !== 0 || (d.settlement || 0) !== 0 || (d.profit || 0) !== 0);
-      setChartLabel(active.length > 0 ? 'Reconciliation · latest available data' : 'No data');
+      setChartLabel(active.length > 0 ? 'Reconciliation daily data' : 'No data');
       setReconciliationDailyTrends(trends);
 
       } catch (error: any) {
@@ -594,8 +599,18 @@ export default function DashboardPage() {
   const returnsRtoUnits =
     (reconciliationSummary?.orders.returnOrders || 0) +
     (reconciliationSummary?.orders.rtoOrders || 0);
-  const sparkTail = reconciliationDailyTrends.slice(-7);
-  const settlementSpark = sparkTail.map((d) => d.settlement || 0);
+  const sparkTail = useMemo(() => {
+    const byDate = new Map(reconciliationDailyTrends.map((d) => [d.date, d]));
+    const rows: DailyTrendMetric[] = [];
+    const cursor = new Date(last7.fromDate + 'T00:00:00');
+    const end = new Date(last7.toDate + 'T00:00:00');
+    while (cursor <= end) {
+      const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+      rows.push(byDate.get(key) || ({ date: key, orders: 0, revenue: 0, settlement: 0, profit: 0, returns: 0, rto: 0, delivered: 0 } as DailyTrendMetric));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return rows;
+  }, [reconciliationDailyTrends, last7]);
   const profitSpark = sparkTail.map((d) => d.profit || 0);
   const returnsSpark = sparkTail.map((d) => (d.returns || 0) + (d.rto || 0));
   const returnsRtoRate = reconciliationSummary?.orders.totalOrders
@@ -624,8 +639,8 @@ export default function DashboardPage() {
               variant="outline"
               className="h-11 rounded-full px-4 text-xs font-black uppercase tracking-widest"
             >
-              <span className="mr-2 h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Live Sync
+              <span className={cn("mr-2 h-2 w-2 rounded-full", fetchError || financialsError ? "bg-rose-500" : "bg-emerald-500 animate-pulse")} />
+              {loading ? 'Syncing' : fetchError || financialsError ? 'Sync issue' : lastSyncedAt ? `Synced ${lastSyncedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : 'Not synced'}
             </Badge>
             <Button
               onClick={() => fetchAllData(true)}
@@ -653,6 +668,13 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {partialData && !reconLoading && (
+        <div className="flex items-center gap-3 rounded-[1.5rem] border border-amber-500/30 bg-amber-500/10 p-4 text-amber-700 dark:text-amber-200">
+          <AlertCircle className="h-5 w-5 shrink-0" />
+          <p className="text-sm font-bold">Partial data: one account or platform could not be loaded, so combined totals may be incomplete.</p>
+        </div>
+      )}
+
       {/* Reference mixed grid: 4 + 4 (2x2) + 4 chart / 4 + 8 activities */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
         {/* LEFT big balance card */}
@@ -661,6 +683,7 @@ export default function DashboardPage() {
             value={totalPaymentReceived}
             loading={coreLoading}
             wallets={platformWallets}
+            synced={!!lastSyncedAt && !fetchError}
           />
         </CardIn>
 
@@ -675,18 +698,16 @@ export default function DashboardPage() {
               variant="orange"
               loading={coreLoading}
               isCurrency
-              spark={settlementSpark}
-              sparkStroke="#ffffff"
-              detail={`Received ${formatINR(totalPaymentReceived)} · all-time`}
+              detail={cashFlowDetail ? `Payouts ${formatINR(cashFlowDetail.payouts)} · Expenses ${formatINR(cashFlowDetail.expenses)} · Last 7 Days` : 'Payouts minus expenses · Last 7 Days'}
               href="/finance?tab=expenses"
             />
           </CardIn>
           <CardIn delay={180} className="h-full">
             <SmallCard
               title="Net Profit"
-              value={reconciliationSummary ? reconciliationSummary.finalPayoutNetProfit : (summary?.net_profit || 0)}
+              value={reconciliationSummary ? reconciliationSummary.finalPayoutNetProfit : null}
               icon={Target}
-              description="Reconciliation · Last 7 Days"
+              description={!reconciliationSummary && !reconLoading ? 'Reconciliation unavailable' : partialData ? 'Partial data · Last 7 Days' : 'Reconciliation · Last 7 Days'}
               variant="white"
               loading={reconLoading || (coreLoading && !reconciliationSummary)}
               isCurrency
@@ -694,7 +715,7 @@ export default function DashboardPage() {
               sparkStroke="#10b981"
               detail={reconciliationBreakdown && reconciliationBreakdown.accounts.length > 0
                 ? reconciliationBreakdown.accounts
-                    .map((a) => `${a.label.replace('Rehanza ', '')} ${formatINR(a.summary?.finalPayoutNetProfit || 0)}`)
+                    .map((a) => `${a.label.replace('Rehanza ', '')} ${a.summary ? formatINR(a.summary.finalPayoutNetProfit) : '—'}`)
                     .join(' · ')
                 : `${reconciliationSummary?.orders.totalOrders || 0} orders · Last 7 Days`}
               href="/finance?tab=reconciliation"
@@ -720,7 +741,7 @@ export default function DashboardPage() {
               title="Active Tasks"
               value={activeTasks}
               icon={Zap}
-              description="Pending execution"
+              description="Pending + in progress · all groups"
               variant="black"
               loading={coreLoading}
               detail={taskProgress && taskProgress.total > 0
@@ -729,7 +750,7 @@ export default function DashboardPage() {
               progress={taskProgress && taskProgress.total > 0
                 ? (taskProgress.completed / taskProgress.total) * 100
                 : undefined}
-              href="/tasks?status=Pending"
+              href="/tasks"
             />
           </CardIn>
         </div>

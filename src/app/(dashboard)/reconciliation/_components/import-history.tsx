@@ -150,7 +150,7 @@ export function ImportHistory({
       case 'payment':
         return 'Payments Settlement';
       case 'ads':
-        return 'RM Ads Spend';
+        return 'Ads Spend';
       default:
         return type.toUpperCase();
     }
@@ -167,7 +167,7 @@ export function ImportHistory({
             <div>
               <CardTitle className="text-base font-semibold text-foreground">Import History & Audit Log</CardTitle>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Uploaded Meesho reconciliation files and duplicate checks
+                Latest 25 uploaded reconciliation files and duplicate checks
               </p>
             </div>
           </div>
@@ -199,7 +199,7 @@ export function ImportHistory({
               <Calendar className="h-10 w-10 mx-auto text-muted-foreground mb-2 opacity-60" />
               <p className="text-foreground font-bold text-sm">No imports recorded yet</p>
               <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                Use the Import Center above to upload Meesho Orders, Payments, or RM Ads CSV files.
+                Use the Import Center above to upload Orders, Payments, or Ads CSV files.
               </p>
             </div>
           ) : (

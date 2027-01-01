@@ -6,9 +6,10 @@ export const revalidate = 0;
 /**
  * GET /api/tasks/track-record
  * Aggregates task statistics by user.
- * Note: Tasks are global in this implementation to match the main Tasks API.
+ * Note: Scoped to the selected task group to match the main Tasks list.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const group = new URL(request.url).searchParams.get('group') || 'Fashion';
   try {
     // Aggregating performance metrics per user
     // We join with the users table to get display names
@@ -22,7 +23,7 @@ export async function GET() {
         COUNT(t.id) FILTER (WHERE t.status = 'Completed')::int AS completed
       FROM tasks t
       JOIN users u ON t.created_by = u.id
-      WHERE t.is_deleted = false
+      WHERE t.is_deleted = false AND t.task_group = ${group}
       GROUP BY u.name, t.created_by
       ORDER BY total_tasks DESC;
     `;

@@ -83,7 +83,7 @@ export function OrderAnalytics({ orders, bounds, loading, unavailable }: {
   const data = useMemo(() => buildOrderAnalytics(orders, bounds), [orders, bounds.from, bounds.to]);
   const ready = !loading && !unavailable;
   const metrics = [
-    { label: "Orders", value: number.format(data.total), hint: "Selected period", Icon: Package, tone: "border-emerald-200 bg-emerald-50 text-emerald-900" },
+    { label: "Quantity", value: number.format(data.total), hint: "Filtered orders · units", Icon: Package, tone: "border-emerald-200 bg-emerald-50 text-emerald-900" },
     { label: "Return rate", value: orderRate(data.counts.Return, data.total), hint: number.format(data.counts.Return) + " returned", Icon: RotateCcw, tone: "border-amber-200 bg-amber-50 text-amber-900" },
     { label: "RTO rate", value: orderRate(data.counts.RTO, data.total), hint: number.format(data.counts.RTO) + " RTO", Icon: Truck, tone: "border-rose-200 bg-rose-50 text-rose-900" },
     { label: "Cancellation", value: orderRate(data.counts.Cancelled, data.total), hint: number.format(data.counts.Cancelled) + " cancelled", Icon: XCircle, tone: "border-red-200 bg-red-50 text-red-900" },
@@ -125,7 +125,7 @@ export function OrderAnalytics({ orders, bounds, loading, unavailable }: {
               style={{ background: ready && data.total ? "conic-gradient(" + stops.join(", ") + ")" : "#e5e7eb" }}>
               <div className="grid h-[70%] w-[70%] place-content-center rounded-full bg-white text-center text-neutral-900">
                 <span className="text-xl font-black leading-tight tabular-nums sm:text-2xl">{ready ? number.format(data.total) : "—"}</span>
-                <span className="text-[10px] font-medium text-neutral-500">orders</span>
+                <span className="text-[10px] font-medium text-neutral-500">units</span>
               </div>
             </div>
             <ul className="min-w-0 flex-1 space-y-1.5 text-xs sm:text-sm">
@@ -157,7 +157,7 @@ export function OrderAnalytics({ orders, bounds, loading, unavailable }: {
           ) : <div className="grid min-h-[139px] place-items-center text-xs text-neutral-500">{loading ? "Loading trend…" : unavailable ? "Could not load trend" : "No orders in this period"}</div>}
         </div>
       </div>
-      <p className="text-[11px] leading-relaxed text-neutral-600">Rates = status quantity ÷ total quantity in the selected platform, account and period, same formula as reconciliation. In-progress orders are included in the total.</p>
+      <p className="text-[11px] leading-relaxed text-neutral-600">Rates = status quantity ÷ total quantity for the filtered orders shown, same formula as reconciliation. In-progress orders are included in the total.</p>
     </section>
   );
 }

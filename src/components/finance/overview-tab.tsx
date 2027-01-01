@@ -58,6 +58,8 @@ export function FinanceOverview() {
   const [recentLoading, setRecentLoading] = useState(true);
   const requestVersion = useRef(0);
   const [error, setError] = useState<string | null>(null);
+  const [recentError, setRecentError] = useState<string | null>(null);
+  const [accountName, setAccountName] = useState('Selected account');
 
   const fetchOverview = useCallback(async (accountId: string) => {
     const version = ++requestVersion.current;
@@ -65,13 +67,14 @@ export function FinanceOverview() {
     setLoading(true);
     setRecentLoading(true);
     setError(null);
+    setRecentError(null);
     const headers = { 'x-account-id': accountId };
     // Recent rows and other account summaries start immediately, rather
     // than waiting for selected-account totals before starting the next read.
     const recent = apiFetch('/api/payments?page=1&pageSize=5&platform=all', { headers })
-      .then(async res => res.ok ? res.json() : null)
+      .then(async res => { if (!res.ok) throw new Error('Recent payouts could not be loaded'); return res.json(); })
       .then(data => { if (current()) setRecentPayouts(Array.isArray(data?.payouts) ? data.payouts : []); })
-      .catch(() => { if (current()) setRecentPayouts([]); })
+      .catch(() => { if (current()) { setRecentPayouts([]); setRecentError('Recent payouts could not be loaded.'); } })
       .finally(() => { if (current()) setRecentLoading(false); });
     const payments = apiFetch('/api/payments-summary', { headers });
     const finance = apiFetch('/api/finance-summary', { headers });
@@ -79,8 +82,9 @@ export function FinanceOverview() {
       if (!accountsData.success || !Array.isArray(accountsData.data) || accountsData.data.length === 0) return null;
       const summaries = await Promise.all(accountsData.data.map((acc: any) =>
         apiFetch('/api/payments-summary', { headers: { 'x-account-id': acc.id } })
-          .then(r => r.json()).catch(() => null)
+          .then(async r => { if (!r.ok) throw new Error('summary failed'); return r.json(); }).catch(() => null)
       ));
+      if (summaries.some((x) => !x || x.success === false)) return null;
       return summaries.reduce((sum, x) => sum + (Number(x?.total_received) || 0), 0);
     }).catch(() => null);
     try {
@@ -93,8 +97,7 @@ export function FinanceOverview() {
       setTotalReceived(selectedReceived);
       setByPlatform(Array.isArray(paymentsData.by_platform) ? paymentsData.by_platform : []);
       const expensesTotal = round2(Number(financeData.total_expenses) || 0);
-      const globalReceived = globalTotal === null ? selectedReceived : round2(globalTotal);
-      setNetCashFlow(round2(globalReceived - expensesTotal));
+      setNetCashFlow(globalTotal === null ? null : round2(round2(globalTotal) - expensesTotal));
       setTotalExpenses(expensesTotal);
       setWeeklySpend(financeData.weekly_spend === undefined || financeData.weekly_spend === null
         ? null : Number(financeData.weekly_spend) || 0);
@@ -111,6 +114,7 @@ export function FinanceOverview() {
 
     async function init() {
       const acc = await resolveActiveAccount();
+      if (acc?.name) setAccountName(acc.name === 'Rehanza' ? 'Rehanza Shop' : acc.name);
       const accountId = acc?.id || getStoredAccountId();
       if (!cancelled && accountId) {
         fetchOverview(accountId);
@@ -124,6 +128,7 @@ export function FinanceOverview() {
 
     const handleAccountChange = (e: any) => {
       const freshId = e?.detail?.id || getStoredAccountId();
+      if (e?.detail?.name) setAccountName(e.detail.name === 'Rehanza' ? 'Rehanza Shop' : e.detail.name);
       if (freshId) fetchOverview(freshId);
     };
     window.addEventListener(ACTIVE_ACCOUNT_CHANGED_EVENT, handleAccountChange);
@@ -137,8 +142,8 @@ export function FinanceOverview() {
   const cards: OverviewCard[] = [
     {
       title: 'Total Payment Received',
-      subtitle: 'Selected account · all time',
-      compactSubtitle: 'Selected account · all time',
+      subtitle: `${accountName} · all time`,
+      compactSubtitle: `${accountName} · all time`,
       value: totalReceived,
       icon: Wallet,
       tone: 'black',
@@ -164,20 +169,29 @@ export function FinanceOverview() {
     },
   ];
 
-  const platformRows = useMemo(
-    () =>
-      PLATFORMS.map((platform) => {
-        const row = byPlatform.find(
-          (p) => p.platform?.toLowerCase() === platform.toLowerCase()
-        );
-        return {
-          platform,
-          total: Number(row?.total) || 0,
-          count: Number(row?.count) || 0,
-        };
-      }),
-    [byPlatform]
-  );
+  const platformRows = useMemo(() => {
+    const rows = PLATFORMS.map((platform) => {
+      const row = byPlatform.find(
+        (p) => p.platform?.toLowerCase() === platform.toLowerCase()
+      );
+      return {
+        platform: platform as string,
+        total: Number(row?.total) || 0,
+        count: Number(row?.count) || 0,
+      };
+    });
+    const other = byPlatform.filter(
+      (p) => !PLATFORMS.some((platform) => platform.toLowerCase() === p.platform?.toLowerCase())
+    );
+    if (other.length > 0) {
+      rows.push({
+        platform: 'Other',
+        total: other.reduce((sum, p) => sum + (Number(p.total) || 0), 0),
+        count: other.reduce((sum, p) => sum + (Number(p.count) || 0), 0),
+      });
+    }
+    return rows;
+  }, [byPlatform]);
   const payoutCount = platformRows.reduce((sum, r) => sum + r.count, 0);
   const platformBase = totalReceived && totalReceived > 0 ? totalReceived : 0;
 
@@ -186,7 +200,7 @@ export function FinanceOverview() {
       title: 'Payouts',
       description:
         payoutCount > 0
-          ? `${payoutCount} payout${payoutCount === 1 ? '' : 's'} recorded · selected account`
+          ? `${payoutCount} payout${payoutCount === 1 ? '' : 's'} recorded · ${accountName}`
           : 'Platform settlements received',
       icon: Wallet,
       href: '/finance?tab=payouts',
@@ -273,7 +287,7 @@ export function FinanceOverview() {
                   Platform Breakdown
                 </h3>
                 <p className="text-xs font-semibold text-muted-foreground">
-                  Selected account · payouts received by platform · all time
+                  {accountName} · payouts received by platform · all time
                 </p>
               </div>
             </div>
@@ -337,7 +351,7 @@ export function FinanceOverview() {
                 Recent Payouts
               </h3>
               <p className="text-xs font-semibold text-muted-foreground">
-                Selected account · latest settlements, newest first
+                {accountName} · latest settlements, newest first
               </p>
             </div>
             <Link
@@ -355,6 +369,8 @@ export function FinanceOverview() {
                   <Skeleton key={i} className="h-11 w-full rounded-[1rem]" />
                 ))}
               </div>
+            ) : recentError ? (
+              <p className="py-8 text-center text-sm font-semibold text-destructive">{recentError}</p>
             ) : recentPayouts.length > 0 ? (
               <ul className="divide-y divide-border">
                 {recentPayouts.map((payout) => (

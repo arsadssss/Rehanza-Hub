@@ -340,8 +340,15 @@ export async function executeUploadPipeline({
         message: `Reconciling transactions (${inserted} / ${total})...`,
       });
     }, platform);
-  } catch (reconErr) {
+  } catch (reconErr: any) {
     console.error('Reconciliation transaction rebuild error:', reconErr);
+    const rebuildError = {
+      rowNumber: 0,
+      field: 'Reconciliation rebuild',
+      message: reconErr?.message || 'Reconciliation rebuild failed. Raw rows were imported; please retry rebuild/upload.',
+    };
+    allRowErrors.push(rebuildError);
+    await recordImportErrors(uploadRecord.id, [rebuildError]).catch(() => {});
   }
 
   // Auto-sync discovered SKUs into Products Registry
@@ -380,7 +387,7 @@ export async function executeUploadPipeline({
     duplicateRows.length > 0
       ? `${importResult.successCount} new rows imported, ${duplicateRows.length} duplicates skipped.`
       : hasErrors
-      ? 'Upload completed with warnings.'
+      ? 'Upload completed with errors. Check Import History before trusting profit.'
       : 'Upload completed successfully.';
 
   onProgress?.({

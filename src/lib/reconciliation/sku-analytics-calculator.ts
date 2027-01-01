@@ -43,9 +43,9 @@ export async function calculateDailyFinancialTrends(
           COALESCE(SUM(COALESCE(o.supplier_discounted_price, t.listing_price, t.total_sale_amount, 0)), 0)::numeric AS revenue,
           COALESCE(SUM(t.payment), 0)::numeric AS settlement,
           COALESCE(SUM(t.profit), 0)::numeric AS profit,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'return' OR LOWER(t.live_order_status) = 'return'), 0)::numeric AS returns,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'rto' OR LOWER(t.live_order_status) = 'rto'), 0)::numeric AS rto,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'delivered' OR LOWER(t.live_order_status) = 'delivered'), 0)::numeric AS delivered
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'return'), 0)::numeric AS returns,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'rto'), 0)::numeric AS rto,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'delivered'), 0)::numeric AS delivered
         FROM reconciliation_transactions t
         LEFT JOIN reconciliation_orders_raw o ON (t.order_source_id = o.id OR t.source_order_id = o.id)
         LEFT JOIN reconciliation_payments_raw p ON t.source_payment_id = p.id
@@ -75,9 +75,9 @@ export async function calculateDailyFinancialTrends(
           COALESCE(SUM(COALESCE(o.supplier_discounted_price, t.listing_price, t.total_sale_amount, 0)), 0)::numeric AS revenue,
           COALESCE(SUM(t.payment), 0)::numeric AS settlement,
           COALESCE(SUM(t.profit), 0)::numeric AS profit,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'return' OR LOWER(t.live_order_status) = 'return'), 0)::numeric AS returns,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'rto' OR LOWER(t.live_order_status) = 'rto'), 0)::numeric AS rto,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'delivered' OR LOWER(t.live_order_status) = 'delivered'), 0)::numeric AS delivered
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'return'), 0)::numeric AS returns,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'rto'), 0)::numeric AS rto,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'delivered'), 0)::numeric AS delivered
         FROM reconciliation_transactions t
         LEFT JOIN reconciliation_orders_raw o ON (t.order_source_id = o.id OR t.source_order_id = o.id)
         WHERE t.platform = ${platform}
@@ -134,12 +134,12 @@ export async function calculateSkuAnalytics(
           COALESCE(t.sku, 'UNKNOWN') AS sku,
           COALESCE(MAX(t.product_name), MAX(o.product_name), t.sku) AS product_name,
           COALESCE(SUM(t.quantity), 0)::numeric AS total_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'delivered' OR LOWER(t.live_order_status) = 'delivered'), 0)::numeric AS delivered_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'shipped' OR LOWER(t.live_order_status) = 'shipped'), 0)::numeric AS shipped_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'exchange' OR LOWER(t.live_order_status) = 'exchange'), 0)::numeric AS exchange_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'return' OR LOWER(t.live_order_status) = 'return'), 0)::numeric AS return_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'rto' OR LOWER(t.live_order_status) = 'rto'), 0)::numeric AS rto_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) IN ('cancel', 'cancelled') OR LOWER(t.live_order_status) IN ('cancel', 'cancelled')), 0)::numeric AS cancel_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'delivered'), 0)::numeric AS delivered_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'shipped'), 0)::numeric AS shipped_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'exchange'), 0)::numeric AS exchange_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'return'), 0)::numeric AS return_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'rto'), 0)::numeric AS rto_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) IN ('cancel', 'cancelled')), 0)::numeric AS cancel_orders,
 
           -- SKU Revenue: Supplier Discounted Price from orders_raw (fallback to listing_price or total_sale_amount)
           COALESCE(SUM(COALESCE(o.supplier_discounted_price, t.listing_price, t.total_sale_amount, 0)), 0)::numeric AS revenue,
@@ -189,12 +189,12 @@ export async function calculateSkuAnalytics(
           COALESCE(t.sku, 'UNKNOWN') AS sku,
           COALESCE(MAX(t.product_name), MAX(o.product_name), t.sku) AS product_name,
           COALESCE(SUM(t.quantity), 0)::numeric AS total_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'delivered' OR LOWER(t.live_order_status) = 'delivered'), 0)::numeric AS delivered_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'shipped' OR LOWER(t.live_order_status) = 'shipped'), 0)::numeric AS shipped_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'exchange' OR LOWER(t.live_order_status) = 'exchange'), 0)::numeric AS exchange_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'return' OR LOWER(t.live_order_status) = 'return'), 0)::numeric AS return_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) = 'rto' OR LOWER(t.live_order_status) = 'rto'), 0)::numeric AS rto_orders,
-          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(t.status) IN ('cancel', 'cancelled') OR LOWER(t.live_order_status) IN ('cancel', 'cancelled')), 0)::numeric AS cancel_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'delivered'), 0)::numeric AS delivered_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'shipped'), 0)::numeric AS shipped_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'exchange'), 0)::numeric AS exchange_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'return'), 0)::numeric AS return_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'rto'), 0)::numeric AS rto_orders,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) IN ('cancel', 'cancelled')), 0)::numeric AS cancel_orders,
 
           -- SKU Revenue: Supplier Discounted Price from orders_raw (fallback to listing_price or total_sale_amount)
           COALESCE(SUM(COALESCE(o.supplier_discounted_price, t.listing_price, t.total_sale_amount, 0)), 0)::numeric AS revenue,

@@ -5,8 +5,8 @@ import { authOptions } from "@/lib/auth";
 
 export const revalidate = 0;
 
-const calculateProgress = (allTasks: any[]) => {
-    const fashionTasks = allTasks.filter(t => t.task_group === 'Fashion');
+const calculateProgress = (allTasks: any[], group = 'Fashion') => {
+    const fashionTasks = allTasks.filter(t => t.task_group === group);
     const fashionTotal = fashionTasks.length;
     const fashionCompleted = fashionTasks.filter(t => t.status === 'Completed').length;
 
@@ -39,10 +39,13 @@ export async function GET(request: Request) {
   const offset = Math.max(0, (page - 1) * pageSize);
 
   try {
-    let whereClauses = ['t.is_deleted = false', "t.task_group = 'Fashion'"];
+    const selectedGroup = group && group !== 'all' ? group : 'Fashion';
+    let whereClauses = ['t.is_deleted = false'];
     let params: any[] = [];
     let paramIndex = 1;
 
+    whereClauses.push(`t.task_group = $${paramIndex++}`);
+    params.push(selectedGroup);
     if (status && status !== 'all') {
         whereClauses.push(`t.status = $${paramIndex++}`);
         params.push(status);
@@ -63,7 +66,7 @@ export async function GET(request: Request) {
         LIMIT ${pageSize} OFFSET ${offset}
     `;
     const countQuery = `SELECT COUNT(*) FROM tasks t ${whereString}`;
-    const progressQuery = `SELECT status, task_group FROM tasks WHERE is_deleted = false AND task_group = 'Fashion'`;
+    const progressQuery = `SELECT status, task_group FROM tasks WHERE is_deleted = false AND task_group = $1`;
     // Today queue must cover every page, not just the current paginated slice.
     const todayQuery = `
         SELECT
@@ -73,7 +76,8 @@ export async function GET(request: Request) {
         FROM tasks t
         LEFT JOIN users cu ON t.created_by = cu.id
         LEFT JOIN users uu ON t.updated_by = uu.id
-        ${whereString} AND t.is_today = true
+        WHERE t.is_deleted = false AND t.task_group = $1
+          AND (t.is_today = true OR t.task_date = (NOW() AT TIME ZONE 'Asia/Kolkata')::date)
         ORDER BY t.task_date DESC, t.created_at DESC
         LIMIT 200
     `;
@@ -81,11 +85,11 @@ export async function GET(request: Request) {
     const [data, countResult, progressResult, todayData] = await Promise.all([
         sql(dataQuery, params),
         sql(countQuery, params),
-        sql(progressQuery),
-        sql(todayQuery, params)
+        sql(progressQuery, [selectedGroup]),
+        sql(todayQuery, [selectedGroup])
     ]);
 
-    const progress = calculateProgress(progressResult);
+    const progress = calculateProgress(progressResult, selectedGroup);
     const mapTask = (t: any) => ({
         ...t,
         is_today: !!t.is_today,
@@ -170,23 +174,36 @@ export async function PUT(request: Request) {
             return NextResponse.json(result[0]);
         }
 
-        let finalStatus = status;
-        if (is_listing_task) {
-            finalStatus = calculateListingStatus(listing_steps);
+        const [existing] = await sql`SELECT * FROM tasks WHERE id = ${id} AND is_deleted = false`;
+        if (!existing) return NextResponse.json({ message: 'Task not found' }, { status: 404 });
+        const merged = {
+            task_name: task_name ?? existing.task_name,
+            task_date: task_date ?? existing.task_date,
+            task_group: task_group ?? existing.task_group,
+            status: status ?? existing.status,
+            notes: notes ?? existing.notes,
+            is_today: is_today ?? existing.is_today,
+            is_listing_task: is_listing_task ?? existing.is_listing_task,
+            listing_steps: listing_steps ?? existing.listing_steps,
+            created_by: created_by ?? existing.created_by,
+        };
+        let finalStatus = merged.status;
+        if (merged.is_listing_task && listing_steps !== undefined) {
+            finalStatus = calculateListingStatus(merged.listing_steps);
         }
 
         const result = await sql`
             UPDATE tasks
             SET 
-                task_name = ${task_name}, 
-                task_date = ${task_date}, 
-                task_group = ${task_group}, 
+                task_name = ${merged.task_name}, 
+                task_date = ${merged.task_date}, 
+                task_group = ${merged.task_group}, 
                 status = ${finalStatus}, 
-                notes = ${notes},
-                is_today = ${!!is_today},
-                is_listing_task = ${!!is_listing_task},
-                listing_steps = ${JSON.stringify(listing_steps)},
-                created_by = ${created_by},
+                notes = ${merged.notes},
+                is_today = ${!!merged.is_today},
+                is_listing_task = ${!!merged.is_listing_task},
+                listing_steps = ${JSON.stringify(merged.listing_steps)},
+                created_by = ${merged.created_by},
                 updated_by = ${session.user.id},
                 updated_at = NOW()
             WHERE id = ${id}
@@ -201,6 +218,8 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+    const session = await getServerSession(authOptions);
+    if (!session) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) return NextResponse.json({ message: 'ID is required' }, { status: 400 });

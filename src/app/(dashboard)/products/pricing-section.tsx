@@ -38,6 +38,8 @@ function en(text: string): string {
 
 interface Entry {
   id: number;
+  account: string;
+  updatedAt: string | null;
   platform: string;
   product: string;
   variant: string;
@@ -80,6 +82,7 @@ interface ProductCardData {
 export default function PricingSection() {
   const { toast } = useToast();
   const [platform, setPlatform] = useState<PricingPlatform>('Amazon');
+  const [account, setAccount] = useState('Both Accounts');
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [variantSel, setVariantSel] = useState<Record<string, string>>({});
@@ -110,13 +113,14 @@ export default function PricingSection() {
     const byProduct = new Map<string, Map<string, { variant: string; source: string | null; rows: Entry[] }>>();
     for (const e of entries || []) {
       if (e.platform !== platform) continue;
+      if (account !== 'Both Accounts' && e.account !== account && e.account !== 'Both Accounts') continue;
       if (!byProduct.has(e.product)) byProduct.set(e.product, new Map());
       const vm = byProduct.get(e.product)!;
       if (!vm.has(e.variant)) vm.set(e.variant, { variant: e.variant, source: e.source, rows: [] });
       vm.get(e.variant)!.rows.push(e);
     }
     return [...byProduct.entries()].map(([product, vm]) => ({ product, variants: [...vm.values()] }));
-  }, [entries, platform]);
+  }, [entries, platform, account]);
 
   const saveEdit = async (entry: Entry) => {
     if (!draft.pack.trim()) { toast({ title: 'Pack is required', variant: 'destructive' }); return; }
@@ -141,7 +145,7 @@ export default function PricingSection() {
     try {
       const res = await apiFetch('/api/products/pricing', {
         method: 'POST',
-        body: JSON.stringify({ platform, product, variant, ...draftBody(addDraft) }),
+        body: JSON.stringify({ account, platform, product, variant, ...draftBody(addDraft) }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message || 'Could not add pack');
@@ -175,7 +179,7 @@ export default function PricingSection() {
         ['pack', 'Pack (e.g. 250g / Pack of 2)'], ['price', 'Listing Price ₹'],
         ['mrp', 'MRP ₹'], ['bank', 'Bank Settlement ₹'],
         ['cost', 'Cost ₹'], ['profit', 'Profit / Order ₹'],
-        ['margin', 'Margin %'], ['note', 'Note'],
+        ['margin', 'Margin on cost %'], ['note', 'Note'],
       ] as [keyof Draft, string][]).map(([f, label]) => (
         <label key={f} className={cn('block', (f === 'pack' || f === 'note') && 'col-span-2')}>
           <span className="mb-1 block text-[11px] font-bold text-foreground/70">{label}</span>
@@ -198,8 +202,11 @@ export default function PricingSection() {
         <FilterSelect label="Platform" value={platform} className="sm:max-w-xs"
           options={PLATFORMS.map(p => ({value:p,label:p}))}
           onChange={p => { setPlatform(p); setEditingId(null); setAddingKey(null); setDeleteArmedId(null); }} />
+        <FilterSelect label="Account" value={account} className="sm:max-w-xs"
+          options={['Both Accounts', 'Rehanza Shop', 'Rehanza Lifestyle'].map(a => ({value:a,label:a}))}
+          onChange={a => { setAccount(a); setEditingId(null); setAddingKey(null); setDeleteArmedId(null); }} />
         <span className="ml-auto text-xs font-semibold text-foreground/70">
-          Updated {PRICING_UPDATED} · Makhana cost ₹600/kg, margin 10%
+          Seed {PRICING_UPDATED} · Last edited {entries?.reduce<string | null>((latest, e) => e.updatedAt && (!latest || e.updatedAt > latest) ? e.updatedAt : latest, null) ? new Date(entries.reduce<string | null>((latest, e) => e.updatedAt && (!latest || e.updatedAt > latest) ? e.updatedAt : latest, null) as string).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'} · Margin is on total cost
         </span>
       </div>
 
@@ -235,7 +242,7 @@ export default function PricingSection() {
             ? Math.round((1 - selected.price / selected.mrp) * 100) : null;
           const margin = selected?.margin
             ?? (selected?.profit !== null && selected?.profit !== undefined && selected?.bank
-              ? Math.round((selected.profit / selected.bank) * 100) : null);
+              ? Math.round((selected.profit / Math.max(1, selected.bank - selected.profit)) * 100) : null);
 
           return (
             <div key={card.product} className="overflow-hidden rounded-[2rem] bg-card shadow-sm ring-1 ring-border/60">
@@ -316,7 +323,7 @@ export default function PricingSection() {
                       {([
                         ['Bank Settlement', selected.bank !== null ? formatINR(selected.bank) : '—'],
                         ['Profit / Order', selected.profit !== null ? formatINR(selected.profit) : '—'],
-                        ['Margin', margin !== null ? `${margin}%` : '—'],
+                        ['Margin on cost', margin !== null ? `${margin}%` : '—'],
                         ['Cost', selected.cost !== null ? formatINR(selected.cost) : '—'],
                       ] as [string, string][]).map(([label, value]) => (
                         <div key={label} className="rounded-2xl bg-muted/50 px-3.5 py-2.5">
@@ -421,7 +428,7 @@ export default function PricingSection() {
           ['Platform Fees & Shipping', feesShipping !== null ? formatINR(feesShipping) : '—'],
           ['Break-even Price (bank needed)', breakEven !== null ? formatINR(breakEven) : '—'],
           ['Settlement Price (Bank)', e.bank !== null ? formatINR(e.bank) : '—'],
-          ['Margin', e.margin !== null ? `${e.margin}%` : '—'],
+          ['Margin on cost', e.margin !== null ? `${e.margin}%` : '—'],
           ['Profit / Order', e.profit !== null ? formatINR(e.profit) : '—'],
         ];
         return (

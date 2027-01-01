@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
       try {
         alert = await recordActivity('market:' + order.id, {
           kind:'order', platform:order.platform, product:order.product.slice(0,120),
-          qty:order.qty, amount:order.amount,
+          qty:order.qty, amount:order.amount, account:order.account, orderDate:order.orderDate,
         });
         const event = alert;
         if (event) after(() => notify(event));

@@ -88,7 +88,7 @@ export function WebsiteOrdersPanel() {
       })
       .catch(() => { /* rows still display their existing fallback icon */ });
     try {
-      const ordersRes = await apiFetch('/api/website/orders?page=1&per_page=5');
+      const ordersRes = await apiFetch('/api/website/orders?page=1&per_page=25');
       const ordersJson = await ordersRes.json();
       if (!ordersRes.ok || !ordersJson.success) {
         throw new Error(ordersJson.message || 'Unable to load store orders.');
@@ -140,7 +140,7 @@ export function WebsiteOrdersPanel() {
 
   const visibleOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return orders.filter((order) => {
+    const filtered = orders.filter((order) => {
       if (statusFilter !== 'all' && order.status !== statusFilter) return false;
       if (!q) return true;
       const customer = `${order.customer.first_name || ''} ${order.customer.last_name || ''}`.toLowerCase();
@@ -152,6 +152,7 @@ export function WebsiteOrdersPanel() {
         order.status.toLowerCase().includes(q)
       );
     });
+    return q || statusFilter !== 'all' ? filtered : filtered.slice(0, 5);
   }, [orders, search, statusFilter]);
 
   const toggleSelected = (id: number) => {
@@ -173,7 +174,7 @@ export function WebsiteOrdersPanel() {
               Recent Activities
             </h2>
             <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-              Latest orders from your Rehanza Store (WooCommerce)
+              Latest 25 orders from your Rehanza Store (WooCommerce) · search covers these 25
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -221,7 +222,7 @@ export function WebsiteOrdersPanel() {
               </DropdownMenuContent>
             </DropdownMenu>
             <Link
-              href="/marketplace"
+              href="/website"
               className="flex items-center gap-1 text-xs font-black text-primary transition-colors hover:opacity-80"
             >
               View all <ArrowUpRight className="h-3.5 w-3.5" />
@@ -364,7 +365,7 @@ export function WebsiteOrdersPanel() {
                         </td>
                         <td className="whitespace-nowrap py-3.5 text-right">
                           <Link
-                            href="/marketplace"
+                            href="/website"
                             title="View order on the Rehanza Store page"
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                           >
@@ -382,7 +383,7 @@ export function WebsiteOrdersPanel() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="rounded-xl border-border bg-card p-1 text-foreground shadow-2xl">
                               <DropdownMenuItem asChild>
-                                <Link href="/marketplace" className="cursor-pointer rounded-lg px-2.5 py-2 text-xs hover:bg-muted/60">
+                                <Link href="/website" className="cursor-pointer rounded-lg px-2.5 py-2 text-xs hover:bg-muted/60">
                                   Open on Rehanza Store page
                                 </Link>
                               </DropdownMenuItem>

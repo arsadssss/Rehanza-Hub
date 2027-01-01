@@ -31,13 +31,13 @@ const SERIES = [
   { key: 'all', label: 'All', dot: null },
   { key: 'revenue', label: 'Revenue', dot: 'var(--rehanza-chart)' },
   { key: 'settlement', label: 'Settlement', dot: '#111111' },
-  { key: 'profit', label: 'Profit', dot: '#10b981' },
+  { key: 'profit', label: 'Daily Profit', dot: '#10b981' },
 ] as const;
 
 type SeriesKey = (typeof SERIES)[number]['key'];
 
 const RANGES = [
-  { key: '24h', label: '24H', days: 1 },
+  { key: '24h', label: 'Latest Day', days: 1 },
   { key: '7d', label: '7D', days: 7 },
   { key: '30d', label: '30D', days: 30 },
   { key: 'all', label: 'All Time', days: 0 },
@@ -73,6 +73,19 @@ export function DailyFinancialTrends({
       const from = new Date(latest);
       from.setDate(latest.getDate() - (days - 1));
       rows = active.filter((d) => new Date(d.date + 'T00:00:00') >= from);
+    }
+    // Fill missing calendar days with zero so gaps are visible, not hidden.
+    if (rows.length > 0) {
+      const byDate = new Map(rows.map((d) => [d.date, d]));
+      const filled: DailyTrendMetric[] = [];
+      const cursor = new Date(rows[0].date + 'T00:00:00');
+      const end = new Date(rows[rows.length - 1].date + 'T00:00:00');
+      while (cursor <= end) {
+        const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+        filled.push(byDate.get(key) || ({ date: key, orders: 0, revenue: 0, settlement: 0, profit: 0, returns: 0, rto: 0, delivered: 0 } as DailyTrendMetric));
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      rows = filled;
     }
     const fmtD = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
     const label = rows.length === 1
@@ -121,7 +134,7 @@ export function DailyFinancialTrends({
               Financial Trends
             </h3>
             <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-              {periodLabel} · {rangeLabel}
+              {periodLabel} · {rangeLabel} · Daily Profit is before ads and fees
             </p>
           </div>
           <Link
@@ -145,7 +158,7 @@ export function DailyFinancialTrends({
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            Profit{' '}
+            Daily Profit{' '}
             <span className={cn('font-black', totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-600')}>
               {formatINR(totalProfit)}
             </span>

@@ -48,8 +48,8 @@ export function MobileHeader() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search orders..."
-          aria-label="Search orders"
+          placeholder="Search website orders..."
+          aria-label="Search website orders"
           className="h-10 w-full rounded-full border-2 border-foreground/80 bg-card pl-4 pr-11 text-sm font-medium text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
         />
         <button

@@ -7,7 +7,7 @@ import Link from 'next/link';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { formatINR } from '@/lib/format';
-import { apiFetch } from '@/lib/apiFetch';
+import { apiFetch, clearApiFetchCache } from '@/lib/apiFetch';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -293,7 +293,7 @@ export function WebsiteStoreContent() {
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    // TEST ORDER rows hide karo (customer/item name me TEST ho).
+    // Hide TEST orders from the list. Summary comes from upstream and may include them.
     const visible = orders.filter((order) => {
       const name = `${order.customer.first_name} ${order.customer.last_name}`.toLowerCase();
       return !name.includes('test') && !order.items.some((i) => i.name.toLowerCase().includes('test order'));
@@ -327,6 +327,7 @@ export function WebsiteStoreContent() {
   }, [fetchCustomers, customersPage]);
 
   const refreshAll = useCallback(() => {
+    clearApiFetchCache();
     fetchSummary();
     fetchOrders(ordersPage, ordersStatus);
     fetchProducts(productsPage);
@@ -352,7 +353,7 @@ export function WebsiteStoreContent() {
           </div>
           {orders.length > 0 && (
             <p className="text-sm text-muted-foreground mt-1">
-              Last order: {formatDate(orders.reduce((a, o) => (o.date_created > a ? o.date_created : a), orders[0].date_created))}
+              Latest order on this page: {formatDate(orders.reduce((a, o) => (o.date_created > a ? o.date_created : a), orders[0].date_created))}
             </p>
           )}
         </div>
@@ -423,8 +424,7 @@ export function WebsiteStoreContent() {
       )}
 
       <p className="text-xs text-muted-foreground -mt-2">
-        Search Console impressions/clicks and profit, returns &amp; RTO are not provided by the
-        REHANZA API yet — those fields are unavailable, not estimated.
+        Summary is live from rehanza.in and may include TEST, Cancelled and Refunded orders. TEST orders are hidden in the list below. Search Console impressions/clicks and profit, returns &amp; RTO are not provided by the REHANZA API yet — those fields are unavailable, not estimated.
       </p>
 
       {/* Tabs */}
@@ -461,7 +461,7 @@ export function WebsiteStoreContent() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by Order ID, customer, or product..."
+                placeholder="Search this page by Order ID, customer, or product..."
                 className="border border-input bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 w-full h-10 rounded-full pl-9 pr-8 text-xs font-medium"
               />
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -478,7 +478,7 @@ export function WebsiteStoreContent() {
             </div>
             {searchQuery.trim() && !ordersLoading && !ordersError && (
               <span className="text-xs font-bold text-muted-foreground">
-                Showing {filteredOrders.length} of {orders.length} orders
+                Showing {filteredOrders.length} of {orders.length} orders on this page
               </span>
             )}
           </div>
@@ -611,6 +611,10 @@ export function WebsiteStoreContent() {
                       </TableCell>
                       <TableCell className="text-right text-foreground">
                         {STOCK_LABELS[product.stock_status] || product.stock_status}
+                        {product.stock_quantity != null && (
+                          <span className="block text-xs text-muted-foreground">Qty {product.stock_quantity}</span>
+                        )}
+                        <span className="block text-xs capitalize text-muted-foreground">{product.status}</span>
                       </TableCell>
                     </TableRow>
                   ))}

@@ -21,14 +21,19 @@ export const DEFAULT_RECON_PLATFORM: ReconPlatform = 'Meesho';
 
 /**
  * Normalize any incoming platform value (query param, form field)
- * to a supported platform. Unknown / missing values fall back to
- * Meesho so existing callers keep their exact old behaviour.
+ * to a supported platform. Missing values default to Meesho; unknown
+ * values throw instead of silently returning Meesho data.
  */
-export function normalizeReconPlatform(value?: string | null): ReconPlatform {
+export function parseReconPlatform(value?: string | null): ReconPlatform | null {
   if (!value) return DEFAULT_RECON_PLATFORM;
   const clean = String(value).trim().toLowerCase();
-  const match = RECON_PLATFORMS.find((p) => p.toLowerCase() === clean);
-  return match || DEFAULT_RECON_PLATFORM;
+  return RECON_PLATFORMS.find((p) => p.toLowerCase() === clean) || null;
+}
+
+export function normalizeReconPlatform(value?: string | null): ReconPlatform {
+  const parsed = parseReconPlatform(value);
+  if (!parsed) throw new Error(`Unsupported reconciliation platform: ${value}`);
+  return parsed;
 }
 
 /** Ads file label per platform (Meesho calls it RM Ads). */

@@ -25,14 +25,15 @@ export async function GET(request: Request) {
         params.push(userId);
     }
 
+    const istToday = `(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date`;
     if (range === 'today') {
-        whereClauses.push(`e.expense_date = CURRENT_DATE`);
+        whereClauses.push(`e.expense_date = ${istToday}`);
     } else if (range === '7d') {
-        whereClauses.push(`e.expense_date >= CURRENT_DATE - INTERVAL '7 days'`);
+        whereClauses.push(`e.expense_date >= ${istToday} - INTERVAL '6 days' AND e.expense_date <= ${istToday}`);
     } else if (range === '30d') {
-        whereClauses.push(`e.expense_date >= CURRENT_DATE - INTERVAL '30 days'`);
+        whereClauses.push(`e.expense_date >= ${istToday} - INTERVAL '29 days' AND e.expense_date <= ${istToday}`);
     } else if (range === 'month') {
-        whereClauses.push(`e.expense_date >= DATE_TRUNC('month', CURRENT_DATE)`);
+        whereClauses.push(`e.expense_date >= DATE_TRUNC('month', ${istToday}) AND e.expense_date <= ${istToday}`);
     }
 
     if (searchTerm) {
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
         ORDER BY e.expense_date DESC, e.created_at DESC
         LIMIT ${pageSize} OFFSET ${offset}
     `;
-    const countQuery = `SELECT COUNT(*) FROM business_expenses e ${whereString}`;
+    const countQuery = `SELECT COUNT(*) AS count, COALESCE(SUM(e.amount),0) AS total, COALESCE(MAX(e.amount),0) AS biggest, COALESCE(AVG(e.amount),0) AS average FROM business_expenses e ${whereString}`;
     
     const [data, countResult] = await Promise.all([
         sql(dataQuery, params),
@@ -71,6 +72,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ 
         data: formattedData, 
         count: totalCount,
+        summary: {
+            total: Number(countResult[0]?.total || 0),
+            biggest: Number(countResult[0]?.biggest || 0),
+            average: Number(countResult[0]?.average || 0),
+        },
         page,
         pageSize,
         totalPages: Math.ceil(totalCount / pageSize)
@@ -88,11 +94,19 @@ export async function POST(request: Request) {
         if (!session) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
         const body = await request.json();
-        const { description, amount, expense_date } = body;
-        if (!description || !amount || !expense_date) {
+        const { description, amount, expense_date, allowDuplicate } = body;
+        if (!description || amount === undefined || amount === null || amount === '' || !Number.isFinite(Number(amount)) || Number(amount) === 0 || !expense_date) {
             return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
         }
         
+        if (!allowDuplicate) {
+            const dup = await sql`
+                SELECT id FROM business_expenses
+                WHERE is_deleted = false AND LOWER(TRIM(description)) = LOWER(TRIM(${description}))
+                  AND amount = ${amount} AND expense_date = ${expense_date}
+                LIMIT 1`;
+            if (dup.length) return NextResponse.json({ duplicate: true, message: 'This expense is already added (duplicate)' }, { status: 409 });
+        }
         const result = await sql`
             INSERT INTO business_expenses (description, amount, expense_date, created_by, created_at)
             VALUES (${description}, ${amount}, ${expense_date}, ${session.user.id}, NOW())
@@ -111,8 +125,18 @@ export async function PUT(request: Request) {
         if (!session) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
         const body = await request.json();
-        const { id, description, amount, expense_date } = body;
+        const { id, description, amount, expense_date, allowDuplicate } = body;
         if (!id) return NextResponse.json({ message: 'ID is required' }, { status: 400 });
+        if (!description || !Number.isFinite(Number(amount)) || Number(amount) === 0 || !expense_date) return NextResponse.json({ message: 'Missing required fields' }, { status: 400 });
+        if (!allowDuplicate) {
+            const dup = await sql`
+                SELECT id FROM business_expenses
+                WHERE is_deleted = false AND id <> ${id}
+                  AND LOWER(TRIM(description)) = LOWER(TRIM(${description}))
+                  AND amount = ${amount} AND expense_date = ${expense_date}
+                LIMIT 1`;
+            if (dup.length) return NextResponse.json({ duplicate: true, message: 'This expense is already added (duplicate)' }, { status: 409 });
+        }
 
         const result = await sql`
             UPDATE business_expenses
@@ -134,6 +158,8 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+    const session = await getServerSession(authOptions);
+    if (!session) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) return NextResponse.json({ message: 'ID is required' }, { status: 400 });

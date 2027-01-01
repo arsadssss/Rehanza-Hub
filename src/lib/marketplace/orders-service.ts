@@ -82,8 +82,17 @@ export function ensureMarketplaceOrdersTable(): Promise<boolean> {
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
           )`;
         await sql`
-          CREATE UNIQUE INDEX IF NOT EXISTS marketplace_orders_platform_order_key
-          ON marketplace_orders (platform, LOWER(order_id))`;
+          CREATE UNIQUE INDEX IF NOT EXISTS marketplace_orders_account_platform_order_key
+          ON marketplace_orders (account, platform, LOWER(order_id))`;
+        await sql`DROP INDEX IF EXISTS marketplace_orders_platform_order_key`;
+        await sql`
+          CREATE TABLE IF NOT EXISTS marketplace_order_status_history (
+            id BIGSERIAL PRIMARY KEY,
+            order_id BIGINT NOT NULL,
+            old_status TEXT,
+            new_status TEXT NOT NULL,
+            changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )`;
         // One-time status rename: old "Processing" orders are "Pending"
         // (platform wording). Runs on every cold start; a no-op once done.
         await sql`
@@ -184,13 +193,13 @@ export async function getMarketplaceOrders(filters: OrderFilters) {
   for (const o of orders) {
     if (!byPlatform[o.platform]) byPlatform[o.platform] = { count: 0, amount: 0 };
     byPlatform[o.platform].count += 1;
-    byPlatform[o.platform].amount += o.amount;
+    if (!['Cancelled', 'RTO', 'Return'].includes(o.status)) byPlatform[o.platform].amount += o.amount;
     count += 1;
-    amount += o.amount;
+    if (!['Cancelled', 'RTO', 'Return'].includes(o.status)) amount += o.amount;
   }
   const todayRows = await sql`
     SELECT COUNT(*)::int AS count,
-           COALESCE(SUM(amount), 0)::numeric AS amount
+           COALESCE(SUM(amount) FILTER (WHERE status NOT IN ('Cancelled', 'RTO', 'Return')), 0)::numeric AS amount
     FROM marketplace_orders
     WHERE order_date = ${today}::date`;
   return {
@@ -242,15 +251,15 @@ function validate(input: MarketplaceOrderInput, partial: boolean) {
   }
 }
 
-async function assertNotDuplicate(platform: string, orderId: string, excludeId?: number) {
+async function assertNotDuplicate(account: string, platform: string, orderId: string, excludeId?: number) {
   const rows = await sql`
     SELECT id FROM marketplace_orders
-    WHERE platform = ${platform} AND LOWER(order_id) = LOWER(${orderId})
+    WHERE account = ${account} AND platform = ${platform} AND LOWER(order_id) = LOWER(${orderId})
       AND (${excludeId ?? null}::bigint IS NULL OR id <> ${excludeId ?? null})
     LIMIT 1`;
   if (rows[0]) {
     throw new DuplicateOrderError(
-      `Order ${orderId} is already added for ${platform}. Duplicate orders are not allowed.`,
+      `Order ${orderId} is already added for this account on ${platform}. Duplicate orders are not allowed.`,
     );
   }
 }
@@ -262,7 +271,7 @@ export async function createMarketplaceOrder(
   validate(input, false);
   const platform = String(input.platform).trim();
   const orderId = String(input.orderId).trim();
-  await assertNotDuplicate(platform, orderId);
+  await assertNotDuplicate(String(input.account).trim(), platform, orderId);
   try {
     const rows = await sql`
       INSERT INTO marketplace_orders
@@ -273,11 +282,12 @@ export async function createMarketplaceOrder(
          ${Number(input.amount || 0)}, ${normalizeOrderStatus(input.status)},
          ${input.orderDate || todayIST()}::date)
       RETURNING *, order_date::text AS order_date_text`;
+    await sql`INSERT INTO marketplace_order_status_history (order_id, old_status, new_status) VALUES (${rows[0].id}, NULL, ${normalizeOrderStatus(input.status)})`.catch(() => null);
     return toOrder(rows[0]);
   } catch (error: any) {
-    if (String(error?.message || '').includes('marketplace_orders_platform_order_key')) {
+    if (String(error?.message || '').includes('marketplace_orders_account_platform_order_key')) {
       throw new DuplicateOrderError(
-        `Order ${orderId} is already added for ${platform}. Duplicate orders are not allowed.`,
+        `Order ${orderId} is already added for this account on ${platform}. Duplicate orders are not allowed.`,
       );
     }
     throw error;
@@ -296,7 +306,7 @@ export async function updateMarketplaceOrder(
   const platform = input.platform !== undefined ? String(input.platform).trim() : c.platform;
   const orderId = input.orderId !== undefined ? String(input.orderId).trim() : c.orderId;
   if (!orderId) throw new Error('Order ID is required');
-  await assertNotDuplicate(platform, orderId, id);
+  await assertNotDuplicate(input.account !== undefined ? String(input.account).trim() : c.account, platform, orderId, id);
   const rows = await sql`
     UPDATE marketplace_orders SET
       platform = ${platform},
@@ -310,7 +320,11 @@ export async function updateMarketplaceOrder(
       updated_at = NOW()
     WHERE id = ${id}
     RETURNING *, order_date::text AS order_date_text`;
-  return toOrder(rows[0]);
+  const updated = toOrder(rows[0]);
+  if (updated.status !== c.status) {
+    await sql`INSERT INTO marketplace_order_status_history (order_id, old_status, new_status) VALUES (${id}, ${c.status}, ${updated.status})`.catch(() => null);
+  }
+  return updated;
 }
 
 export async function deleteMarketplaceOrder(id: number): Promise<void> {

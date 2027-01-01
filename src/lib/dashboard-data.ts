@@ -80,7 +80,12 @@ export async function getDashboardData(
     sql`
       SELECT COALESCE(SUM(amount), 0)::numeric as total
       FROM platform_payouts
-      WHERE (${allAccounts}::boolean OR account_id::text = ${accountId}) AND is_deleted = false
+      WHERE is_deleted = false
+        AND ((NOT ${allAccounts}::boolean AND account_id::text = ${accountId})
+          OR (${allAccounts}::boolean AND account_id IN (
+            SELECT id FROM accounts
+            WHERE LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop', 'rehanza lifestyle')
+          )))
         AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
         AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
     `,
@@ -106,7 +111,8 @@ export async function getDashboardData(
     sql`
       SELECT status, task_group
       FROM tasks
-      WHERE is_deleted = false AND (task_group ILIKE ${accountName} OR task_group ILIKE 'Fashion' OR task_group IS NULL)
+      WHERE is_deleted = false
+        AND (${allAccounts}::boolean OR task_group ILIKE ${accountName} OR task_group ILIKE 'Fashion' OR task_group IS NULL)
     `.catch(() => []),
     // Team Performance Track Record (not used by the home cards)
     homeCardsOnly ? Promise.resolve([]) : sql`
@@ -152,16 +158,10 @@ export async function getDashboardData(
   };
 
   // Task progress calculation reflecting actual active tasks
-  const currentTasks = (taskProgressRes || []).filter((t: any) =>
-    allAccounts ||
-    !t.task_group ||
-    t.task_group.toLowerCase() === accountName.toLowerCase() ||
-    (accountName.toLowerCase() === 'rehanza' && t.task_group.toLowerCase() === 'fashion') ||
-    t.task_group.toLowerCase() === 'fashion'
-  );
+  const currentTasks = taskProgressRes || [];
   const taskTotal = currentTasks.length;
-  const taskCompleted = currentTasks.filter((t: any) => t.status === 'Completed').length;
-  const activeTasksCount = currentTasks.filter((t: any) => t.status !== 'Completed').length;
+  const taskCompleted = currentTasks.filter((t: any) => String(t.status || '').toLowerCase() === 'completed').length;
+  const activeTasksCount = currentTasks.filter((t: any) => ['pending', 'in progress'].includes(String(t.status || '').toLowerCase())).length;
 
   const taskProgress = {
     fashion: {
@@ -221,7 +221,12 @@ export async function getPaymentsSummary(
     sql`
       SELECT COALESCE(SUM(amount), 0) as total_received
       FROM platform_payouts
-      WHERE is_deleted = false AND (${allAccounts}::boolean OR account_id::text = ${accountId})
+      WHERE is_deleted = false
+        AND ((NOT ${allAccounts}::boolean AND account_id::text = ${accountId})
+          OR (${allAccounts}::boolean AND account_id IN (
+            SELECT id FROM accounts
+            WHERE LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop', 'rehanza lifestyle')
+          )))
         AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
         AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
     `,
@@ -230,7 +235,12 @@ export async function getPaymentsSummary(
              COALESCE(SUM(amount), 0) as total,
              COUNT(*)::int as count
       FROM platform_payouts
-      WHERE is_deleted = false AND (${allAccounts}::boolean OR account_id::text = ${accountId})
+      WHERE is_deleted = false
+        AND ((NOT ${allAccounts}::boolean AND account_id::text = ${accountId})
+          OR (${allAccounts}::boolean AND account_id IN (
+            SELECT id FROM accounts
+            WHERE LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop', 'rehanza lifestyle')
+          )))
         AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
         AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
       GROUP BY platform

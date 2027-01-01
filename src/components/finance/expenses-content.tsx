@@ -101,7 +101,8 @@ export function ExpensesContent() {
 
   // Summary Stats
   const [totalExpenses, setTotalExpenses] = useState(0);
-  const [netCashFlow, setNetCashFlow] = useState(0);
+  const [netCashFlow, setNetCashFlow] = useState<number | null>(0);
+  const [filteredSummary, setFilteredSummary] = useState({ total: 0, biggest: 0, average: 0 });
   const [weeklySpend, setWeeklySpend] = useState(0);
   
   // Analytics State
@@ -156,6 +157,7 @@ export function ExpensesContent() {
             }).then(r => r.json())
           );
           const summaries = await Promise.all(payoutPromises);
+          if (summaries.some((s: any) => !s || s.success === false)) throw new Error('Partial payout data');
           totalGlobalPayouts = summaries.reduce((sum, s) => sum + (Number(s.total_received) || 0), 0);
         }
 
@@ -168,6 +170,7 @@ export function ExpensesContent() {
         setNetCashFlow(Math.round((totalGlobalPayouts - data.total_expenses + Number.EPSILON) * 100) / 100); // dono account received − total expenses (Overview jaisi hi definition)
         
     } catch (error: any) {
+        setNetCashFlow(null);
         toast({ variant: 'destructive', title: 'Error', description: error.message });
     } finally {
         setLoading(false);
@@ -184,7 +187,8 @@ export function ExpensesContent() {
         });
         const res = await apiFetch(`/api/expenses?${params.toString()}`);
         if (!res.ok) throw new Error('Failed to fetch expenses');
-        const { data, count, totalPages } = await res.json();
+        const { data, count, totalPages, summary } = await res.json();
+        if (summary) setFilteredSummary(summary);
         setExpenses(data);
         setTotalRows(count);
         setTotalPages(totalPages);
@@ -214,7 +218,7 @@ export function ExpensesContent() {
   }, [fetchUsers, fetchFinanceSummary, fetchTrend, activeAccountId]);
 
   useEffect(() => {
-    if (activeAccountId) fetchExpenses(); 
+    fetchExpenses(); 
   }, [fetchExpenses, activeAccountId]);
 
   const handleConfirmDelete = async () => {
@@ -229,6 +233,7 @@ export function ExpensesContent() {
         fetchExpenses();
         fetchTrend();
     } catch (error: any) {
+        setNetCashFlow(null);
         toast({ variant: 'destructive', title: 'Error', description: error.message });
     } finally {
         setItemToDelete(null);
@@ -262,20 +267,20 @@ export function ExpensesContent() {
         </AlertDialog>
 
         <div className="crm-kpi-grid crm-kpi-grid--three grid grid-cols-3 gap-1.5 sm:gap-4 lg:gap-6">
-            <StatCard title="Total Expenses" value={totalExpenses} icon={ArrowDownCircle} tone="white" loading={loading} />
+            <StatCard title="Total Expenses · All Business" value={totalExpenses} icon={ArrowDownCircle} tone="white" loading={loading} />
             <Card className="finexy-card-black overflow-hidden rounded-2xl sm:rounded-[1.5rem] min-w-0">
                 <div className="relative min-h-[104px] p-2 sm:min-h-0 sm:p-4 lg:p-6 flex flex-col sm:flex-row justify-between items-stretch sm:items-start">
                     <div className="min-w-0 flex flex-col">
                         <p className="order-1 min-h-[2.25em] pr-5 text-[9px] leading-tight font-black uppercase tracking-normal sm:min-h-0 sm:pr-0 sm:text-[11px] sm:tracking-[0.14em] finexy-sub">Net Cash Flow</p>
                         <p title="Received from both accounts − total expenses" className="order-3 mt-1.5 text-[9px] leading-tight finexy-sub sm:order-2 sm:mt-0.5 sm:text-[11px] sm:font-semibold"><span className="sm:hidden">Both accounts − expenses</span><span className="hidden sm:inline">Received from both accounts − total expenses</span></p>
-                        <AnimatedINR value={netCashFlow} className="order-2 block text-[clamp(11px,4.1vw,18px)] leading-tight sm:order-3 sm:text-2xl lg:text-4xl font-black font-headline tracking-tight tabular-nums mt-1 sm:mt-2 break-words text-white" />
+                        {netCashFlow === null ? <span className="order-2 block text-2xl font-black text-white">—</span> : <AnimatedINR value={netCashFlow} className="order-2 block text-[clamp(11px,4.1vw,18px)] leading-tight sm:order-3 sm:text-2xl lg:text-4xl font-black font-headline tracking-tight tabular-nums mt-1 sm:mt-2 break-words text-white" />}
                     </div>
                     <div className="absolute right-2 top-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full sm:static sm:h-9 sm:w-9 lg:h-10 lg:w-10 bg-white/15 text-white">
-                        {netCashFlow >= 0 ? <TrendingUp className="h-3 w-3 sm:h-5 sm:w-5" /> : <TrendingDown className="h-3 w-3 sm:h-5 sm:w-5" />}
+                        {(netCashFlow ?? 0) >= 0 ? <TrendingUp className="h-3 w-3 sm:h-5 sm:w-5" /> : <TrendingDown className="h-3 w-3 sm:h-5 sm:w-5" />}
                     </div>
                 </div>
             </Card>
-            <StatCard title="Weekly Spend" value={weeklySpend} icon={Calendar} tone="orange" loading={loading} />
+            <StatCard title="Weekly Spend · All Business" value={weeklySpend} icon={Calendar} tone="orange" loading={loading} />
         </div>
 
         {/* Analytics Section - Dynamic 7-Day Trend */}
@@ -393,16 +398,16 @@ export function ExpensesContent() {
                 {expenses.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-5">
                     <span className="rounded-full bg-[#111111] text-white px-4 py-2 text-xs font-black">
-                      This page · {formatINR(expenses.reduce((s, e) => s + Number(e.amount || 0), 0))}
+                      Filtered total · {formatINR(filteredSummary.total)}
                     </span>
                     <span className="rounded-full bg-muted text-muted-foreground px-4 py-2 text-xs font-black">
-                      {expenses.length} entries
+                      {totalRows} entries
                     </span>
                     <span className="rounded-full bg-[#087346]/10 text-[#087346] px-4 py-2 text-xs font-black">
-                      Biggest · {formatINR(Math.max(...expenses.map(e => Number(e.amount || 0))))}
+                      Biggest · {formatINR(filteredSummary.biggest)}
                     </span>
                     <span className="rounded-full bg-muted text-muted-foreground px-4 py-2 text-xs font-black">
-                      Average · {formatINR(expenses.reduce((s, e) => s + Number(e.amount || 0), 0) / expenses.length)}
+                      Average · {formatINR(filteredSummary.average)}
                     </span>
                   </div>
                 )}

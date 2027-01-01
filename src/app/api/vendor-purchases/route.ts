@@ -18,8 +18,8 @@ export async function POST(request: Request) {
         }
 
         const result = await sql`
-            INSERT INTO vendor_purchases (vendor_id, product_name, quantity, cost_per_unit, purchase_date, description, account_id)
-            VALUES (${vendor_id}, ${product_name}, ${quantity}, ${cost_per_unit}, ${purchase_date}, ${description}, ${accountId})
+            INSERT INTO vendor_purchases (vendor_id, product_name, quantity, cost_per_unit, total_amount, purchase_date, description, account_id)
+            VALUES (${vendor_id}, ${product_name}, ${quantity}, ${cost_per_unit}, ${Number(quantity) * Number(cost_per_unit)}, ${purchase_date}, ${description}, ${accountId})
             RETURNING *;
         `;
         
@@ -46,7 +46,7 @@ export async function PUT(request: Request) {
 
         const result = await sql`
             UPDATE vendor_purchases
-            SET vendor_id = ${vendor_id}, product_name = ${product_name}, quantity = ${quantity}, cost_per_unit = ${cost_per_unit}, purchase_date = ${purchase_date}, description = ${description}
+            SET vendor_id = ${vendor_id}, product_name = ${product_name}, quantity = ${quantity}, cost_per_unit = ${cost_per_unit}, total_amount = ${Number(quantity) * Number(cost_per_unit)}, purchase_date = ${purchase_date}, description = ${description}
             WHERE id = ${id} AND account_id = ${accountId} AND is_deleted = false
             RETURNING *;
         `;

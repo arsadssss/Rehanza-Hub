@@ -74,25 +74,26 @@ export async function notify(event: ActivityRow) {
   if (details.kind === 'payout') {
     message = {
       title: 'Rehanza · New payout added',
-      body: details.platform + ' · ' + amount,
+      body: [details.account, details.platform].filter(Boolean).join(' · ') + ' · ' + amount,
       tag: 'payout-' + id,
     };
   } else {
     const [today] = await sql`SELECT count(*)::int AS count FROM order_alerts
       WHERE details->>'kind'='order' AND created_at >=
         date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'`;
+    const istToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const isTodayOrder = !details.orderDate || details.orderDate.slice(0, 10) === istToday;
     message = {
-      title: 'Rehanza · New order received!',
+      title: isTodayOrder ? 'Rehanza · New order received!' : 'Rehanza · Order added',
       body:
-        details.platform +
+        [details.account, details.platform].filter(Boolean).join(' · ') +
         ' · ' +
         details.product +
         ' × ' +
         details.qty +
         '\n' +
         amount +
-        ' · New orders today: ' +
-        today.count,
+        (isTodayOrder ? ' · New orders today: ' + today.count : ' · Order date: ' + details.orderDate),
       tag: 'order-' + id,
     };
   }

@@ -203,15 +203,15 @@ export default function AnalyticsReportsPage() {
             variant="outline"
             className="h-7 px-3 rounded-full border border-emerald-500/30 bg-emerald-500/10 font-semibold text-xs text-emerald-600"
           >
-            Marketplace reconciliation data · latest available batch
+            Meesho reconciliation only · selected account
           </Badge>
           </div>
         </div>
 
         {/* Action Buttons & Period Pills */}
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto justify-start lg:justify-end">
-          <FilterSelect label="Date range" className="sm:w-44" value={filter.range === '30d' ? '30d' : filter.range === '90d' ? '90d' : 'all'} onChange={handleRangeSelect}
-            options={[{value:'all',label:'All Time'},{value:'30d',label:'30 Days'},{value:'90d',label:'90 Days'}]} />
+          <FilterSelect label="Date range" className="sm:w-44" value={filter.range === '7d' ? '7d' : filter.range === '30d' ? '30d' : filter.range === '90d' ? '90d' : 'all'} onChange={handleRangeSelect}
+            options={[{value:'all',label:'All Time'},{value:'7d',label:'7 Days'},{value:'30d',label:'30 Days'},{value:'90d',label:'90 Days'}]} />
 
           {/* Refresh Button */}
           <Button

@@ -68,6 +68,7 @@ export function AllOrders() {
   const [orders, setOrders] = useState<CombinedOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
+  const [storeTruncated, setStoreTruncated] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -121,6 +122,7 @@ export function AllOrders() {
           });
         }
         if (page >= (json.pagination?.total_pages || 1)) break;
+        if (page === 5) setStoreTruncated(true);
       }
     })().catch((e: any) => problems.push(e.message || "Could not load store orders"));
 
@@ -144,10 +146,10 @@ export function AllOrders() {
     const todayRows = orders.filter((o) => o.date === todayKey);
     return {
       visible,
-      total: visible.reduce((sum, o) => sum + o.amount, 0),
+      total: visible.filter(o => !['Cancelled', 'RTO', 'Return', 'Refunded', 'Failed'].includes(o.status)).reduce((sum, o) => sum + o.amount, 0),
       today: {
         count: todayRows.length,
-        amount: todayRows.reduce((sum, o) => sum + o.amount, 0),
+        amount: todayRows.filter(o => !['Cancelled', 'RTO', 'Return', 'Refunded', 'Failed'].includes(o.status)).reduce((sum, o) => sum + o.amount, 0),
         store: todayRows.filter((o) => o.source === "store").length,
         marketplace: todayRows.filter((o) => o.source === "marketplace").length,
       },
@@ -168,6 +170,11 @@ export function AllOrders() {
       <FilterSelect label="Date range" value={range} onChange={setRange} className="sm:max-w-xs"
         options={RANGES.map(r => ({ value: r.key, label: r.label }))} />
 
+      {storeTruncated && (
+        <div className="rounded-3xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+          Store orders are limited to the latest 500 here. Older store orders are not included in this total.
+        </div>
+      )}
       {errors.length > 0 && (
         <div className="rounded-3xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
           {errors.join(" · ")}
@@ -245,8 +252,7 @@ export function AllOrders() {
         )}
       </div>
       <p className="text-xs font-medium text-neutral-500">
-        Marketplace orders can be added or edited in the Marketplace Orders tab. Store orders sync
-        automatically from rehanza.in.
+        Total excludes Cancelled, RTO, Return, Refunded and Failed orders. Marketplace amount is the recorded order amount; store amount is the WooCommerce order total.
       </p>
     </div>
   );

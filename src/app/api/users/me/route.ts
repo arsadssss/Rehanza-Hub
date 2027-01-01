@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { sql } from '@/lib/db';
+import bcrypt from 'bcryptjs';
 import { ensureUserProfileColumns, type UserProfile } from '@/lib/user-profile';
 
 export const revalidate = 0;
@@ -107,6 +108,16 @@ export async function PATCH(request: Request) {
           { success: false, message: 'This email is already used by another user.' },
           { status: 409 }
         );
+      }
+      const [current] = await sql`SELECT email, password FROM public.users WHERE id = ${userId} LIMIT 1`;
+      if (current && String(current.email).toLowerCase() !== email.toLowerCase()) {
+        const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+        if (!currentPassword || !(await bcrypt.compare(currentPassword, current.password))) {
+          return NextResponse.json(
+            { success: false, message: 'Enter your current password to change login email.' },
+            { status: 400 }
+          );
+        }
       }
       updates.email = email;
     }

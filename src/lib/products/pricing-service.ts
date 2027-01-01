@@ -12,6 +12,8 @@ export const PRICING_PLATFORMS: PricingPlatform[] = ['Amazon', 'Flipkart', 'Mees
 
 export interface PricingEntry {
   id: number;
+  account: string;
+  updatedAt: string | null;
   platform: string;
   product: string;
   variant: string;
@@ -28,6 +30,7 @@ export interface PricingEntry {
 }
 
 export interface PricingEntryInput {
+  account?: string;
   platform?: string;
   product?: string;
   variant?: string;
@@ -68,6 +71,12 @@ export function ensurePricingTable(): Promise<boolean> {
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
           )`;
         await sql`ALTER TABLE pricing_entries ADD COLUMN IF NOT EXISTS mrp NUMERIC`;
+        await sql`ALTER TABLE pricing_entries ADD COLUMN IF NOT EXISTS account TEXT NOT NULL DEFAULT 'Both Accounts'`;
+        await sql`
+          CREATE TABLE IF NOT EXISTS pricing_deleted_keys (
+            key TEXT PRIMARY KEY,
+            deleted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )`;
         // Versioned seed sync (17 Dec 2026): rename old variant labels, insert
         // missing seed rows, and fill only NULL mrp/bank/profit/margin on
         // existing rows. Values the owner edited are never overwritten.
@@ -77,17 +86,20 @@ export function ensurePricingTable(): Promise<boolean> {
         await sql`
           UPDATE pricing_entries SET variant = 'Without Ads + Promo'
           WHERE variant IN ('Bina Ads + Promo')`;
-        const existing = await sql`SELECT id, platform, product, variant, pack, mrp, bank, profit, margin, sort_order FROM pricing_entries`;
-        const byKey = new Map(existing.map((r: any) => [`${r.platform}|${r.product}|${r.variant}|${r.pack}`, r]));
+        const existing = await sql`SELECT id, account, platform, product, variant, pack, mrp, bank, profit, margin, sort_order FROM pricing_entries`;
+        const deleted = await sql`SELECT key FROM pricing_deleted_keys`.catch(() => []);
+        const deletedKeys = new Set((deleted || []).map((r: any) => String(r.key)));
+        const byKey = new Map(existing.map((r: any) => [`${r.account || 'Both Accounts'}|${r.platform}|${r.product}|${r.variant}|${r.pack}`, r]));
         let order = existing.reduce((m: number, r: any) => Math.max(m, Number(r.sort_order ?? -1)), -1) + 1;
         const writes: any[] = [];
         for (const platform of PRICING_PLATFORMS) {
           for (const group of PRICING[platform]) {
             for (const row of group.rows) {
-              const margin = row.profit !== null && row.bank ? Math.round((row.profit / row.bank) * 100) : null;
-              const found: any = byKey.get(`${platform}|${group.product}|${group.variant}|${row.pack}`);
-              if (!found) {
-                writes.push(sql`INSERT INTO pricing_entries (platform, product, variant, source, pack, cost, price, mrp, bank, profit, margin, note, sort_order) VALUES (${platform}, ${group.product}, ${group.variant}, ${group.source}, ${row.pack}, ${row.cost}, ${row.price}, ${row.mrp ?? null}, ${row.bank}, ${row.profit}, ${margin}, ${row.note || null}, ${order++})`);
+              const margin = row.profit !== null && row.bank && row.bank > row.profit ? Math.round((row.profit / (row.bank - row.profit)) * 100) : null;
+              const seedKey = `Both Accounts|${platform}|${group.product}|${group.variant}|${row.pack}`;
+              const found: any = byKey.get(seedKey);
+              if (!found && !deletedKeys.has(seedKey)) {
+                writes.push(sql`INSERT INTO pricing_entries (account, platform, product, variant, source, pack, cost, price, mrp, bank, profit, margin, note, sort_order) VALUES (${'Both Accounts'}, ${platform}, ${group.product}, ${group.variant}, ${group.source}, ${row.pack}, ${row.cost}, ${row.price}, ${row.mrp ?? null}, ${row.bank}, ${row.profit}, ${margin}, ${row.note || null}, ${order++})`);
               } else if (found.mrp == null || found.bank == null || found.profit == null || found.margin == null) {
                 writes.push(sql`UPDATE pricing_entries SET mrp = COALESCE(mrp, ${row.mrp ?? null}), bank = COALESCE(bank, ${row.bank}), profit = COALESCE(profit, ${row.profit}), margin = COALESCE(margin, ${margin}) WHERE id = ${found.id}`);
               }
@@ -110,6 +122,8 @@ function toEntry(r: any): PricingEntry {
   const num = (v: any) => (v === null || v === undefined ? null : Number(v));
   return {
     id: Number(r.id),
+    account: r.account || 'Both Accounts',
+    updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : null,
     platform: r.platform,
     product: r.product,
     variant: r.variant || '',
@@ -132,6 +146,18 @@ export async function getPricingEntries(): Promise<PricingEntry[]> {
     SELECT * FROM pricing_entries
     ORDER BY sort_order ASC, id ASC`;
   return rows.map(toEntry);
+}
+
+function deriveProfitMargin(input: PricingEntryInput, current?: PricingEntry) {
+  const bank = input.bank !== undefined ? cleanNum(input.bank) : current?.bank ?? null;
+  const cost = input.cost !== undefined ? cleanNum(input.cost) : current?.cost ?? null;
+  const profit = input.profit !== undefined && input.profit !== null
+    ? cleanNum(input.profit)
+    : bank !== null && cost !== null ? Math.round((bank - cost) * 100) / 100 : current?.profit ?? null;
+  const margin = profit !== null && bank !== null && bank > profit
+    ? Math.round((profit / (bank - profit)) * 100)
+    : input.margin !== undefined ? cleanNum(input.margin) : current?.margin ?? null;
+  return { profit, margin };
 }
 
 function cleanNum(v: unknown): number | null {
@@ -160,12 +186,12 @@ export async function createPricingEntry(input: PricingEntryInput): Promise<Pric
   const sortOrder = (maxRows[0]?.m ?? -1) + 1;
   const rows = await sql`
     INSERT INTO pricing_entries
-      (platform, product, variant, source, pack, cost, price, mrp, bank, profit, margin, note, sort_order)
+      (account, platform, product, variant, source, pack, cost, price, mrp, bank, profit, margin, note, sort_order)
     VALUES
-      (${String(input.platform).trim()}, ${String(input.product).trim()},
+      (${input.account?.trim() || 'Both Accounts'}, ${String(input.platform).trim()}, ${String(input.product).trim()},
        ${String(input.variant || '').trim()}, ${input.source?.trim() || 'Manual'},
        ${String(input.pack).trim()}, ${cleanNum(input.cost)}, ${cleanNum(input.price)}, ${cleanNum(input.mrp)},
-       ${cleanNum(input.bank)}, ${cleanNum(input.profit)}, ${cleanNum(input.margin)},
+       ${cleanNum(input.bank)}, ${deriveProfitMargin(input).profit}, ${deriveProfitMargin(input).margin},
        ${input.note?.trim() || null}, ${sortOrder})
     RETURNING *`;
   return toEntry(rows[0]);
@@ -179,6 +205,7 @@ export async function updatePricingEntry(id: number, input: PricingEntryInput): 
   const c = toEntry(current[0]);
   const rows = await sql`
     UPDATE pricing_entries SET
+      account = ${input.account !== undefined ? input.account.trim() || 'Both Accounts' : c.account},
       platform = ${input.platform !== undefined ? String(input.platform).trim() : c.platform},
       product = ${input.product !== undefined ? String(input.product).trim() : c.product},
       variant = ${input.variant !== undefined ? String(input.variant).trim() : c.variant},
@@ -188,8 +215,8 @@ export async function updatePricingEntry(id: number, input: PricingEntryInput): 
       price = ${input.price !== undefined ? cleanNum(input.price) : c.price},
       mrp = ${input.mrp !== undefined ? cleanNum(input.mrp) : c.mrp},
       bank = ${input.bank !== undefined ? cleanNum(input.bank) : c.bank},
-      profit = ${input.profit !== undefined ? cleanNum(input.profit) : c.profit},
-      margin = ${input.margin !== undefined ? cleanNum(input.margin) : c.margin},
+      profit = ${deriveProfitMargin(input, c).profit},
+      margin = ${deriveProfitMargin(input, c).margin},
       note = ${input.note !== undefined ? input.note?.trim() || null : c.note},
       updated_at = NOW()
     WHERE id = ${id}
@@ -199,5 +226,11 @@ export async function updatePricingEntry(id: number, input: PricingEntryInput): 
 
 export async function deletePricingEntry(id: number): Promise<void> {
   await ensurePricingTable();
+  const rows = await sql`SELECT account, platform, product, variant, pack FROM pricing_entries WHERE id = ${id}`;
+  if (rows[0]) {
+    const r = rows[0];
+    const key = `${r.account || 'Both Accounts'}|${r.platform}|${r.product}|${r.variant}|${r.pack}`;
+    await sql`INSERT INTO pricing_deleted_keys (key) VALUES (${key}) ON CONFLICT (key) DO NOTHING`;
+  }
   await sql`DELETE FROM pricing_entries WHERE id = ${id}`;
 }

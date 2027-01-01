@@ -92,15 +92,15 @@ export async function GET(request: NextRequest) {
       const rows = await sql`
         SELECT id, name
         FROM accounts
-        WHERE name ~* '^\s*rehanza\s*$' OR name ~* 'shop|lifestyle|home|official'
-        ORDER BY (CASE WHEN name ILIKE '%rehanza%' OR name ILIKE '%fashion%' THEN 0 ELSE 1 END), name ASC
+        WHERE LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop', 'rehanza lifestyle')
+        ORDER BY CASE WHEN LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop') THEN 0 ELSE 1 END, name ASC
       `;
       accounts = (rows || [])
         .filter((a: any) => a.id)
         .map((a: any) => ({
           id: String(a.id),
           // DB naam "Rehanza" = Shop account, "Rehanza Lifestyle" = Lifestyle.
-          label: /lifestyle/i.test(String(a.name || '')) ? 'Rehanza Lifestyle' : 'Rehanza Shop',
+          label: ['rehanza', 'rehanza shop'].includes(String(a.name || '').trim().toLowerCase()) ? 'Rehanza Shop' : 'Rehanza Lifestyle',
         }));
     } catch (err) {
       console.error('Combined dashboard accounts fetch failed:', err);
@@ -152,6 +152,7 @@ export async function GET(request: NextRequest) {
         accountLabel: account.label,
         platform,
         summary,
+        partial: r.status === 'rejected',
         period: summary?.period || null,
       };
     });
@@ -166,6 +167,7 @@ export async function GET(request: NextRequest) {
         accountLabel: account.label,
         platform,
         dailyTrends: r.status === 'fulfilled' ? r.value : [],
+        partial: r.status === 'rejected',
       };
     });
 

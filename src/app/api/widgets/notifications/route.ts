@@ -86,10 +86,11 @@ export async function GET(request: Request) {
   try {
     await ensureMarketplaceOrdersTable();
     const problemOrders = await sql`
-      SELECT id, platform, order_id, product, amount, status,
+      SELECT id, platform, account, order_id, product, amount, status,
              created_at, updated_at
       FROM marketplace_orders
       WHERE status IN ('Cancelled', 'RTO', 'Return')
+        AND COALESCE(updated_at, created_at) >= NOW() - INTERVAL '7 days'
       ORDER BY updated_at DESC, id DESC
       LIMIT 5`;
     for (const row of problemOrders) {
@@ -104,7 +105,7 @@ export async function GET(request: Request) {
           : isReturn
             ? `${row.platform} order return`
             : `${row.platform} order cancelled`,
-        description: row.product ? String(row.product) : '',
+        description: [row.account, row.product].filter(Boolean).join(' · '),
         orderId: row.order_id ? String(row.order_id) : null,
         amount: row.amount != null ? Number(row.amount) : null,
         createdAt: new Date(row.updated_at || row.created_at).toISOString(),

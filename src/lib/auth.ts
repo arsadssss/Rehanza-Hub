@@ -3,6 +3,8 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { sql } from "@/lib/db";
 
+const loginAttempts = new Map<string, { count: number; lockedUntil: number }>();
+
 export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
@@ -24,6 +26,9 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.email || !credentials?.password) {
           return null;
         }
+        const attemptKey = credentials.email.trim().toLowerCase();
+        const attempt = loginAttempts.get(attemptKey);
+        if (attempt && attempt.lockedUntil > Date.now()) return null;
 
         try {
           const users = await sql`
@@ -35,14 +40,19 @@ export const authOptions: NextAuthOptions = {
 
           const user = users[0];
 
-          if (!user) return null;
+          const isValid = user
+            ? await bcrypt.compare(credentials.password, user.password)
+            : false;
 
-          const isValid = await bcrypt.compare(
-            credentials.password,
-            user.password
-          );
-
-          if (!isValid) return null;
+          if (!user || !isValid) {
+            const nextCount = (loginAttempts.get(attemptKey)?.count || 0) + 1;
+            loginAttempts.set(attemptKey, {
+              count: nextCount,
+              lockedUntil: nextCount >= 5 ? Date.now() + 15 * 60 * 1000 : 0,
+            });
+            return null;
+          }
+          loginAttempts.delete(attemptKey);
 
           return {
             id: user.id.toString(),

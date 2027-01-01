@@ -27,8 +27,8 @@ export type ProductTypeKey = (typeof PRODUCT_TYPES)[number]['key'];
 
 /** Shops matched by account name (accounts table has id + name only). */
 export const SHOP_DEFS = [
-  { key: 'shop', label: 'Rehanza Shop', email: 'rehanza.shop@gmail.com', match: /^\s*rehanza\s*$|shop/i },
-  { key: 'lifestyle', label: 'Rehanza Lifestyle', email: 'rehanzaofficial@gmail.com', match: /lifestyle|home|official/i },
+  { key: 'shop', label: 'Rehanza Shop', email: 'rehanza.shop@gmail.com', match: /^\s*rehanza(\s+shop)?\s*$/i },
+  { key: 'lifestyle', label: 'Rehanza Lifestyle', email: 'rehanzaofficial@gmail.com', match: /^\s*rehanza\s+lifestyle\s*$/i },
 ] as const;
 export type ShopKey = (typeof SHOP_DEFS)[number]['key'];
 
@@ -262,23 +262,34 @@ export async function getListings(filters: ListingFilters) {
     params,
   );
 
-  // Unfiltered counts for tabs/pills (new listings only).
+  // Cross-filtered counts: each dimension respects the other filters + search.
   const countRows = await sql`
-    SELECT platform, product_type, account_id::text AS account_id, COUNT(*)::int AS count
+    SELECT platform, product_type, account_id::text AS account_id, sku, title
       FROM product_skus
-     WHERE product_type IN ('bottle','juicer','makhana')
-     GROUP BY platform, product_type, account_id`;
+     WHERE product_type IN ('bottle','juicer','makhana')`;
+  const selectedAccount = filters.account && filters.account !== 'all'
+    ? resolveAccount(accounts, filters.account) : null;
+  const query = filters.search?.trim().toLowerCase() || '';
+  const matches = (c: any, except: 'platform' | 'type' | 'account' | 'none') => {
+    if (except !== 'platform' && platform && c.platform !== platform) return false;
+    if (except !== 'type' && type && c.product_type !== type) return false;
+    if (except !== 'account' && filters.account && filters.account !== 'all' && c.account_id !== selectedAccount?.id) return false;
+    if (query && !`${c.sku || ''} ${c.title || ''}`.toLowerCase().includes(query)) return false;
+    return true;
+  };
   const byPlatform: Record<string, number> = {};
   const byType: Record<string, number> = {};
   const byShop: Record<string, number> = {};
   let total = 0;
   for (const c of countRows) {
-    total += c.count;
-    byPlatform[c.platform] = (byPlatform[c.platform] || 0) + c.count;
-    byType[c.product_type] = (byType[c.product_type] || 0) + c.count;
-    const account = accounts.find((a) => a.id === c.account_id);
-    const key = account ? shopForAccount(account.name).key : null;
-    if (key) byShop[key] = (byShop[key] || 0) + c.count;
+    if (matches(c, 'none')) total += 1;
+    if (matches(c, 'platform')) byPlatform[c.platform] = (byPlatform[c.platform] || 0) + 1;
+    if (matches(c, 'type')) byType[c.product_type] = (byType[c.product_type] || 0) + 1;
+    if (matches(c, 'account')) {
+      const account = accounts.find((a) => a.id === c.account_id);
+      const key = account ? shopForAccount(account.name).key : null;
+      if (key) byShop[key] = (byShop[key] || 0) + 1;
+    }
   }
 
   return {
@@ -335,13 +346,14 @@ export async function upsertListing(input: ListingInput, source = 'manual') {
      WHERE account_id::text = ${account.id} AND platform = ${platform}
        AND LOWER(sku) = LOWER(${sku})`;
 
+  const has = (key: keyof ListingInput) => Object.prototype.hasOwnProperty.call(input, key);
   const fields = {
     title: input.title?.trim() || null,
     variant: input.variant?.trim() || null,
     price: input.price ?? null,
     mrp: input.mrp ?? null,
     stock: input.stock ?? null,
-    status: input.status?.trim() || 'Active',
+    status: input.status?.trim() || null,
     listingUrl: input.listingUrl?.trim() || null,
     imageUrl: input.imageUrl?.trim() || null,
   };
@@ -349,15 +361,15 @@ export async function upsertListing(input: ListingInput, source = 'manual') {
   if (existing) {
     const [row] = await sql`
       UPDATE product_skus SET
-        title = COALESCE(${fields.title}, title),
+        title = CASE WHEN ${has('title')} THEN ${fields.title} ELSE title END,
         product_type = ${type},
-        variant = COALESCE(${fields.variant}, variant),
-        price = COALESCE(${fields.price}, price),
-        mrp = COALESCE(${fields.mrp}, mrp),
-        stock = COALESCE(${fields.stock}, stock),
-        listing_status = ${fields.status},
-        listing_url = COALESCE(${fields.listingUrl}, listing_url),
-        image_url = COALESCE(${fields.imageUrl}, image_url),
+        variant = CASE WHEN ${has('variant')} THEN ${fields.variant} ELSE variant END,
+        price = CASE WHEN ${has('price')} THEN ${fields.price} ELSE price END,
+        mrp = CASE WHEN ${has('mrp')} THEN ${fields.mrp} ELSE mrp END,
+        stock = CASE WHEN ${has('stock')} THEN ${fields.stock} ELSE stock END,
+        listing_status = COALESCE(${fields.status}, listing_status),
+        listing_url = CASE WHEN ${has('listingUrl')} THEN ${fields.listingUrl} ELSE listing_url END,
+        image_url = CASE WHEN ${has('imageUrl')} THEN ${fields.imageUrl} ELSE image_url END,
         source = ${source},
         updated_at = NOW()
       WHERE id::text = ${existing.id}
@@ -374,7 +386,7 @@ export async function upsertListing(input: ListingInput, source = 'manual') {
       main_product_id, assignment_status, last_discovered_at, created_at, updated_at
     ) VALUES (
       ${account.id}, ${sku}, ${fields.title}, ${platform}, ${type}, ${fields.variant},
-      ${fields.price}, ${fields.mrp}, ${fields.stock}, ${fields.status},
+      ${fields.price}, ${fields.mrp}, ${fields.stock}, ${fields.status || 'Active'},
       ${fields.listingUrl}, ${fields.imageUrl}, ${source},
       0, 0, 0, 0, 0, 0, NULL, 'manually_assigned', NOW(), NOW(), NOW()
     )
@@ -386,8 +398,12 @@ export async function updateListing(id: string, input: ListingInput) {
   const { error, platform, type } = validateInput(input);
   if (error) throw new Error(error);
   await ensureProductListingColumns();
+  const accounts = await getAccounts();
+  const account = input.account ? resolveAccount(accounts, input.account) : null;
+  if (input.account && !account) throw new Error('Account not found — use Rehanza Shop or Rehanza Lifestyle');
   const [row] = await sql`
     UPDATE product_skus SET
+      account_id = COALESCE(${account?.id ?? null}, account_id),
       sku = ${input.sku.trim()},
       title = ${input.title?.trim() || null},
       platform = ${platform},

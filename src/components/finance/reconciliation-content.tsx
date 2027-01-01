@@ -97,25 +97,14 @@ export function ReconciliationContent() {
           const json = await res.json();
           if (json.success && Array.isArray(json.data)) {
             const list = json.data
-              .filter((a: any) => {
-                const n = String(a.name || '').toLowerCase();
-                return n === 'rehanza' || n.includes('lifestyle');
-              })
+              .filter((a: any) => /^\s*rehanza(\s+(shop|lifestyle))?\s*$/i.test(String(a.name || '')))
               .map((a: any) => ({ id: String(a.id), name: String(a.name) }))
               .sort((a: any, b: any) =>
                 a.name.toLowerCase().includes('lifestyle') ? 1 : -1
               );
             setAccounts(list);
-            // Reconciliation data lives on the Lifestyle account; open on
-            // it by default unless the user already picked an account.
-            const lifestyle = list.find((a: any) =>
-              a.name.toLowerCase().includes('lifestyle')
-            );
-            if (lifestyle && !accountTouchedRef.current) {
-              setStoredAccount(lifestyle);
-              setActiveAccountId(lifestyle.id);
-              setActiveAccountName(lifestyle.name);
-            }
+            // Keep the account Sir selected globally. Opening Reconciliation
+            // must not silently switch Finance Overview to another account.
           }
         }
       } catch {
@@ -297,10 +286,10 @@ export function ReconciliationContent() {
             </span>
             <span className="text-[11px] font-medium tracking-wide">
               {engineStatus === 'error'
-                ? 'Engine Inactive'
+                ? 'Data unavailable'
                 : engineStatus === 'processing'
-                ? 'Engine Processing'
-                : 'Engine Active'}
+                ? 'Loading data'
+                : 'Data loaded'}
             </span>
           </div>
 
@@ -384,6 +373,9 @@ export function ReconciliationContent() {
         <>
           {/* 0. PROFIT & LOSS — month-wise, combined + separate filters */}
           <ProfitLossSection
+            key={`${platform}-${activeAccountId}`}
+            initialPlatform={platform}
+            initialAccountId={activeAccountId}
             accounts={
               accounts.length > 0
                 ? accounts
