@@ -32,9 +32,25 @@ export async function GET(request: NextRequest) {
     } catch {
       // Ignored if called outside NextAuth context
     }
-    const accountId = request.headers.get('x-account-id') || (session?.user as any)?.accountId;
-
-    if (!accountId) {
+    const headerAccountId = request.headers.get('x-account-id') || (session?.user as any)?.accountId;
+    const { searchParams: earlyParams } = new URL(request.url);
+    const accountParam = earlyParams.get('account') || 'all';
+    const platformParam = earlyParams.get('platform') || 'all';
+    const PLATFORMS = ['Meesho', 'Flipkart', 'Amazon', 'Myntra'] as const;
+    if (platformParam !== 'all' && !PLATFORMS.includes(platformParam as any)) {
+      return NextResponse.json({ success: false, message: 'Invalid platform' }, { status: 400 });
+    }
+    const platforms = platformParam === 'all' ? [...PLATFORMS] : [platformParam as typeof PLATFORMS[number]];
+    let accountIds: string[] = [];
+    if (accountParam !== 'all') {
+      accountIds = [accountParam];
+    } else {
+      const { sql } = await import('@/lib/db');
+      const rows = await sql`SELECT id, name FROM accounts WHERE LOWER(name) IN ('rehanza', 'rehanza shop', 'rehanza lifestyle')`;
+      accountIds = rows.map((r: any) => String(r.id));
+      if (!accountIds.length && headerAccountId) accountIds = [headerAccountId];
+    }
+    if (!accountIds.length) {
       return NextResponse.json(
         { success: false, message: 'Account context missing. Please select an active account.' },
         { status: 400 }
@@ -84,7 +100,7 @@ export async function GET(request: NextRequest) {
     };
 
     // 4. Generate management analytics
-    const report = await generateManagementReport(accountId, filter);
+    const report = await generateManagementReport(accountIds, filter, platforms as any);
 
     // 5. Build response with strategic report plus backwards-compatible aliases
     return NextResponse.json(
@@ -97,7 +113,7 @@ export async function GET(request: NextRequest) {
         totalReturns: report.returnRtoDamage.returnOrders,
         netProfit: report.summaryParity.finalPayoutNetProfit,
         returnRate: report.returnRtoDamage.returnRate,
-        scope: 'Meesho reconciliation only · selected account',
+        scope: `${platformParam === 'all' ? 'All platforms' : platformParam} · ${accountParam === 'all' ? 'Both accounts' : 'Selected account'}`,
       },
       { status: 200 }
     );

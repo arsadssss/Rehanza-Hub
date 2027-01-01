@@ -84,6 +84,17 @@ export default function PricingSection() {
   const [platform, setPlatform] = useState<PricingPlatform>('Amazon');
   const [account, setAccount] = useState('Both Accounts');
   const [entries, setEntries] = useState<Entry[] | null>(null);
+  const [costRules, setCostRules] = useState({ packingCost: 20, promoAdsCost: 20, returnLoss: 20 });
+  useEffect(() => {
+    apiFetch('/api/settings').then(r => r.json()).then(j => {
+      const pr = j?.profit_rules || {}; const rr = j?.return_rules || {};
+      setCostRules({
+        packingCost: Number(pr.packingCost) >= 0 && pr.packingCost !== undefined ? Number(pr.packingCost) : 20,
+        promoAdsCost: Number(pr.promoAdsCost) >= 0 && pr.promoAdsCost !== undefined ? Number(pr.promoAdsCost) : 20,
+        returnLoss: Number(rr.restockableFixedLoss) >= 0 && rr.restockableFixedLoss !== undefined ? Number(rr.restockableFixedLoss) : 20,
+      });
+    }).catch(() => {});
+  }, []);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [variantSel, setVariantSel] = useState<Record<string, string>>({});
   const [packSel, setPackSel] = useState<Record<string, number>>({});
@@ -412,7 +423,7 @@ export default function PricingSection() {
       {details && (() => {
         const e = details.entry;
         const withAds = /with ads/i.test(details.variant);
-        const packaging = 20, ads = withAds ? 20 : 0, returns = 20;
+        const packaging = costRules.packingCost, ads = withAds ? costRules.promoAdsCost : 0, returns = costRules.returnLoss;
         const promo = withAds && e.price ? Math.round(e.price * 0.05) : 0;
         const feesShipping = e.price !== null && e.bank !== null
           ? Math.max(e.price - e.bank - promo, 0) : null;
@@ -452,7 +463,7 @@ export default function PricingSection() {
                 ))}
               </div>
               <p className="mt-3 text-[11px] font-semibold text-foreground/70">
-                Packaging, ads and returns are ₹20 each in the standing formula. Platform Fees &amp; Shipping = Listing Price − Settlement − Promo.
+                Packaging, ads and return costs come from Settings (Finance Rules). Platform Fees &amp; Shipping = Listing Price − Settlement − Promo.
                 {details.source ? ` Source: ${en(details.source)}.` : ''}
               </p>
             </div>

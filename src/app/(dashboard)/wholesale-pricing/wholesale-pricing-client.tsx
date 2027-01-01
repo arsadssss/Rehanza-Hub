@@ -48,6 +48,9 @@ const formSchema = z.object({
   product_name: z.string().min(1, "Product name is required"),
   min_quantity: z.coerce.number().min(1, "Minimum quantity must be at least 1"),
   wholesale_price: z.coerce.number().positive("Price must be positive"),
+  sku: z.string().optional(),
+  unit: z.string().optional(),
+  gst_rate: z.coerce.number().min(0).max(100).optional(),
 });
 
 type WholesaleTier = {
@@ -55,6 +58,9 @@ type WholesaleTier = {
   product_name: string;
   min_quantity: number;
   wholesale_price: number;
+  sku?: string | null;
+  unit?: string | null;
+  gst_rate?: number | null;
   added_by: string;
 };
 
@@ -165,7 +171,7 @@ export function WholesalePricingClient() {
         description: editingTier ? 'Wholesale pricing tier updated successfully.' : 'Wholesale pricing tier added successfully.',
       });
       
-      form.reset({ product_name: "", min_quantity: 1, wholesale_price: 0 });
+      form.reset({ product_name: "", min_quantity: 1, wholesale_price: 0, sku: "", unit: "units", gst_rate: 0 });
       setEditingTier(null);
       fetchData(searchTerm, sortOrder, 1);
       setPage(1);
@@ -302,6 +308,17 @@ export function WholesalePricingClient() {
                     />
                   </div>
                 </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {([["sku","SKU","e.g. SLBT-V1-P1","text"],["unit","Unit","units / kg","text"],["gst_rate","GST Rate (%)","0","number"]] as const).map(([name,label,ph,type]) => (
+                    <FormField key={name} control={form.control} name={name} render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground ml-1">{label}</FormLabel>
+                        <FormControl><Input type={type} placeholder={ph} className="text-sm font-medium" {...field} /></FormControl>
+                        <FormMessage className="text-[10px] font-bold" />
+                      </FormItem>
+                    )} />
+                  ))}
+                </div>
                 <div className="flex justify-end">
                   <Button 
                     type="submit" 
@@ -381,7 +398,7 @@ export function WholesalePricingClient() {
                         <TableCell className="font-bold text-sm px-6 py-5 text-foreground">{tier.product_name}</TableCell>
                         <TableCell className="text-center py-5">
                           <span className="px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase tracking-tighter">
-                            {tier.min_quantity}+ units
+                            {tier.min_quantity}+ {tier.unit || 'units'}{tier.sku ? ` · ${tier.sku}` : ''}{Number(tier.gst_rate) > 0 ? ` · GST ${tier.gst_rate}%` : ''}
                           </span>
                         </TableCell>
                         <TableCell className="text-right py-5">
@@ -406,7 +423,7 @@ export function WholesalePricingClient() {
                               form.reset({
                                 product_name: tier.product_name,
                                 min_quantity: tier.min_quantity,
-                                wholesale_price: tier.wholesale_price,
+                                wholesale_price: tier.wholesale_price, sku: tier.sku || '', unit: tier.unit || 'units', gst_rate: Number(tier.gst_rate) || 0,
                               });
                               window.scrollTo({ top: 0, behavior: 'smooth' });
                             }}

@@ -50,10 +50,13 @@ export default function AnalyticsReportsPage() {
 
   // Date Filter State — Default to 'all' to align with verified accounting batches
   const [filter, setFilter] = useState<ReconciliationDateFilter>({ range: 'all' });
+  const [accountFilter, setAccountFilter] = useState<string>('all');
+  const [platformFilter, setPlatformFilter] = useState<string>('all');
+  const [accounts, setAccounts] = useState<{id:string;name:string}[]>([]);
 
   // Fetch Management Report from Backend Engine
   const fetchReportData = useCallback(
-    async (targetAccountId?: string, activeFilter?: ReconciliationDateFilter) => {
+    async (targetAccountId?: string, activeFilter?: ReconciliationDateFilter, scope?: {account?: string; platform?: string}) => {
       const accId = targetAccountId || activeAccountId || getStoredAccountId();
       if (!accId) {
         setLoading(false);
@@ -70,9 +73,14 @@ export default function AnalyticsReportsPage() {
       if (f.year) params.set('year', f.year.toString());
       if (f.startDate) params.set('startDate', f.startDate);
       if (f.endDate) params.set('endDate', f.endDate);
+      params.set('account', scope?.account ?? accountFilter);
+      params.set('platform', scope?.platform ?? platformFilter);
 
       // Business Intelligence data (same account/date params as Dashboard used)
-      const qs = params.toString() ? `?${params.toString()}` : '';
+      const biParams = new URLSearchParams(params);
+      biParams.delete('account');
+      if ((scope?.platform ?? platformFilter) === 'all') biParams.delete('platform');
+      const qs = biParams.toString() ? `?${biParams.toString()}` : '';
       const biHeaders = { 'x-account-id': accId };
       Promise.allSettled([
         apiFetch(`/api/reconciliation/decision-engine${qs}`, { headers: biHeaders }),
@@ -128,7 +136,7 @@ export default function AnalyticsReportsPage() {
         setRefreshing(false);
       }
     },
-    [activeAccountId, filter, toast]
+    [activeAccountId, filter, toast, accountFilter, platformFilter]
   );
 
   // Eager Account Resolution
@@ -146,6 +154,7 @@ export default function AnalyticsReportsPage() {
       }
     }
     initAccount();
+    apiFetch('/api/accounts').then(r => r.json()).then(j => { if (j?.data) setAccounts(j.data); }).catch(() => {});
 
     const handleAccountChange = (e: any) => {
       const freshId = e?.detail?.id || getStoredAccountId();
@@ -167,6 +176,9 @@ export default function AnalyticsReportsPage() {
     setFilter(newFilter);
     fetchReportData(activeAccountId || undefined, newFilter);
   };
+
+  const handleAccountFilter = (v: string) => { setAccountFilter(v); fetchReportData(activeAccountId || undefined, filter, { account: v }); };
+  const handlePlatformFilter = (v: string) => { setPlatformFilter(v); fetchReportData(activeAccountId || undefined, filter, { platform: v }); };
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -203,13 +215,17 @@ export default function AnalyticsReportsPage() {
             variant="outline"
             className="h-7 px-3 rounded-full border border-emerald-500/30 bg-emerald-500/10 font-semibold text-xs text-emerald-600"
           >
-            Meesho reconciliation only · selected account
+            {platformFilter === 'all' ? 'All platforms' : platformFilter} · {accountFilter === 'all' ? 'Both accounts' : (accounts.find(a => a.id === accountFilter)?.name || 'Selected account')}
           </Badge>
           </div>
         </div>
 
         {/* Action Buttons & Period Pills */}
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto justify-start lg:justify-end">
+          <FilterSelect label="Account" className="sm:w-44" value={accountFilter} onChange={handleAccountFilter}
+            options={[{value:'all',label:'Both accounts'}, ...accounts.map(a => ({value:a.id,label:a.name}))]} />
+          <FilterSelect label="Platform" className="sm:w-44" value={platformFilter} onChange={handlePlatformFilter}
+            options={[{value:'all',label:'All platforms'},{value:'Meesho',label:'Meesho'},{value:'Flipkart',label:'Flipkart'},{value:'Amazon',label:'Amazon'},{value:'Myntra',label:'Myntra'}]} />
           <FilterSelect label="Date range" className="sm:w-44" value={filter.range === '7d' ? '7d' : filter.range === '30d' ? '30d' : filter.range === '90d' ? '90d' : 'all'} onChange={handleRangeSelect}
             options={[{value:'all',label:'All Time'},{value:'7d',label:'7 Days'},{value:'30d',label:'30 Days'},{value:'90d',label:'90 Days'}]} />
 

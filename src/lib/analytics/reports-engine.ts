@@ -9,6 +9,7 @@ import { sql } from '@/lib/db';
 import { calculateReconciliationFinancials, resolveDateFilter } from '@/lib/reconciliation/financial-calculator';
 import { calculateSkuAnalytics } from '@/lib/reconciliation/sku-analytics-calculator';
 import { calculateRiskScore, calculateOpportunityScore } from '@/lib/reconciliation/decision-engine';
+import type { ReconPlatform } from '@/lib/reconciliation/platform';
 import {
   FinancialSummary,
   SkuProfitabilityMetric,
@@ -282,16 +283,97 @@ function derivePriorFilter(
   return { range: 'all' };
 }
 
+
+async function getReturnDamageAllowance(): Promise<number> {
+  try {
+    const [row] = await sql`SELECT setting_value FROM app_settings WHERE setting_key = 'return_rules'`;
+    const v = typeof row?.setting_value === 'string' ? JSON.parse(row.setting_value) : row?.setting_value;
+    const n = Number(v?.restockableFixedLoss);
+    return Number.isFinite(n) && n >= 0 ? n : 40;
+  } catch { return 40; }
+}
+
+const ALL_PLATFORMS: ReconPlatform[] = ['Meesho', 'Flipkart', 'Amazon', 'Myntra'];
+
+function mergeFinancials(list: FinancialSummary[]): FinancialSummary {
+  const sum = (fn: (f: FinancialSummary) => number) => round2(list.reduce((a, f) => a + (fn(f) || 0), 0));
+  const orders = {
+    totalOrders: sum(f => f.orders.totalOrders), deliveredOrders: sum(f => f.orders.deliveredOrders),
+    shippedOrders: sum(f => f.orders.shippedOrders), exchangeOrders: sum(f => f.orders.exchangeOrders),
+    returnOrders: sum(f => f.orders.returnOrders), rtoOrders: sum(f => f.orders.rtoOrders),
+    cancelOrders: sum(f => f.orders.cancelOrders), awaitingPayment: sum(f => f.orders.awaitingPayment),
+    netOrders: sum(f => f.orders.netOrders),
+  };
+  const rate = (n: number) => orders.totalOrders > 0 ? round2((n / orders.totalOrders) * 100) : 0;
+  const costKeys = ['purchaseCost','packagingCost','shippingCost','returnShippingCost','tcs','tds','claims','recoveryFees','fixedFee','meeshoCommission','warehousingFee','adsCost','returnFilingCharge'] as const;
+  const costs: any = {};
+  for (const k of costKeys) costs[k] = sum(f => (f.costs as any)[k]);
+  const totalSales = sum(f => f.totalSalesInvoice);
+  return {
+    period: list[0]?.period || { from: null, to: null, label: 'All Time' },
+    totalSalesInvoice: totalSales,
+    settlementAmount: sum(f => f.settlementAmount),
+    averageOrderValue: orders.totalOrders > 0 ? round2(totalSales / orders.totalOrders) : 0,
+    gstRate: list[0]?.gstRate || 0,
+    gstInputAmount: sum(f => f.gstInputAmount),
+    orders: { ...orders, deliveredRate: rate(orders.deliveredOrders), shippedRate: rate(orders.shippedOrders),
+      exchangeRate: rate(orders.exchangeOrders), returnRate: rate(orders.returnOrders), rtoRate: rate(orders.rtoOrders), cancelRate: rate(orders.cancelOrders) },
+    costs,
+    orderLevelWorkingSheetProfit: sum(f => f.orderLevelWorkingSheetProfit),
+    a24NetCashflow: sum(f => f.a24NetCashflow),
+    finalPayoutNetProfit: sum(f => f.finalPayoutNetProfit),
+  };
+}
+
+function mergeSkuAnalytics(list: any[]): any {
+  const bySku = new Map<string, any>();
+  const daily = new Map<string, any>();
+  for (const res of list) {
+    for (const sku of res.skus || []) {
+      const key = `${sku.sku}|${sku.productName}`;
+      const cur = bySku.get(key) || { ...sku };
+      if (bySku.has(key)) {
+        for (const k of ['totalOrders','deliveredOrders','shippedOrders','exchangeOrders','returnOrders','rtoOrders','cancelOrders','netOrders','revenue','settlementAmount','purchaseCost','packagingCost','shippingCost','returnShippingCost','recoveryFees','claims','tcs','tds','fixedFee','commission','warehousingFee','profit'])
+          cur[k] = round2((cur[k] || 0) + (sku[k] || 0));
+      }
+      bySku.set(key, cur);
+    }
+    for (const d of res.dailyTrends || []) {
+      const cur = daily.get(d.date) || { date: d.date, orders: 0, revenue: 0, settlement: 0, profit: 0, returns: 0, rto: 0, delivered: 0 };
+      for (const k of ['orders','revenue','settlement','profit','returns','rto','delivered']) cur[k] = round2(cur[k] + (d[k] || 0));
+      daily.set(d.date, cur);
+    }
+  }
+  const skus = [...bySku.values()].map((s: any) => ({
+    ...s,
+    profitMargin: s.revenue > 0 ? round2((s.profit / s.revenue) * 100) : null,
+    returnRate: s.totalOrders > 0 ? round2((s.returnOrders / s.totalOrders) * 100) : 0,
+    rtoRate: s.totalOrders > 0 ? round2((s.rtoOrders / s.totalOrders) * 100) : 0,
+    deliveredRate: s.totalOrders > 0 ? round2((s.deliveredOrders / s.totalOrders) * 100) : 0,
+    cancelRate: s.totalOrders > 0 ? round2((s.cancelOrders / s.totalOrders) * 100) : 0,
+  }));
+  return { skus, dailyTrends: [...daily.values()].sort((a, b) => a.date.localeCompare(b.date)) };
+}
+
+async function aggregateFinancials(accountIds: string[], platforms: ReconPlatform[], filter?: ReconciliationDateFilter) {
+  const combos = accountIds.flatMap(a => platforms.map(pl => [a, pl] as const));
+  const results = await Promise.all(combos.map(([a, pl]) => calculateReconciliationFinancials(a, filter, pl).catch(() => null)));
+  return mergeFinancials(results.filter(Boolean) as FinancialSummary[]);
+}
+
 /**
  * Generates the complete Management & Analytical Reporting Suite
  */
 export async function generateManagementReport(
-  accountId: string,
-  filter?: ReconciliationDateFilter
+  accountId: string | string[],
+  filter?: ReconciliationDateFilter,
+  platforms: ReconPlatform[] = ALL_PLATFORMS
 ): Promise<ManagementReportResult> {
-  if (!accountId) {
+  const accountIds = (Array.isArray(accountId) ? accountId : [accountId]).filter(Boolean);
+  if (!accountIds.length) {
     throw new Error('Account context required for management report');
   }
+  const scopePlatforms = platforms.length ? platforms : ALL_PLATFORMS;
 
   // 1. Determine date boundaries of existing data in reconciliation_transactions
   const [dateRangeRes] = await sql`
@@ -300,17 +382,18 @@ export async function generateManagementReport(
       MAX(order_date)::timestamp as max_date,
       COUNT(*)::int as total_rows
     FROM reconciliation_transactions
-    WHERE account_id = ${accountId} AND platform = 'Meesho';
+    WHERE account_id::text = ANY(${accountIds}) AND platform = ANY(${scopePlatforms});
   `;
 
   const minDate = dateRangeRes?.min_date ? new Date(dateRangeRes.min_date) : new Date();
   const maxDate = dateRangeRes?.max_date ? new Date(dateRangeRes.max_date) : new Date();
 
   // 2. Fetch Current Period Financials & SKU Analytics in parallel
-  const [currentFinancials, currentSkuAnalytics] = await Promise.all([
-    calculateReconciliationFinancials(accountId, filter),
-    calculateSkuAnalytics(accountId, filter),
+  const [currentFinancials, skuResults] = await Promise.all([
+    aggregateFinancials(accountIds, scopePlatforms, filter),
+    Promise.all(accountIds.flatMap(a => scopePlatforms.map(pl => calculateSkuAnalytics(a, filter, pl).catch(() => null)))),
   ]);
+  const currentSkuAnalytics = mergeSkuAnalytics(skuResults.filter(Boolean));
 
   // 3. Derive and calculate Prior Period for Period-over-Period comparison
   const priorFilter = derivePriorFilter(filter, { minDate, maxDate });
@@ -319,7 +402,7 @@ export async function generateManagementReport(
   // Only calculate prior if different from current filter
   if (JSON.stringify(priorFilter) !== JSON.stringify(filter || { range: 'all' })) {
     try {
-      priorFinancials = await calculateReconciliationFinancials(accountId, priorFilter);
+      priorFinancials = await aggregateFinancials(accountIds, scopePlatforms, priorFilter);
     } catch {
       priorFinancials = null;
     }
@@ -443,7 +526,7 @@ export async function generateManagementReport(
   const disputedRange = resolveDateFilter(filter);
   const [disputedRes] = await sql`
     SELECT COUNT(*)::int as c FROM reconciliation_transactions
-    WHERE account_id = ${accountId} AND platform = 'Meesho'
+    WHERE account_id::text = ANY(${accountIds}) AND platform = ANY(${scopePlatforms})
       AND (payment <= 0 OR recovery_amount < 0)
       AND (${disputedRange.startDate}::timestamp IS NULL OR order_date >= ${disputedRange.startDate}::timestamp)
       AND (${disputedRange.endDate}::timestamp IS NULL OR order_date <= ${disputedRange.endDate}::timestamp);
@@ -460,7 +543,7 @@ export async function generateManagementReport(
   };
 
   // 7. SKU UNIT ECONOMICS & MARGIN TRAP DETECTION
-  const allSkus = currentSkuAnalytics.skus || [];
+  const allSkus: SkuProfitabilityMetric[] = currentSkuAnalytics.skus || [];
   const marginTraps: MarginTrapSku[] = [];
 
   for (const s of allSkus) {
@@ -500,7 +583,8 @@ export async function generateManagementReport(
   // RTO Loss: Forward courier + packaging wasted
   const estimatedRtoLoss = round2(ordersSummary.rtoOrders * (avgShipping + avgPackaging));
   // Return Loss: Forward courier + reverse courier + packaging + damage allowance (~₹40)
-  const estimatedReturnLoss = round2(ordersSummary.returnOrders * (avgShipping * 1.8 + avgPackaging + 40));
+  const damageAllowance = await getReturnDamageAllowance();
+  const estimatedReturnLoss = round2(ordersSummary.returnOrders * (avgShipping * 1.8 + avgPackaging + damageAllowance));
   const totalFailedDeliveryLoss = round2(estimatedRtoLoss + estimatedReturnLoss);
 
   const deliveryFailureRate = ordersSummary.totalOrders > 0
@@ -510,7 +594,7 @@ export async function generateManagementReport(
   const topReturnBleeders = allSkus
     .filter((s) => s.returnOrders > 0 || s.rtoOrders > 0)
     .map((s) => {
-      const loss = round2(s.returnOrders * (avgShipping * 1.8 + avgPackaging + 40) + s.rtoOrders * (avgShipping + avgPackaging));
+      const loss = round2(s.returnOrders * (avgShipping * 1.8 + avgPackaging + damageAllowance) + s.rtoOrders * (avgShipping + avgPackaging));
       return {
         sku: s.sku,
         productName: s.productName,
@@ -537,7 +621,7 @@ export async function generateManagementReport(
     estimatedRtoLoss,
     estimatedReturnLoss,
     totalFailedDeliveryLoss,
-    estimateAssumptions: `Estimate only: average shipping ₹${round2(avgShipping)}, average packaging ₹${round2(avgPackaging)}, return damage allowance ₹40 per return.`,
+    estimateAssumptions: `Estimate only: average shipping ₹${round2(avgShipping)}, average packaging ₹${round2(avgPackaging)}, return damage allowance ₹${damageAllowance} per return (Settings > Return Rules).`,
     topReturnBleeders,
   };
 
@@ -572,7 +656,7 @@ export async function generateManagementReport(
   };
 
   // 10. BUSINESS TRENDS & TRAJECTORY
-  const dailyTrends = currentSkuAnalytics.dailyTrends || [];
+  const dailyTrends: DailyFinancialMetric[] = currentSkuAnalytics.dailyTrends || [];
   const trajectoryDates: string[] = [];
   const trajectoryMargins: number[] = [];
   const trajectoryCostRatios: number[] = [];

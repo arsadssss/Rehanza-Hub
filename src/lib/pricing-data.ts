@@ -1,4 +1,4 @@
-// Updated pricing — 17 Dec 2026
+// Updated pricing — 1 Jan 2027 (Amazon/Flipkart Lifestyle bottle Low/Medium/High, Sir 31 Dec 2026)
 // Source: Makhana chat (17 Dec 2026, cost ₹600/kg, margin 10%),
 // Myntra/Amazon/Flipkart chats + live panel prices (17 Dec 2026),
 // Flipkart formula (memory): Total = cost + ₹60, Target = Total × 1.15,
@@ -67,7 +67,24 @@ function bothVariants(
 
 const bottlePacks = (prices: number[]) =>
   prices.map((price, i) => ({ pack: `Pack of ${i + 1}`, cost: 115 * (i + 1), withPrice: price }));
-const amazonBottle = bothVariants(bottlePacks([365, 580, 677, 823, 1091, 1356]));
+// Amazon Lifestyle bottle naye price (30 Dec 2026 live update): Low/Medium/High
+// Break-even: P1 267, P2 344, P3 477, P4 612, P5 802, P6 937. Profit = price - break-even.
+const ladder = (packs: {n:number; prices:number[]; breakEven?:number; kata?:number; mrp?:number}[]): PricingRow[] =>
+  packs.flatMap(({n, prices, breakEven, kata, mrp}) => prices.map((price, i) => {
+    const cost = 115 * n;
+    const label = ['Low','Medium','High'][i] || `Option ${i+1}`;
+    const profit = breakEven !== undefined ? price - breakEven : (price - (kata||0)) - (cost + 60);
+    const bank = breakEven !== undefined ? cost + 60 + profit : price - (kata||0);
+    return { pack: `Pack of ${n} · ${label}`, cost, price, mrp: mrp ?? Math.round(price * 2.5), bank, profit, note: 'Lifestyle listing price' };
+  }));
+const amazonBottleRows = ladder([
+  {n:1, prices:[299,319,336], breakEven:267},
+  {n:2, prices:[399,416,436], breakEven:344},
+  {n:3, prices:[549,565,586], breakEven:477},
+  {n:4, prices:[699,736,749], breakEven:612},
+  {n:5, prices:[899], breakEven:802},
+  {n:6, prices:[999,1049,1156], breakEven:937},
+]);
 const amazonJuicer = bothVariants([
   { pack: 'Big Juicer (Orange)', cost: 170, withPrice: 499 },
   { pack: 'Big Juicer (Green)', cost: 170, withPrice: 449 },
@@ -79,7 +96,15 @@ const flipkartPacks = (unitCost: number, packs: number[]) => packs.map((n) => {
   const seller = ((cost + 60) * 1.15) / 0.994;
   return { pack: `Pack of ${n}`, cost, withPrice: Math.round(seller + (n === 1 ? 66 : 83)), withBank: Math.round(seller), note: `Offer-proof ₹${Math.round((seller + (n === 1 ? 66 : 83)) / 0.9)}` };
 });
-const flipkartBottle = bothVariants(flipkartPacks(115, [1, 2, 3, 4, 5, 6]));
+// Flipkart Lifestyle bottle target (Sir 31 Dec 2026): Low/Medium/High, Pack of 5 listing nahi hai.
+// Kata (price-bank) panel se: P1 76, P2 95, P3 136, P4 137, P6 138.
+const flipkartBottleRows = ladder([
+  {n:1, prices:[279,299,319], kata:76, mrp:499},
+  {n:2, prices:[399,439,469], kata:95, mrp:899},
+  {n:3, prices:[570,589,629], kata:136, mrp:899},
+  {n:4, prices:[699,749,799], kata:137, mrp:1299},
+  {n:6, prices:[999,1049,1099], kata:138, mrp:1899},
+]);
 const flipkartJuicer = bothVariants([
   ...flipkartPacks(170, [1, 2, 3]),
   { pack: 'Mini Juicer', cost: 145, withPrice: Math.round(((145 + 60) * 1.15) / 0.994 + 66), withBank: Math.round(((145 + 60) * 1.15) / 0.994) },
@@ -107,7 +132,7 @@ const myntraJuicer = bothVariants([
   { pack: 'Mini Juicer', cost: 145, withPrice: Math.round((145 + 60) * 1.15) + 145, note: 'Formula price' },
 ], 1.92);
 
-export const PRICING_UPDATED = '17 Dec 2026';
+export const PRICING_UPDATED = '1 Jan 2027';
 
 export const PRICING: Record<PricingPlatform, PricingGroup[]> = {
   Amazon: [
@@ -131,12 +156,8 @@ export const PRICING: Record<PricingPlatform, PricingGroup[]> = {
       ], MRP_MAKHANA_AMAZON)
     },
     {
-      product: 'Water Steel Bottle', variant: 'With Ads + Promo', source: 'Amazon panel live price + formula bank/MRP, 17 Dec 2026',
-      rows: amazonBottle.withRows,
-    },
-    {
-      product: 'Water Steel Bottle', variant: 'Without Ads + Promo', source: 'Formula: cost+packaging+return, 15% margin',
-      rows: amazonBottle.withoutRows,
+      product: 'Water Steel Bottle', variant: 'Low / Medium / High (Lifestyle)', source: 'Amazon Lifestyle live price, 30 Dec 2026',
+      rows: amazonBottleRows,
     },
     {
       product: 'Manual Hand Juicer', variant: 'With Ads + Promo', source: 'Amazon panel live price + formula bank/MRP, 17 Dec 2026',
@@ -165,12 +186,8 @@ export const PRICING: Record<PricingPlatform, PricingGroup[]> = {
       ], MRP_MAKHANA)
     },
     {
-      product: 'Water Steel Bottle', variant: 'With Ads + Promo', source: 'Flipkart formula: (cost+60)x1.15/0.994+logistics',
-      rows: flipkartBottle.withRows,
-    },
-    {
-      product: 'Water Steel Bottle', variant: 'Without Ads + Promo', source: 'Formula: cost+packaging+return, 15% margin',
-      rows: flipkartBottle.withoutRows,
+      product: 'Water Steel Bottle', variant: 'Low / Medium / High (Lifestyle)', source: 'Flipkart Lifestyle target price, Sir 31 Dec 2026',
+      rows: flipkartBottleRows,
     },
     {
       product: 'Manual Hand Juicer', variant: 'With Ads + Promo', source: 'Flipkart formula: (cost+60)x1.15/0.994+logistics',

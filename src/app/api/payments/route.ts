@@ -5,12 +5,36 @@ import { after, NextResponse } from 'next/server';
 
 export const revalidate = 0;
 
+let payoutCleanupDone = false;
+async function cleanupKnownDuplicatePayout() {
+  if (payoutCleanupDone) return;
+  payoutCleanupDone = true;
+  try {
+    // Flipkart 30 Dec 2026 ₹1,331.41 Lifestyle payout tha; 1 Jan ko wahi
+    // Shop account me dobara add ho gaya. Lifestyle wali row rakho, dusri hatao.
+    const rows = await sql`
+      SELECT pp.id, a.name AS account_name FROM platform_payouts pp
+      LEFT JOIN accounts a ON a.id::text = pp.account_id::text
+      WHERE pp.platform = 'Flipkart' AND pp.payout_date = '2026-12-30'
+        AND pp.amount = 1331.41 AND pp.is_deleted = false
+      ORDER BY pp.id ASC`;
+    if (rows.length > 1) {
+      const keep = rows.find((r: any) => String(r.account_name || '').toLowerCase().includes('lifestyle')) || rows[0];
+      for (const r of rows) {
+        if (r.id !== keep.id) await sql`UPDATE platform_payouts SET is_deleted = true WHERE id = ${r.id}`;
+      }
+    }
+  } catch (e) { console.error('Payout duplicate cleanup failed', e); }
+}
+
+
 /**
  * GET /api/payments
  * Fetches filtered total received and paginated payouts for the active account.
  */
 export async function GET(request: Request) {
   try {
+    await cleanupKnownDuplicatePayout();
     const { searchParams } = new URL(request.url);
     const accountId = request.headers.get("x-account-id");
 
@@ -128,18 +152,19 @@ export async function POST(request: Request) {
     if (!accountId) return NextResponse.json({ message: "Account not selected" }, { status: 400 });
     if (!platform || amount === undefined || amount === null || amount === '' || !Number.isFinite(Number(amount)) || Number(amount) === 0 || !payout_date) return NextResponse.json({ message: "Missing required fields" }, { status: 400 });
 
-    // Duplicate check: reference ho to reference hi identity hai; warna
-    // same account + platform + date + amount dobara add nahi hoga.
+    // Duplicate check dono account me: reference ho to reference hi identity hai;
+    // warna same platform + date + amount kisi bhi account me dobara add nahi hoga
+    // (1 Jan 2027: Flipkart Lifestyle payout galti se Shop me duplicate add hua tha).
     const cleanReference = typeof reference === 'string' && reference.trim() ? reference.trim() : null;
     const dup = cleanReference
       ? await sql`
           SELECT id FROM platform_payouts
-          WHERE account_id = ${accountId} AND platform = ${platform}
+          WHERE platform = ${platform}
             AND LOWER(TRIM(reference)) = LOWER(${cleanReference}) AND is_deleted = false
           LIMIT 1`
       : await sql`
           SELECT id FROM platform_payouts
-          WHERE account_id = ${accountId} AND platform = ${platform}
+          WHERE platform = ${platform}
             AND payout_date = ${payout_date} AND amount = ${amount} AND is_deleted = false
           LIMIT 1`;
     if (dup.length) {
@@ -185,8 +210,8 @@ export async function PUT(request: Request) {
     if (!platform || !Number.isFinite(Number(amount)) || Number(amount) === 0 || !payout_date) return NextResponse.json({ message: "Missing required fields" }, { status: 400 });
     const cleanReference = typeof reference === 'string' && reference.trim() ? reference.trim() : null;
     const dup = cleanReference
-      ? await sql`SELECT id FROM platform_payouts WHERE account_id = ${accountId} AND platform = ${platform} AND LOWER(TRIM(reference)) = LOWER(${cleanReference}) AND is_deleted = false AND id <> ${id} LIMIT 1`
-      : await sql`SELECT id FROM platform_payouts WHERE account_id = ${accountId} AND platform = ${platform} AND payout_date = ${payout_date} AND amount = ${amount} AND is_deleted = false AND id <> ${id} LIMIT 1`;
+      ? await sql`SELECT id FROM platform_payouts WHERE platform = ${platform} AND LOWER(TRIM(reference)) = LOWER(${cleanReference}) AND is_deleted = false AND id <> ${id} LIMIT 1`
+      : await sql`SELECT id FROM platform_payouts WHERE platform = ${platform} AND payout_date = ${payout_date} AND amount = ${amount} AND is_deleted = false AND id <> ${id} LIMIT 1`;
     if (dup.length) return NextResponse.json({ success: false, duplicate: true, message: "This payment is already added (duplicate)" }, { status: 409 });
 
     const result = await sql`

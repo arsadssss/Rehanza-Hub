@@ -86,6 +86,14 @@ export function ensurePricingTable(): Promise<boolean> {
         await sql`
           UPDATE pricing_entries SET variant = 'Without Ads + Promo'
           WHERE variant IN ('Bina Ads + Promo')`;
+        // 1 Jan 2027 seed refresh (Sir order): Amazon/Flipkart Lifestyle bottle
+        // Low/Medium/High naye rate. Purani bottle rows ek baar hata kar nayi
+        // seed rows aayengi; marker ke baad owner edits kabhi overwrite nahi honge.
+        const marker = await sql`SELECT key FROM pricing_deleted_keys WHERE key = 'seed-refresh-2027-01-01-bottle-ladder'`;
+        if (!marker.length) {
+          await sql`DELETE FROM pricing_entries WHERE product = 'Water Steel Bottle' AND platform IN ('Amazon', 'Flipkart')`;
+          await sql`INSERT INTO pricing_deleted_keys (key) VALUES ('seed-refresh-2027-01-01-bottle-ladder') ON CONFLICT (key) DO NOTHING`;
+        }
         const existing = await sql`SELECT id, account, platform, product, variant, pack, mrp, bank, profit, margin, sort_order FROM pricing_entries`;
         const deleted = await sql`SELECT key FROM pricing_deleted_keys`.catch(() => []);
         const deletedKeys = new Set((deleted || []).map((r: any) => String(r.key)));

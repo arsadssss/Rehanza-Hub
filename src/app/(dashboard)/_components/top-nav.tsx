@@ -73,12 +73,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [photoKnown, setPhotoKnown] = useState(false);
   const [pendingTasks, setPendingTasks] = useState<{ id: string; task_name: string; task_date: string }[] | null>(null);
+  const [alerts, setAlerts] = useState<{ id: string; details: any }[] | null>(null);
+  const [notificationsOn, setNotificationsOn] = useState(true);
   const loadPendingTasks = async () => {
     try {
-      const res = await apiFetch('/api/tasks?status=Pending&pageSize=5');
-      const json = await res.json();
-      setPendingTasks(Array.isArray(json?.data) ? json.data : []);
-    } catch { setPendingTasks([]); }
+      const [settingsRes, tasksRes, alertsRes] = await Promise.allSettled([
+        apiFetch('/api/settings'), apiFetch('/api/tasks?status=Pending&pageSize=5'), apiFetch('/api/order-alerts'),
+      ]);
+      if (settingsRes.status === 'fulfilled') {
+        const j = await settingsRes.value.json().catch(() => ({}));
+        setNotificationsOn(j?.preferences?.notifications !== false);
+      }
+      if (tasksRes.status === 'fulfilled') {
+        const json = await tasksRes.value.json().catch(() => ({}));
+        setPendingTasks(Array.isArray(json?.data) ? json.data : []);
+      } else setPendingTasks([]);
+      if (alertsRes.status === 'fulfilled' && alertsRes.value.ok) {
+        const rows = await alertsRes.value.json().catch(() => []);
+        setAlerts(Array.isArray(rows) ? rows.slice(-10).reverse() : []);
+      } else setAlerts([]);
+    } catch { setPendingTasks([]); setAlerts([]); }
   };
 
   // Profile photo for the avatar (falls back to initial letter).
@@ -263,10 +277,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className="relative flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     <Bell className="h-[18px] w-[18px]" />
-                    {pendingTasks !== null && pendingTasks.length > 0 && (<span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />)}
+                    {notificationsOn && ((pendingTasks?.length || 0) > 0 || (alerts?.length || 0) > 0) && (<span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />)}
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-72 rounded-[1.25rem] p-2">
+                  {!notificationsOn ? (
+                    <p className="px-2 py-3 text-xs font-semibold text-muted-foreground">Notifications are off in Settings.</p>
+                  ) : (<>
+                  <DropdownMenuLabel className="text-xs font-black uppercase tracking-wider">
+                    Orders & Payouts{alerts ? ` (${alerts.length})` : ''}
+                  </DropdownMenuLabel>
+                  {alerts === null ? (
+                    <p className="px-2 py-3 text-xs font-semibold text-muted-foreground">Loading…</p>
+                  ) : alerts.length === 0 ? (
+                    <p className="px-2 py-3 text-xs font-semibold text-muted-foreground">No order or payout alerts today.</p>
+                  ) : alerts.map((a) => (
+                    <DropdownMenuItem key={a.id} asChild className="rounded-xl">
+                      <Link href={a.details?.kind === 'payout' ? '/finance?tab=payouts' : '/marketplace?tab=orders'} className="flex flex-col items-start gap-0.5">
+                        <span className="text-sm font-bold text-foreground">{a.details?.kind === 'payout' ? 'New payout' : 'New order'} · {a.details?.platform || ''}</span>
+                        <span className="text-[11px] font-semibold text-muted-foreground">{[a.details?.account, a.details?.product, a.details?.amount ? `₹${Number(a.details.amount).toLocaleString('en-IN')}` : ''].filter(Boolean).join(' · ')}</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
                   <DropdownMenuLabel className="text-xs font-black uppercase tracking-wider">
                     Pending Tasks{pendingTasks ? ` (${pendingTasks.length}${pendingTasks.length === 5 ? '+' : ''})` : ''}
                   </DropdownMenuLabel>
@@ -288,6 +321,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </DropdownMenuItem>
                     ))
                   )}
+                  </>)}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild className="rounded-xl">
                     <Link href="/tasks" className="text-sm font-black text-primary">View tasks →</Link>

@@ -9,6 +9,7 @@ import {
   deleteMarketplaceOrder,
   DuplicateOrderError,
 } from '@/lib/marketplace/orders-service';
+import { applyOrderStockChange } from '@/lib/inventory/inventory-service';
 
 export const revalidate = 0;
 
@@ -63,6 +64,10 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const order = await createMarketplaceOrder(body);
+    // Stock auto kam — Cancelled/RTO/Return order par nahi
+    if (!['Cancelled', 'RTO', 'Return'].includes(order.status)) {
+      await applyOrderStockChange({ accountName: order.account, product: order.product, qty: order.qty, orderKey: `${order.platform}:${order.orderId}` });
+    }
     let alert = null;
     if (!['Cancelled', 'RTO', 'Return'].includes(order.status)) {
       try {
@@ -88,6 +93,9 @@ export async function PUT(request: NextRequest) {
     const id = Number(body.id);
     if (!id) throw new Error('Order id is required');
     const order = await updateMarketplaceOrder(id, body);
+    if (['Cancelled', 'RTO', 'Return'].includes(order.status)) {
+      await applyOrderStockChange({ accountName: order.account, product: order.product, qty: order.qty, orderKey: `${order.platform}:${order.orderId}`, restock: true });
+    }
     return NextResponse.json({ success: true, data: order });
   } catch (error: any) {
     return errorResponse(error, 'Could not update order');

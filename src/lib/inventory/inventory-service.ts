@@ -3,6 +3,54 @@ import { ensureInventorySchema } from './inventory-migration';
 
 export { ensureInventorySchema };
 
+export async function getDefaultLowStockThreshold(): Promise<number> {
+  try {
+    const [row] = await sql`SELECT setting_value FROM app_settings WHERE setting_key = 'inventory_settings'`;
+    const v = typeof row?.setting_value === 'string' ? JSON.parse(row.setting_value) : row?.setting_value;
+    const n = Number(v?.defaultLowStockThreshold);
+    return Number.isFinite(n) && n >= 0 ? n : 10;
+  } catch { return 10; }
+}
+
+/**
+ * Order aane par stock auto kam (Sir order 1 Jan 2027).
+ * SKU product naam/SKU se match ho aur inventory row ho tabhi kam hoga;
+ * movement notes me order key se duplicate decrement nahi hoga.
+ * Cancel/RTO/Return par restock=true se wapas jud jayega.
+ */
+export async function applyOrderStockChange(opts: {
+  accountName: string; product: string; qty: number; orderKey: string; restock?: boolean;
+}): Promise<boolean> {
+  try {
+    await ensureInventorySchema();
+    const [account] = await sql`SELECT id FROM accounts WHERE LOWER(name) = LOWER(${opts.accountName})
+      OR (${opts.accountName} ILIKE '%shop%' AND LOWER(name) IN ('rehanza', 'rehanza shop'))
+      LIMIT 1`;
+    if (!account) return false;
+    const accountId = String(account.id);
+    const note = `${opts.restock ? 'Restock' : 'Order'} ${opts.orderKey}`;
+    const [done] = await sql`SELECT id FROM inventory_movements WHERE account_id::text = ${accountId} AND notes = ${note} LIMIT 1`.catch(() => []);
+    if (done) return false;
+    // Product text me SKU ho sakta hai; inventory main_sku se match karo
+    const rows = await sql`SELECT id, main_sku, available_quantity, reserved_quantity, cost_price, location
+      FROM inventory WHERE account_id::text = ${accountId}`;
+    const productLower = opts.product.toLowerCase();
+    const inv = rows.find((r: any) => productLower.includes(String(r.main_sku).toLowerCase()))
+      || rows.find((r: any) => String(r.main_sku).toLowerCase() === productLower.trim());
+    if (!inv) return false;
+    const qty = Math.max(1, Number(opts.qty) || 1);
+    const prev = Number(inv.available_quantity || 0);
+    const next = opts.restock ? prev + qty : Math.max(0, prev - qty);
+    const reserved = opts.restock
+      ? Math.max(0, Number(inv.reserved_quantity || 0) - qty)
+      : Number(inv.reserved_quantity || 0) + Math.min(qty, prev);
+    await sql`UPDATE inventory SET available_quantity = ${next}, reserved_quantity = ${reserved}, updated_at = NOW() WHERE id = ${inv.id}`;
+    await sql`INSERT INTO inventory_movements (account_id, inventory_id, main_sku, movement_type, quantity, previous_quantity, new_quantity, cost_price, location, reason, notes)
+      VALUES (${accountId}, ${inv.id}, ${inv.main_sku}, ${opts.restock ? 'Stock In' : 'Stock Out'}, ${qty}, ${prev}, ${next}, ${inv.cost_price || 0}, ${inv.location || 'Main Warehouse'}, ${opts.restock ? 'Order cancelled/returned - restock' : 'Marketplace order'}, ${note})`.catch(() => null);
+    return true;
+  } catch (e) { console.error('applyOrderStockChange failed', e); return false; }
+}
+
 export interface InventoryItem {
   id: string;
   inventoryId?: string;
@@ -84,6 +132,7 @@ export async function getInventoryDataset(
   categories: string[];
 }> {
   await ensureInventorySchema();
+  const defaultThreshold = await getDefaultLowStockThreshold();
 
   // Teeno query ek dusre par nirbhar nahi hain — parallel chalao,
   // sequential 3 round trip ki jagah 1 round trip ka samay lagega.
@@ -200,7 +249,7 @@ export async function getInventoryDataset(
     const availableQuantity = inv ? Number(inv.available_quantity || 0) : 0;
     const reservedQuantity = inv ? Number(inv.reserved_quantity || 0) : 0;
     const totalQuantity = availableQuantity + reservedQuantity;
-    const reorderLevel = inv ? Number(inv.reorder_level || 10) : 10;
+    const reorderLevel = inv && Number(inv.reorder_level) > 0 ? Number(inv.reorder_level) : defaultThreshold;
     const location = inv?.location || 'Main Warehouse';
 
     // Cost Price determination:
@@ -250,7 +299,7 @@ export async function getInventoryDataset(
       const availableQuantity = Number(inv.available_quantity || 0);
       const reservedQuantity = Number(inv.reserved_quantity || 0);
       const totalQuantity = availableQuantity + reservedQuantity;
-      const reorderLevel = Number(inv.reorder_level || 10);
+      const reorderLevel = Number(inv.reorder_level) > 0 ? Number(inv.reorder_level) : defaultThreshold;
       const costPrice = Math.round(Number(inv.cost_price || 0) * 100) / 100;
       const inventoryValue = Math.round(availableQuantity * costPrice * 100) / 100;
 

@@ -5,12 +5,23 @@ import { authOptions } from '@/lib/auth';
 
 export const revalidate = 0;
 
+let wholesaleSchemaReady: Promise<void> | null = null;
+function ensureWholesaleColumns() {
+  wholesaleSchemaReady ??= (async () => {
+    await sql`ALTER TABLE wholesale_prices ADD COLUMN IF NOT EXISTS sku TEXT`;
+    await sql`ALTER TABLE wholesale_prices ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'units'`;
+    await sql`ALTER TABLE wholesale_prices ADD COLUMN IF NOT EXISTS gst_rate NUMERIC NOT NULL DEFAULT 0`;
+  })().catch(() => { wholesaleSchemaReady = null; });
+  return wholesaleSchemaReady;
+}
+
 /**
  * GET /api/wholesale
  * Returns wholesale pricing tiers for the active account with search, sort, and pagination.
  */
 export async function GET(request: Request) {
   try {
+    await ensureWholesaleColumns();
     const { searchParams } = new URL(request.url);
     const accountId = request.headers.get("x-account-id");
 
@@ -52,7 +63,7 @@ export async function GET(request: Request) {
     const dataQuery = `
       SELECT 
         id, 
-        product_name, 
+        product_name, sku, unit, gst_rate,
         min_quantity, 
         wholesale_price, 
         (SELECT name FROM users WHERE id = created_by) as added_by,
@@ -101,7 +112,8 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { product_name, min_quantity, wholesale_price } = body;
+    await ensureWholesaleColumns();
+    const { product_name, min_quantity, wholesale_price, sku, unit, gst_rate } = body;
 
     if (!product_name || product_name.trim() === "") {
       return NextResponse.json({ success: false, message: "Product name is required" }, { status: 400 });
@@ -125,8 +137,8 @@ export async function POST(request: Request) {
     }
 
     const result = await sql`
-      INSERT INTO wholesale_prices (product_name, min_quantity, wholesale_price, account_id, created_by)
-      VALUES (${product_name.trim()}, ${min_quantity}, ${wholesale_price}, ${accountId}, ${session.user.id})
+      INSERT INTO wholesale_prices (product_name, sku, unit, gst_rate, min_quantity, wholesale_price, account_id, created_by)
+      VALUES (${product_name.trim()}, ${sku?.trim() || null}, ${unit?.trim() || 'units'}, ${Number(gst_rate) || 0}, ${min_quantity}, ${wholesale_price}, ${accountId}, ${session.user.id})
       RETURNING *;
     `;
 
@@ -185,7 +197,8 @@ export async function PUT(request: Request) {
       return NextResponse.json({ success: false, message: "Unauthorized access" }, { status: 401 });
     }
     const body = await request.json();
-    const { id, product_name, min_quantity, wholesale_price } = body;
+    await ensureWholesaleColumns();
+    const { id, product_name, min_quantity, wholesale_price, sku, unit, gst_rate } = body;
     if (!id || !product_name?.trim() || Number(min_quantity) <= 0 || Number(wholesale_price) <= 0) {
       return NextResponse.json({ success: false, message: "Valid id, product name, quantity and price are required" }, { status: 400 });
     }
@@ -200,7 +213,7 @@ export async function PUT(request: Request) {
     }
     const result = await sql`
       UPDATE wholesale_prices
-      SET product_name = ${product_name.trim()}, min_quantity = ${min_quantity}, wholesale_price = ${wholesale_price}
+      SET product_name = ${product_name.trim()}, sku = ${sku?.trim() || null}, unit = ${unit?.trim() || 'units'}, gst_rate = ${Number(gst_rate) || 0}, min_quantity = ${min_quantity}, wholesale_price = ${wholesale_price}
       WHERE id = ${id} AND account_id = ${accountId}
       RETURNING *`;
     if (!result.length) return NextResponse.json({ success: false, message: "Tier not found or access denied" }, { status: 404 });

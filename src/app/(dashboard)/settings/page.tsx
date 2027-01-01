@@ -210,7 +210,7 @@ export default function SettingsPage() {
         <TabsContent value="business_config" role="region" aria-labelledby={undefined} aria-label="Business Config">
           <SettingsForm
             title="Business Config"
-            description="Business name and contact email are reference only. GST rate is used as reconciliation fallback."
+            description="GST rate is used as reconciliation fallback. Business name and email appear on reports."
             settingKey="business_config"
             initialData={settings.business_config!}
             schema={businessConfigSchema}
@@ -282,7 +282,7 @@ export default function SettingsPage() {
         <TabsContent value="finance_rules" role="region" aria-labelledby={undefined} aria-label="Finance Rules" className="space-y-6">
             <SettingsForm
                 title="Platform Charges"
-                description="Reference rates for each sales channel. Not used in automatic calculations yet."
+                description="Channel reference rates saved for pricing checks."
                 settingKey="platform_charges"
                 initialData={settings.platform_charges!}
                 schema={platformsSchema}
@@ -346,7 +346,7 @@ export default function SettingsPage() {
 
           <SettingsForm
             title="Profit & Cost Rules"
-            description="Reference only — not used in automatic calculations yet."
+            description="Used in Pricing break-even and Analytics return loss."
             settingKey="profit_rules"
             initialData={settings.profit_rules!}
             schema={profitRulesSchema}
@@ -395,7 +395,7 @@ export default function SettingsPage() {
 
           <SettingsForm
             title="Return Rules"
-            description="Reference only — not used in automatic calculations yet."
+            description="Used in Pricing break-even and Analytics return loss."
             settingKey="return_rules"
             initialData={settings.return_rules!}
             schema={returnRulesSchema}
@@ -430,7 +430,7 @@ export default function SettingsPage() {
         <TabsContent value="inventory_settings" role="region" aria-labelledby={undefined} aria-label="Inventory Settings">
             <SettingsForm
                 title="Inventory Settings"
-                description="Reference only — inventory uses each SKU reorder level, not this default yet."
+                description="Used as low-stock level when a SKU has no reorder level set."
                 settingKey="inventory_settings"
                 initialData={settings.inventory_settings!}
                 schema={inventorySchema}
@@ -445,7 +445,7 @@ export default function SettingsPage() {
                         <FormLabel>Default Low Stock Threshold</FormLabel>
                         <FormControl><Input type="number" {...field} /></FormControl>
                         <FormDescription>
-                            Reference threshold only. Current inventory low-stock status uses each SKU reorder level.
+                            SKUs without their own reorder level use this threshold for Low Stock.
                         </FormDescription>
                         <FormMessage />
                         </FormItem>
@@ -482,7 +482,7 @@ export default function SettingsPage() {
                             <FormItem className="flex flex-row items-center justify-between gap-4 rounded-[1.5rem] border border-border p-5 bg-muted/50">
                                 <div className="space-y-0.5 min-w-0">
                                     <FormLabel className="text-sm font-bold">In-App Notifications</FormLabel>
-                                    <FormDescription className="text-xs">Saved preference only — toast alerts are not controlled by this switch yet.</FormDescription>
+                                    <FormDescription className="text-xs">Controls the bell notifications (orders, payouts and tasks).</FormDescription>
                                 </div>
                                 <FormControl>
                                     <Switch
