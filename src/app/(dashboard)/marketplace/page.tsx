@@ -31,7 +31,7 @@ const WebsiteStoreContent = dynamic(
 );
 
 function MarketplacePageContent() {
-  const [view, setView] = useState<"all" | "store" | "orders">("store");
+  const [view, setView] = useState<"all" | "store" | "orders">("all");
   const searchParams = useSearchParams();
   useEffect(() => {
     const tab = searchParams.get('tab');

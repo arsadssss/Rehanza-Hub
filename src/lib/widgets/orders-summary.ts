@@ -35,8 +35,15 @@ import {
  * order was entered into the CRM. Website orders have no cutoff rule,
  * so all website pending counts in dispatchToday.
  *
+ * pendingSales is the amount sum of exactly the totalPending orders
+ * (Pending / Ready to Ship, upcoming/picked excluded; website
+ * pending/processing/on-hold totals) — owner order 2 Jan 2027, the
+ * old "Today's Sales" card beside Total Pending read as the value of
+ * the pending orders but only summed today's orders.
+ * pendingSalesMissingAmount counts pending orders with a blank/₹0
+ * amount (they add ₹0) so callers can note the gap.
  * totalOrders/totalSales stay today's (IST) all-orders count and
- * selling-price sum. Marketplace counts come from the CRM
+ * selling-price sum for older widget scripts. Marketplace counts come from the CRM
  * marketplace_orders table (both accounts combined); website counts
  * come from the live rehanza.in integration. If the website
  * integration is unreachable, website orders/sales are null (callers
@@ -78,6 +85,8 @@ export async function getOrdersSummary() {
   let totalPending = 0;
   let dispatchToday = 0;
   let totalUpcoming = 0;
+  let pendingSales = 0;
+  let pendingSalesMissingAmount = 0;
 
   await ensureMarketplaceOrdersTable();
   const todayRows = await sql`
@@ -103,6 +112,8 @@ export async function getOrdersSummary() {
     SELECT platform,
            COUNT(*) FILTER (WHERE status IN ('Pending', 'Ready to Ship'))::int AS pending,
            COUNT(*) FILTER (WHERE status = 'Upcoming')::int AS upcoming,
+           COALESCE(SUM(amount) FILTER (WHERE status IN ('Pending', 'Ready to Ship')), 0)::numeric AS pending_sales,
+           COUNT(*) FILTER (WHERE status IN ('Pending', 'Ready to Ship') AND COALESCE(amount, 0) = 0)::int AS pending_missing_amount,
            COUNT(*) FILTER (
              WHERE status IN ('Pending', 'Ready to Ship')
                AND created_at <= ((${date}::date + CASE LOWER(platform)
@@ -125,6 +136,8 @@ export async function getOrdersSummary() {
       totalPending += Number(row.pending);
       totalUpcoming += Number(row.upcoming || 0);
       dispatchToday += Number(row.dispatch_today || 0);
+      pendingSales += Number(row.pending_sales || 0);
+      pendingSalesMissingAmount += Number(row.pending_missing_amount || 0);
     }
   }
 
@@ -155,6 +168,13 @@ export async function getOrdersSummary() {
     totalSales += websiteSales;
     totalPending += websitePending;
     dispatchToday += websitePending;
+    for (const rows of pendingStoreOrders) {
+      for (const order of rows) {
+        const amount = Number(order.total || 0);
+        pendingSales += amount;
+        if (!amount) pendingSalesMissingAmount += 1;
+      }
+    }
   } catch (error) {
     // Website integration down: keep marketplace figures, mark website
     // unavailable so callers show a dash instead of a fake zero.
@@ -170,12 +190,14 @@ export async function getOrdersSummary() {
     totalSales: Math.round(totalSales * 100) / 100,
     platforms,
     totalPending,
+    pendingSales: Math.round(pendingSales * 100) / 100,
+    pendingSalesMissingAmount,
     totalUpcoming,
     dispatchToday,
     // Older widget scripts read pendingDispatch for the dispatch card.
     pendingDispatch: dispatchToday,
     available: true,
     scope:
-      'Both accounts combined · Total pending and cards show all not-yet-picked orders, upcoming excluded and shown separately · Dispatch today by platform cutoff (Flipkart 2 PM, Meesho 11 AM, Amazon/Myntra 4 PM IST, on CRM entry time) · Cancelled/RTO/Return excluded',
+      'Both accounts combined · Total pending and cards show all not-yet-picked orders, upcoming excluded and shown separately · Pending sales = amount sum of the pending orders · Dispatch today by platform cutoff (Flipkart 2 PM, Meesho 11 AM, Amazon/Myntra 4 PM IST, on CRM entry time) · Cancelled/RTO/Return excluded',
   };
 }

@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 /**
  * Widget-style small cards at the top of the Sales Channels page
  * (owner order 2 Jan 2027): Total Pending, Dispatch Today, Upcoming
- * (separate — never inside Total Pending), Today's
- * Sales and platform-wise pending — both accounts combined, same
+ * (separate — never inside Total Pending), Pending
+ * Sales (amount sum of the pending orders) and platform-wise pending — both accounts combined, same
  * numbers as the iPhone/Mac widgets (shared /api/marketplace/summary
  * → getOrdersSummary). Fresh on page open, auto-refresh every minute
  * and whenever the tab regains focus.
@@ -25,6 +25,8 @@ interface Summary {
   totalPending: number;
   totalUpcoming?: number;
   dispatchToday: number;
+  pendingSales?: number;
+  pendingSalesMissingAmount?: number;
   totalSales: number;
   platforms: Record<string, PlatformSummary>;
   serverTime: string;
@@ -136,9 +138,13 @@ export function PendingCards() {
           valueClass="text-sky-600"
         />
         <Card
-          label="Today's Sales"
-          value={summary ? formatINR(summary.totalSales) : "—"}
-          sub="Selling price total"
+          label="Pending Sales"
+          value={summary ? formatINR(summary.pendingSales ?? 0) : "—"}
+          sub={
+            summary && (summary.pendingSalesMissingAmount ?? 0) > 0
+              ? `Pending orders total · ${summary.pendingSalesMissingAmount} without amount`
+              : "Pending orders total"
+          }
         />
       </div>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">

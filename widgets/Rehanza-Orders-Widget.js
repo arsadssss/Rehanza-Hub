@@ -723,8 +723,8 @@ async function buildLarge(widget, state) {
   summary.addSpacer(14);
   const salesStack = summary.addStack();
   salesStack.layoutVertically();
-  addText(salesStack, "TODAY'S SALES", Font.semiboldSystemFont(11), COLORS.secondary);
-  addText(salesStack, formatINR(data.totalSales), Font.boldSystemFont(38), COLORS.gold);
+  addText(salesStack, "PENDING SALES", Font.semiboldSystemFont(11), COLORS.secondary);
+  addText(salesStack, formatINR(data.pendingSales ?? data.totalSales), Font.boldSystemFont(38), COLORS.gold);
 
   if (state.partial) {
     widget.addSpacer(4);
@@ -792,7 +792,7 @@ async function buildMedium(widget, state) {
   summary.addSpacer(5);
   addText(summary, "pending total", Font.systemFont(10), COLORS.secondary);
   summary.addSpacer();
-  addText(summary, formatINR(data.totalSales), Font.boldSystemFont(26), COLORS.gold);
+  addText(summary, formatINR(data.pendingSales ?? data.totalSales), Font.boldSystemFont(26), COLORS.gold);
   if (state.partial) {
     summary.addSpacer(5);
     addText(summary, "· website n/a", Font.systemFont(9), COLORS.amber);

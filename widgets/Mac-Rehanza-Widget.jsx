@@ -190,8 +190,8 @@ export const render = (state) => {
             </div>
             <div className="divider" />
             <div>
-              <div className="label">TODAY'S SALES</div>
-              <div className="sales">{formatINR(data.totalSales)}</div>
+              <div className="label">PENDING SALES</div>
+              <div className="sales">{formatINR(data.pendingSales ?? data.totalSales)}</div>
             </div>
           </div>
           {partial && (
