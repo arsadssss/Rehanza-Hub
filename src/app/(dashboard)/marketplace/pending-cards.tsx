@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiFetch } from "@/lib/apiFetch";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CalendarDays, Globe, Package, Tag, Truck, type LucideIcon } from "lucide-react";
@@ -87,12 +86,17 @@ export function PendingCards() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [failed, setFailed] = useState(false);
   const requestId = useRef(0);
+  const busy = useRef(false);
 
   const load = useCallback(async () => {
+    if (busy.current || document.visibilityState === "hidden") return;
+    busy.current = true;
     const id = ++requestId.current;
     try {
-      // no-store bypasses the apiFetch GET cache — cards stay fresh.
-      const res = await apiFetch("/api/marketplace/summary", { cache: "no-store" });
+      // This endpoint is both-accounts combined and uses the same session
+      // cookie as the prior request. Bypass only this endpoint's cache,
+      // rather than clear every unrelated CRM GET on each minute/focus.
+      const res = await fetch("/api/marketplace/summary", { cache: "no-store" });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Could not load summary");
       if (id !== requestId.current) return;
@@ -102,6 +106,8 @@ export function PendingCards() {
       if (id !== requestId.current) return;
       // Keep the last good numbers; only flag failure before first load.
       setFailed(true);
+    } finally {
+      busy.current = false;
     }
   }, []);
 

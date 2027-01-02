@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { sql } from '@/lib/db';
 import { getDashboardData, getPaymentsSummary } from '@/lib/dashboard-data';
 import { calculateReconciliationFinancials } from '@/lib/reconciliation/financial-calculator';
-import { calculateDailyFinancialTrends } from '@/lib/reconciliation/sku-analytics-calculator';
+import { calculateDailyFinancialTrends, calculateDailyFinancialTrendsByPlatform } from '@/lib/reconciliation/sku-analytics-calculator';
 import { RECON_PLATFORMS } from '@/lib/reconciliation/platform';
 import { autoConfigureKnownSkuCosts } from '@/lib/reconciliation/sku-master-service';
 import { ReconciliationDateFilter } from '@/lib/reconciliation/types';
@@ -144,6 +144,27 @@ export async function GET(request: NextRequest) {
       )
     );
 
+    const getDailyResults = async () => {
+      // Two account-scoped aggregate queries in the normal case instead of
+      // eight per-platform calls. On any batch failure retry only that
+      // account's original queries to preserve individual partial results.
+      const grouped = await runLimited(accounts.map((account) => () =>
+        calculateDailyFinancialTrendsByPlatform(account.id, dailyFilter)));
+      const results: PromiseSettledResult<Awaited<ReturnType<typeof calculateDailyFinancialTrends>>>[] = [];
+      for (let i = 0; i < accounts.length; i++) {
+        const result = grouped[i];
+        if (result.status === 'fulfilled') {
+          for (const platform of RECON_PLATFORMS) {
+            results.push({ status: 'fulfilled', value: result.value[platform] });
+          }
+        } else {
+          results.push(...await runLimited(RECON_PLATFORMS.map((platform) => () =>
+            calculateDailyFinancialTrends(accounts[i].id, dailyFilter, platform))));
+        }
+      }
+      return results;
+    };
+
     const [dashboard, payments, finResults, dailyResults] = await Promise.all([
       part === 'reconciliation' ? Promise.resolve(null) : getDashboardData('all', startDate, endDate).catch((err) => {
         console.error('Combined dashboard data failed:', err);
@@ -155,8 +176,7 @@ export async function GET(request: NextRequest) {
       }),
       runLimited(combos.map(({ account, platform }) => () =>
         calculateReconciliationFinancials(account.id, filter, platform))),
-      runLimited(combos.map(({ account, platform }) => () =>
-        calculateDailyFinancialTrends(account.id, dailyFilter, platform))),
+      getDailyResults(),
     ]);
 
     const financials = combos.map(({ account, platform }, i) => {

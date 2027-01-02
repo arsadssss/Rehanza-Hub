@@ -81,37 +81,41 @@ export function ensureMarketplaceOrdersTable(): Promise<boolean> {
   if (!ensurePromise) {
     ensurePromise = (async () => {
       try {
-        await sql`
-          CREATE TABLE IF NOT EXISTS marketplace_orders (
-            id BIGSERIAL PRIMARY KEY,
-            platform TEXT NOT NULL,
-            account TEXT NOT NULL,
-            order_id TEXT NOT NULL,
-            product TEXT NOT NULL DEFAULT '',
-            qty INT NOT NULL DEFAULT 1,
-            amount NUMERIC NOT NULL DEFAULT 0,
-            status TEXT NOT NULL DEFAULT 'Pending',
-            order_date DATE NOT NULL DEFAULT CURRENT_DATE,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-          )`;
-        await sql`
-          CREATE UNIQUE INDEX IF NOT EXISTS marketplace_orders_account_platform_order_key
-          ON marketplace_orders (account, platform, LOWER(order_id))`;
-        await sql`DROP INDEX IF EXISTS marketplace_orders_platform_order_key`;
-        await sql`
-          CREATE TABLE IF NOT EXISTS marketplace_order_status_history (
-            id BIGSERIAL PRIMARY KEY,
-            order_id BIGINT NOT NULL,
-            old_status TEXT,
-            new_status TEXT NOT NULL,
-            changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-          )`;
-        // One-time status rename: old "Processing" orders are "Pending"
-        // (platform wording). Runs on every cold start; a no-op once done.
-        await sql`
-          UPDATE marketplace_orders SET status = 'Pending'
-          WHERE status = 'Processing'`;
+        // Same ordered, idempotent setup statements, batched into one
+        // Neon HTTP round trip as in the Inventory schema initializer.
+        await sql.transaction([
+          sql`
+            CREATE TABLE IF NOT EXISTS marketplace_orders (
+              id BIGSERIAL PRIMARY KEY,
+              platform TEXT NOT NULL,
+              account TEXT NOT NULL,
+              order_id TEXT NOT NULL,
+              product TEXT NOT NULL DEFAULT '',
+              qty INT NOT NULL DEFAULT 1,
+              amount NUMERIC NOT NULL DEFAULT 0,
+              status TEXT NOT NULL DEFAULT 'Pending',
+              order_date DATE NOT NULL DEFAULT CURRENT_DATE,
+              created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+              updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )`,
+          sql`
+            CREATE UNIQUE INDEX IF NOT EXISTS marketplace_orders_account_platform_order_key
+            ON marketplace_orders (account, platform, LOWER(order_id))`,
+          sql`DROP INDEX IF EXISTS marketplace_orders_platform_order_key`,
+          sql`
+            CREATE TABLE IF NOT EXISTS marketplace_order_status_history (
+              id BIGSERIAL PRIMARY KEY,
+              order_id BIGINT NOT NULL,
+              old_status TEXT,
+              new_status TEXT NOT NULL,
+              changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )`,
+          // One-time status rename: old "Processing" orders are "Pending"
+          // (platform wording). Runs on every cold start; a no-op once done.
+          sql`
+            UPDATE marketplace_orders SET status = 'Pending'
+            WHERE status = 'Processing'`,
+        ]);
         return true;
       } catch (error) {
         console.error('ensureMarketplaceOrdersTable failed:', error);

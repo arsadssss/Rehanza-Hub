@@ -48,7 +48,12 @@ import { apiFetch } from '@/lib/apiFetch';
 import { formatINR } from '@/lib/format';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import PricingSection from './pricing-section';
+import dynamic from 'next/dynamic';
+
+const PricingSection = dynamic(() => import('./pricing-section'), {
+  ssr: false,
+  loading: () => <Skeleton className="h-64 w-full rounded-2xl" />,
+});
 
 const PLATFORMS = ['All', 'Meesho', 'Flipkart', 'Amazon', 'Myntra'] as const;
 const TYPES = [

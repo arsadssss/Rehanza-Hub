@@ -24,7 +24,7 @@ import {
   TopReturnRtoItem,
   TopPerformingProductItem,
 } from './types';
-import type { ReconPlatform } from './platform';
+import { RECON_PLATFORMS, type ReconPlatform } from './platform';
 
 function round2(num: number): number {
   const sign = num < 0 ? -1 : 1;
@@ -102,7 +102,11 @@ export async function calculateDailyFinancialTrends(
         GROUP BY TO_CHAR(COALESCE(t.order_date, o.order_date, t.created_at), 'YYYY-MM-DD')
         ORDER BY day_date ASC
       `);
-  return dailyRows.map((d: any) => ({
+  return dailyRows.map(toDailyFinancialMetric);
+}
+
+function toDailyFinancialMetric(d: any): DailyFinancialMetric {
+  return ({
     date: d.day_date || '',
     orders: Math.round(Number(d.orders || 0)),
     revenue: round2(Number(d.revenue || 0)),
@@ -111,7 +115,64 @@ export async function calculateDailyFinancialTrends(
     returns: Math.round(Number(d.returns || 0)),
     rto: Math.round(Number(d.rto || 0)),
     delivered: Math.round(Number(d.delivered || 0)),
-  }));
+  });
+}
+
+/**
+ * Combined dashboard only: aggregate all four platforms for ONE account in
+ * one query instead of four identical date-range scans. Keep the original
+ * per-platform predicate and grouping; rounding happens after grouping, as
+ * before. No shared cache or cross-account aggregation is introduced.
+ */
+export async function calculateDailyFinancialTrendsByPlatform(
+  accountId: string,
+  filter: ReconciliationDateFilter,
+): Promise<Record<ReconPlatform, DailyFinancialMetric[]>> {
+  if (!accountId) throw new Error('Account context missing for daily analytics calculation');
+  const { startDate, endDate } = resolveDateFilter(filter);
+  if (!startDate || !endDate) throw new Error('Batch daily trends require a date range');
+  const dailyRows = await sql`
+        SELECT
+          t.platform,
+          TO_CHAR(COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at), 'YYYY-MM-DD') AS day_date,
+          COALESCE(SUM(t.quantity), 0)::numeric AS orders,
+          COALESCE(SUM(COALESCE(o.supplier_discounted_price, t.listing_price, t.total_sale_amount, 0)), 0)::numeric AS revenue,
+          COALESCE(SUM(t.payment), 0)::numeric AS settlement,
+          COALESCE(SUM(t.profit), 0)::numeric AS profit,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'return'), 0)::numeric AS returns,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'rto'), 0)::numeric AS rto,
+          COALESCE(SUM(t.quantity) FILTER (WHERE LOWER(COALESCE(NULLIF(t.live_order_status, ''), t.status)) = 'delivered'), 0)::numeric AS delivered
+        FROM reconciliation_transactions t
+        LEFT JOIN reconciliation_orders_raw o ON (t.order_source_id = o.id OR t.source_order_id = o.id)
+        LEFT JOIN reconciliation_payments_raw p ON t.source_payment_id = p.id
+        WHERE t.platform IN (${RECON_PLATFORMS[0]}, ${RECON_PLATFORMS[1]}, ${RECON_PLATFORMS[2]}, ${RECON_PLATFORMS[3]})
+          AND (
+            t.account_id = ${accountId}
+            OR t.source_order_id IN (
+              SELECT o2.id FROM reconciliation_orders_raw o2
+              JOIN reconciliation_uploads u ON o2.upload_id = u.id
+              WHERE u.account_id = ${accountId}
+            )
+            OR t.source_payment_id IN (
+              SELECT p2.id FROM reconciliation_payments_raw p2
+              JOIN reconciliation_uploads u ON p2.upload_id = u.id
+              WHERE u.account_id = ${accountId}
+            )
+          )
+          AND COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at) >= ${startDate}::timestamp
+          AND COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at) <= ${endDate}::timestamp
+        GROUP BY t.platform, TO_CHAR(COALESCE(t.order_date, o.order_date, p.payment_date, t.created_at), 'YYYY-MM-DD')
+        ORDER BY t.platform, day_date ASC
+      `;
+  const result: Record<ReconPlatform, DailyFinancialMetric[]> = {
+    Meesho: [], Flipkart: [], Amazon: [], Myntra: [],
+  };
+  for (const row of dailyRows) {
+    if (RECON_PLATFORMS.includes(row.platform)) {
+      result[row.platform as ReconPlatform].push(toDailyFinancialMetric(row));
+    }
+  }
+  return result;
 }
 
 /**

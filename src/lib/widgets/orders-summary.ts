@@ -88,27 +88,25 @@ export async function getOrdersSummary() {
   let pendingSales = 0;
   let pendingSalesMissingAmount = 0;
 
+  // Independent website and marketplace sources can overlap. Resolve an
+  // external failure immediately so no unhandled promise is left if SQL fails.
+  const websiteData = Promise.all([
+    getDashboardSummary(),
+    getStoreOrdersAcrossPages({ status: 'pending' }),
+    getStoreOrdersAcrossPages({ status: 'processing' }),
+    getStoreOrdersAcrossPages({ status: 'on-hold' }),
+  ]).then(value => ({ value, error: null as unknown }), error => ({ value: null, error }));
+
   await ensureMarketplaceOrdersTable();
-  const todayRows = await sql`
+  const [todayRows, pendingRows] = await Promise.all([
+    sql`
     SELECT platform, COUNT(*)::int AS count,
            COALESCE(SUM(amount), 0)::numeric AS amount
     FROM marketplace_orders
     WHERE order_date = ${date}::date
       AND status NOT IN ('Cancelled', 'RTO', 'Return')
-    GROUP BY platform`;
-  for (const row of todayRows) {
-    const key = String(row.platform).toLowerCase();
-    if (key in platforms && key !== 'website') {
-      platforms[key].todayOrders = Number(row.count);
-      platforms[key].sales = Number(row.amount);
-      totalOrders += Number(row.count);
-      totalSales += Number(row.amount);
-    }
-  }
-  // Pending = every not-yet-picked order, whatever its date (Sir's
-  // rule). Only Pending / Ready to Ship count; picked/Shipped and
-  // beyond never do.
-  const pendingRows = await sql`
+    GROUP BY platform`,
+    sql`
     SELECT platform,
            COUNT(*) FILTER (WHERE status IN ('Pending', 'Ready to Ship'))::int AS pending,
            COUNT(*) FILTER (WHERE status = 'Upcoming')::int AS upcoming,
@@ -125,7 +123,20 @@ export async function getOrdersSummary() {
            )::int AS dispatch_today
     FROM marketplace_orders
     WHERE status IN ('Pending', 'Ready to Ship', 'Upcoming')
-    GROUP BY platform`;
+    GROUP BY platform`,
+  ]);
+  for (const row of todayRows) {
+    const key = String(row.platform).toLowerCase();
+    if (key in platforms && key !== 'website') {
+      platforms[key].todayOrders = Number(row.count);
+      platforms[key].sales = Number(row.amount);
+      totalOrders += Number(row.count);
+      totalSales += Number(row.amount);
+    }
+  }
+  // Pending = every not-yet-picked order, whatever its date (Sir's
+  // rule). Only Pending / Ready to Ship count; picked/Shipped and
+  // beyond never do.
   for (const row of pendingRows) {
     const key = String(row.platform).toLowerCase();
     if (key in platforms && key !== 'website') {
@@ -142,14 +153,9 @@ export async function getOrdersSummary() {
   }
 
   try {
-    const [summary, ...pendingStoreOrders] = await Promise.all([
-      getDashboardSummary(),
-      // Website pending, all dates — counted directly per status so
-      // the card matches totalPending.
-      getStoreOrdersAcrossPages({ status: 'pending' }),
-      getStoreOrdersAcrossPages({ status: 'processing' }),
-      getStoreOrdersAcrossPages({ status: 'on-hold' }),
-    ]);
+    const website = await websiteData;
+    if (!website.value) throw website.error;
+    const [summary, ...pendingStoreOrders] = website.value;
     const websiteOrders = Number(summary.orders_today || 0);
     const websiteSales = Number(summary.sales_today || 0);
     const websitePending = pendingStoreOrders.reduce(

@@ -31,8 +31,13 @@ const WebsiteStoreContent = dynamic(
 );
 
 function MarketplacePageContent() {
-  const [view, setView] = useState<"all" | "store" | "orders">("all");
   const searchParams = useSearchParams();
+  // A deep link must mount the selected view first, not fetch All Orders
+  // and then discard its response when the URL tab effect runs.
+  const [view, setView] = useState<"all" | "store" | "orders">(() => {
+    const tab = searchParams.get('tab');
+    return tab === 'store' || tab === 'orders' ? tab : 'all';
+  });
   useEffect(() => {
     const tab = searchParams.get('tab');
     if (tab === 'orders') setView('orders');

@@ -82,20 +82,26 @@ export function ensureProductListingColumns(): Promise<boolean> {
   if (!ensurePromise) {
     ensurePromise = (async () => {
       try {
-        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS product_type TEXT`;
-        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS variant TEXT`;
-        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS price NUMERIC`;
-        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS mrp NUMERIC`;
-        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS stock INT`;
-        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS listing_status TEXT`;
-        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS listing_url TEXT`;
-        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS image_url TEXT`;
-        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS source TEXT`;
+        // Identical idempotent columns in a single DDL round trip on cold starts.
+        await sql`
+          ALTER TABLE product_skus
+            ADD COLUMN IF NOT EXISTS product_type TEXT,
+            ADD COLUMN IF NOT EXISTS variant TEXT,
+            ADD COLUMN IF NOT EXISTS price NUMERIC,
+            ADD COLUMN IF NOT EXISTS mrp NUMERIC,
+            ADD COLUMN IF NOT EXISTS stock INT,
+            ADD COLUMN IF NOT EXISTS listing_status TEXT,
+            ADD COLUMN IF NOT EXISTS listing_url TEXT,
+            ADD COLUMN IF NOT EXISTS image_url TEXT,
+            ADD COLUMN IF NOT EXISTS source TEXT`;
         // Fix 16 Dec 2026 (owner approved): old DB unique rule was
         // (account_id, sku) — same SKU on another platform was rejected
         // (9 Meesho listings failed vs Flipkart SKUs). Replace with
         // (account_id, platform, sku).
         await sql`ALTER TABLE product_skus DROP CONSTRAINT IF EXISTS uq_product_skus_acc_sku`;
+        // pg_attribute.attname is PostgreSQL name, while the literal is
+        // text[]. Cast before aggregation to avoid a name[] = text[] error
+        // that reset the readiness promise and repeated all DDL on each GET.
         await sql`
           DO $$
           DECLARE c RECORD;
@@ -107,7 +113,7 @@ export function ensureProductListingColumns(): Promise<boolean> {
                WHERE rel.relname = 'product_skus'
                  AND con.contype = 'u'
                  AND (
-                   SELECT array_agg(att.attname ORDER BY att.attname)
+                   SELECT array_agg(att.attname::text ORDER BY att.attname)
                      FROM unnest(con.conkey) AS k(attnum)
                      JOIN pg_attribute att
                        ON att.attrelid = rel.oid AND att.attnum = k.attnum
@@ -125,7 +131,7 @@ export function ensureProductListingColumns(): Promise<boolean> {
                  AND ix.indisunique
                  AND NOT ix.indisprimary
                  AND (
-                   SELECT array_agg(att.attname ORDER BY att.attname)
+                   SELECT array_agg(att.attname::text ORDER BY att.attname)
                      FROM unnest(string_to_array(ix.indkey::text, ' ')::int[]) AS k(attnum)
                      JOIN pg_attribute att
                        ON att.attrelid = rel.oid AND att.attnum = k.attnum
@@ -221,8 +227,10 @@ export interface ListingFilters {
 }
 
 export async function getListings(filters: ListingFilters) {
-  await ensureProductListingColumns();
-  const accounts = await getAccounts();
+  const [, accounts] = await Promise.all([
+    ensureProductListingColumns(),
+    getAccounts(),
+  ]);
 
   const where: string[] = [`ps.product_type IN ('bottle','juicer','makhana')`];
   const params: any[] = [];
@@ -252,21 +260,22 @@ export async function getListings(filters: ListingFilters) {
       'ps.title ILIKE ?', `ps.title ILIKE $${params.length}`);
   }
 
-  const rows = await sql(
-    `SELECT ps.*, a.name AS account_name
+  const [rows, countRows] = await Promise.all([
+    sql(
+      `SELECT ps.*, a.name AS account_name
        FROM product_skus ps
        LEFT JOIN accounts a ON a.id::text = ps.account_id::text
       WHERE ${where.join(' AND ')}
       ORDER BY ps.platform ASC, a.name ASC, ps.product_type ASC, ps.sku ASC
       LIMIT 1000`,
-    params,
-  );
-
-  // Cross-filtered counts: each dimension respects the other filters + search.
-  const countRows = await sql`
-    SELECT platform, product_type, account_id::text AS account_id, sku, title
-      FROM product_skus
-     WHERE product_type IN ('bottle','juicer','makhana')`;
+      params,
+    ),
+    // Cross-filtered counts: each dimension respects the other filters + search.
+    sql`
+      SELECT platform, product_type, account_id::text AS account_id, sku, title
+        FROM product_skus
+       WHERE product_type IN ('bottle','juicer','makhana')`,
+  ]);
   const selectedAccount = filters.account && filters.account !== 'all'
     ? resolveAccount(accounts, filters.account) : null;
   const query = filters.search?.trim().toLowerCase() || '';
