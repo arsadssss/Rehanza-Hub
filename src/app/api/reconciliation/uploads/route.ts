@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { normalizeReconPlatform } from '@/lib/reconciliation/platform';
+import { getCanonicalAccounts, expandToCanonicalIds, resolveCanonicalIds } from '@/lib/account-canonical';
 
 export const revalidate = 0;
 
@@ -14,18 +15,39 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '20', 10);
     const offset = parseInt(searchParams.get('offset') || '0', 10);
     const sourceType = searchParams.get('sourceType');
-    const platform = normalizeReconPlatform(searchParams.get('platform'));
+    const platformParam = (searchParams.get('platform') || '').trim().toLowerCase();
+    const allPlatforms = platformParam === 'all';
+    const platform = allPlatforms ? null : normalizeReconPlatform(searchParams.get('platform'));
     const status = searchParams.get('status');
-    const accountId = request.headers.get('x-account-id');
+    // Account scope: `accounts` param (ids or all/shop/lifestyle) wins,
+    // else the x-account-id header. Either way the scope expands to
+    // every canonical alias id, so import history stored under an
+    // alias account name is not hidden.
+    const accountsParam = (searchParams.get('accounts') || '').trim();
+    const headerAccountId = request.headers.get('x-account-id');
+    const canonicalAccounts = await getCanonicalAccounts().catch(() => []);
+    let accountIds: string[] = [];
+    if (accountsParam) {
+      const refs = accountsParam.split(',').map((v) => v.trim()).filter(Boolean);
+      accountIds = refs.length === 1 && ['all', 'shop', 'lifestyle', 'unmapped'].includes(refs[0].toLowerCase())
+        ? resolveCanonicalIds(canonicalAccounts, refs[0].toLowerCase())
+        : expandToCanonicalIds(canonicalAccounts, refs);
+    } else if (headerAccountId) {
+      accountIds = expandToCanonicalIds(canonicalAccounts, [headerAccountId]);
+    }
 
-    if (!accountId) {
+    if (accountIds.length === 0) {
       return NextResponse.json({ success: false, message: 'Account context missing' }, { status: 400 });
     }
 
     // Build query
-    let whereClause = 'WHERE account_id = $1 AND platform = $2';
-    let params: any[] = [accountId, platform];
-    let paramIndex = 3;
+    let whereClause = 'WHERE account_id::text = ANY($1::text[])';
+    let params: any[] = [accountIds];
+    let paramIndex = 2;
+    if (!allPlatforms) {
+      whereClause += ` AND platform = $${paramIndex++}`;
+      params.push(platform);
+    }
 
     if (sourceType && sourceType !== 'all') {
       whereClause += ` AND source_type = $${paramIndex++}`;

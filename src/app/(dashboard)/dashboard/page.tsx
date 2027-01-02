@@ -33,6 +33,7 @@ import { getPulseRows, type PulseRow } from './components/marketplace-pulse-data
 import { WebsiteOrdersPanel } from './components/website-orders-panel';
 import { DailyOrdersCard, ReturnsRtoAnalyticsCard } from './components/orders-analytics-cards';
 import { ReconciliationSnapshot, ReconciliationBreakdown } from './components/reconciliation-snapshot';
+import { ReconciliationAnalyticsSection } from './components/reconciliation-analytics';
 const DailyFinancialTrends = dynamic(
   () => import('./components/daily-financial-trends').then((m) => m.DailyFinancialTrends),
   { ssr: false, loading: () => <Skeleton className="h-full min-h-[240px] w-full" /> }
@@ -805,6 +806,11 @@ export default function DashboardPage() {
             error={financialsError}
             onRetry={() => fetchAllData(true)}
           />
+        </CardIn>
+
+        {/* Reconciliation Analytics — dedicated section, sabse neeche */}
+        <CardIn delay={600} className="md:col-span-2 xl:col-span-12">
+          <ReconciliationAnalyticsSection />
         </CardIn>
       </div>
     </div>

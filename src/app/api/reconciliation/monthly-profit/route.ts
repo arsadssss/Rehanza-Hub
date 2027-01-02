@@ -8,6 +8,7 @@ import {
   type ReconPlatform,
 } from '@/lib/reconciliation/platform';
 import { autoConfigureKnownSkuCosts } from '@/lib/reconciliation/sku-master-service';
+import { getCanonicalAccounts, expandToCanonicalIds } from '@/lib/account-canonical';
 
 export const revalidate = 0;
 
@@ -32,9 +33,13 @@ interface MonthPoint {
   month: string;
   label: string;
   orders: number;
+  sales: number;
   settlement: number;
   ads: number;
   profit: number;
+  returnOrders: number;
+  rtoOrders: number;
+  awaitingPayment: number;
 }
 
 function round2(value: number): number {
@@ -122,35 +127,72 @@ export async function GET(request: NextRequest) {
       })
     );
 
+    // Canonical aliases: selecting a shop covers every account id in its
+    // alias group, and the breakdown is merged back under the canonical
+    // primary id so existing account filters keep matching.
+    const canonicalAccounts = await getCanonicalAccounts().catch(() => []);
+    const groups: Array<{ primaryId: string; aliasIds: string[] }> = [];
+    for (const id of accountIds) {
+      const group = canonicalAccounts.find((a) => a.aliasIds.includes(id));
+      const primaryId = group ? group.id : id;
+      if (!groups.some((g) => g.primaryId === primaryId)) {
+        groups.push({ primaryId, aliasIds: group ? group.aliasIds : expandToCanonicalIds(canonicalAccounts, [id]) });
+      }
+    }
+
     const monthDefs = lastSixMonths();
-    const combos = accountIds.flatMap((accountId) =>
-      platforms.map((platform) => ({ accountId, platform }))
+    const combos = groups.flatMap((group) =>
+      platforms.map((platform) => ({ group, platform }))
     );
 
-    const breakdown = await mapWithConcurrency(combos, 4, async ({ accountId, platform }) => {
-      const months: MonthPoint[] = await Promise.all(
-        monthDefs.map(async ({ month, label }) => {
-          const summary = await calculateReconciliationFinancials(accountId, { month }, platform);
-          return {
-            month,
-            label,
-            orders: summary.orders.totalOrders,
-            settlement: summary.settlementAmount,
-            ads: summary.costs.adsCost,
-            profit: summary.finalPayoutNetProfit,
-          };
-        })
+    const breakdown = await mapWithConcurrency(combos, 4, async ({ group, platform }) => {
+      const perAlias = await Promise.all(
+        group.aliasIds.map(async (accountId) =>
+          Promise.all(
+            monthDefs.map(async ({ month, label }) => {
+              const summary = await calculateReconciliationFinancials(accountId, { month }, platform);
+              return {
+                month,
+                label,
+                orders: summary.orders.totalOrders,
+                sales: summary.totalSalesInvoice,
+                settlement: summary.settlementAmount,
+                ads: summary.costs.adsCost,
+                profit: summary.finalPayoutNetProfit,
+                returnOrders: summary.orders.returnOrders,
+                rtoOrders: summary.orders.rtoOrders,
+                awaitingPayment: summary.orders.awaitingPayment,
+              } as MonthPoint;
+            })
+          )
+        )
       );
-      return { accountId, platform, months };
+      const months: MonthPoint[] = monthDefs.map(({ month, label }, i) => ({
+        month,
+        label,
+        orders: perAlias.reduce((sum, a) => sum + a[i].orders, 0),
+        sales: round2(perAlias.reduce((sum, a) => sum + a[i].sales, 0)),
+        settlement: round2(perAlias.reduce((sum, a) => sum + a[i].settlement, 0)),
+        ads: round2(perAlias.reduce((sum, a) => sum + a[i].ads, 0)),
+        profit: round2(perAlias.reduce((sum, a) => sum + a[i].profit, 0)),
+        returnOrders: perAlias.reduce((sum, a) => sum + a[i].returnOrders, 0),
+        rtoOrders: perAlias.reduce((sum, a) => sum + a[i].rtoOrders, 0),
+        awaitingPayment: perAlias.reduce((sum, a) => sum + a[i].awaitingPayment, 0),
+      }));
+      return { accountId: group.primaryId, aliasIds: group.aliasIds, platform, months };
     });
 
     const months: MonthPoint[] = monthDefs.map(({ month, label }, i) => ({
       month,
       label,
       orders: breakdown.reduce((sum, b) => sum + b.months[i].orders, 0),
+      sales: round2(breakdown.reduce((sum, b) => sum + b.months[i].sales, 0)),
       settlement: round2(breakdown.reduce((sum, b) => sum + b.months[i].settlement, 0)),
       ads: round2(breakdown.reduce((sum, b) => sum + b.months[i].ads, 0)),
       profit: round2(breakdown.reduce((sum, b) => sum + b.months[i].profit, 0)),
+      returnOrders: breakdown.reduce((sum, b) => sum + b.months[i].returnOrders, 0),
+      rtoOrders: breakdown.reduce((sum, b) => sum + b.months[i].rtoOrders, 0),
+      awaitingPayment: breakdown.reduce((sum, b) => sum + b.months[i].awaitingPayment, 0),
     }));
 
     return NextResponse.json(
