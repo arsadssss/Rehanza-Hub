@@ -118,11 +118,11 @@ export const render = (state) => {
           <img className="brand-logo" src={API_BASE + "/icon-512.png"} />
           <span className="brand">REHANZA</span>
         </div>
-        <div className="setup-title">Token dalo</div>
+        <div className="setup-title">Add Token</div>
         <div className="setup-text">
-          Mac-Rehanza-Widget.jsx file kholo aur upar TOKEN = "PASTE_TOKEN_HERE"
-          ki jagah apna CRM widget token paste karke save karo. Widget khud
-          refresh ho jayega.
+          Open the Mac-Rehanza-Widget.jsx file, replace
+          TOKEN = "PASTE_TOKEN_HERE" with your CRM widget token, and save.
+          The widget will refresh on its own.
         </div>
       </div>
     );
@@ -148,16 +148,6 @@ export const render = (state) => {
       value: entry.orders === null || entry.orders === undefined ? "–" : String(entry.orders),
     };
   });
-  cells.push({
-    key: "pending",
-    name: "Dispatch Today",
-    accent: "#E4BD72",
-    logo: null,
-    value:
-      !data || data.pendingDispatch === null || data.pendingDispatch === undefined
-        ? "–"
-        : String(data.pendingDispatch),
-  });
 
   const items =
     state.notifications && Array.isArray(state.notifications.notifications)
@@ -178,8 +168,8 @@ export const render = (state) => {
       {!data ? (
         <div className="setup-text">
           {state.tokenInvalid
-            ? "Token invalid — file me sahi CRM widget token dalo."
-            : "Data nahi mila — internet ya CRM connection check karo. Widget dobara try karega."}
+            ? "Token invalid — add the correct CRM widget token in the file."
+            : "Data unavailable — check the internet or CRM connection. The widget will try again."}
         </div>
       ) : (
         <div>
@@ -190,12 +180,17 @@ export const render = (state) => {
             </div>
             <div className="divider" />
             <div>
+              <div className="label">UPCOMING</div>
+              <div className="upcoming">{data.totalUpcoming ?? 0}</div>
+            </div>
+            <div className="divider" />
+            <div>
               <div className="label">PENDING SALES</div>
               <div className="sales">{formatINR(data.pendingSales ?? data.totalSales)}</div>
             </div>
           </div>
           {partial && (
-            <div className="partial">Website data unavailable — total me website shamil nahi</div>
+            <div className="partial">Website data unavailable — website is not included in the total</div>
           )}
           <div className="grid">
             {cells.map((cell) => (
@@ -204,21 +199,13 @@ export const render = (state) => {
                 className="card"
                 style={{
                   borderColor: cell.accent,
-                  borderWidth: cell.key === "pending" ? 2 : 1.5,
+                  borderWidth: 1.5,
+                  gridColumn: cell.key === "website" ? "1 / -1" : undefined,
                 }}
               >
-                {cell.logo ? (
-                  <img className="logo" src={cell.logo} />
-                ) : (
-                  <span className="pending-icon">▣</span>
-                )}
+                <img className="logo" src={cell.logo} />
                 <span className="card-name">{cell.name}</span>
-                <span
-                  className="card-count"
-                  style={{ color: cell.key === "pending" ? "#E4BD72" : "#FFFFFF" }}
-                >
-                  {cell.value}
-                </span>
+                <span className="card-count">{cell.value}</span>
               </div>
             ))}
           </div>
@@ -294,9 +281,10 @@ export const className = `
 
   .summary { display: flex; align-items: flex-end; margin-top: 14px; }
   .label { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; color: #94A3B8; }
-  .big { font-size: 52px; font-weight: 800; line-height: 1.05; }
-  .divider { width: 1px; height: 62px; background: #2A3D55; margin: 0 16px; }
-  .sales { font-size: 40px; font-weight: 800; line-height: 1.15; color: #E4BD72; }
+  .big { font-size: 44px; font-weight: 800; line-height: 1.05; }
+  .divider { width: 1px; height: 56px; background: #2A3D55; margin: 0 14px; }
+  .upcoming { font-size: 36px; font-weight: 800; line-height: 1.15; color: #74AAFF; }
+  .sales { font-size: 32px; font-weight: 800; line-height: 1.15; color: #E4BD72; }
   .partial { font-size: 11px; color: #F5B544; margin-top: 4px; }
 
   .grid {
@@ -309,7 +297,6 @@ export const className = `
     padding: 12px 14px; min-height: 52px; box-sizing: border-box;
   }
   .logo { width: 24px; height: 24px; border-radius: 6px; }
-  .pending-icon { font-size: 22px; color: #E4BD72; line-height: 1; }
   .card-name { font-size: 13px; font-weight: 600; flex: 1; }
   .card-count { font-size: 34px; font-weight: 800; line-height: 1; }
 

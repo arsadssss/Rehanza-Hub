@@ -20,6 +20,7 @@ const COLORS = {
   secondary: new Color("#94A3B8"),
   green: new Color("#6CCE9E"),
   red: new Color("#FF648B"),
+  blue: new Color("#74AAFF"),
 };
 
 const PLATFORMS = [
@@ -27,7 +28,7 @@ const PLATFORMS = [
   { key: "flipkart", name: "Flipkart", accent: "#74AAFF" },
   { key: "meesho", name: "Meesho", accent: "#F38BC9" },
   { key: "myntra", name: "Myntra", accent: "#FF648B" },
-  { key: "website", name: "REHANZA Website", accent: "#6CCE9E", logo: API_BASE + "/icon-512.png" },
+  { key: "website", name: "Website", accent: "#6CCE9E", logo: API_BASE + "/icon-512.png" },
 ];
 
 // Platform logos script ke andar embedded hain (256px transparent PNG, base64) —
@@ -627,11 +628,11 @@ async function addHeader(widget, state, compact) {
 }
 
 function platformCells(data) {
-  const cells = PLATFORMS.map((p) => {
+  return PLATFORMS.map((p) => {
     const entry = (data.platforms && data.platforms[p.key]) || {};
     return {
       name: p.name,
-      shortName: p.key === "website" ? "Website" : p.name,
+      shortName: p.name,
       accent: p.accent,
       logo: p.logo || null,
       logoKey: p.key === "website" ? null : p.key,
@@ -639,34 +640,13 @@ function platformCells(data) {
       value: entry.orders === null || entry.orders === undefined ? "–" : String(entry.orders),
     };
   });
-  cells.push({
-    name: "Dispatch Today",
-    shortName: "Dispatch",
-    accent: "#E4BD72",
-    logo: null,
-    logoKey: null,
-    logoName: "pending",
-    value: data.pendingDispatch === null || data.pendingDispatch === undefined
-      ? "–" : String(data.pendingDispatch),
-    symbol: "shippingbox.fill",
-  });
-  return cells;
 }
 
 async function addCellContent(card, cell, compact) {
   card.centerAlignContent();
   const iconSize = compact ? 18 : 24;
   let shown = false;
-  if (cell.symbol) {
-    const sym = SFSymbol.named(cell.symbol);
-    if (sym) {
-      sym.applyFont(Font.systemFont(iconSize));
-      const img = card.addImage(sym.image);
-      img.imageSize = new Size(iconSize, iconSize);
-      img.tintColor = new Color(cell.accent);
-      shown = true;
-    }
-  } else if (cell.logoKey || cell.logo) {
+  if (cell.logoKey || cell.logo) {
     const img = cell.logoKey ? loadPlatformLogo(cell.logoKey)
       : await loadLogo(cell.logo, cell.logoName);
     if (img) {
@@ -683,9 +663,7 @@ async function addCellContent(card, cell, compact) {
   name.lineLimit = 2;
   name.minimumScaleFactor = 0.75;
   card.addSpacer();
-  const isPending = cell.logoName === "pending";
-  addText(card, cell.value, Font.boldSystemFont(compact ? 22 : 34),
-    isPending ? COLORS.gold : COLORS.text);
+  addText(card, cell.value, Font.boldSystemFont(compact ? 22 : 34), COLORS.text);
 }
 
 async function buildLarge(widget, state) {
@@ -695,7 +673,7 @@ async function buildLarge(widget, state) {
 
   if (!data) {
     addText(widget, state.tokenInvalid ? "Token invalid" :
-      state.needsSetup ? "Setup pending" : "Data nahi mila",
+      state.needsSetup ? "Setup pending" : "Data unavailable",
       Font.boldSystemFont(16), COLORS.text);
     widget.addSpacer(4);
     const msg = widget.addText(state.tokenInvalid
@@ -709,49 +687,59 @@ async function buildLarge(widget, state) {
     return;
   }
 
-  // Summary
+  // Summary, Sir ke order me: TOTAL PENDING, UPCOMING, PENDING SALES.
   const summary = widget.addStack();
   summary.bottomAlignContent();
   const ordersStack = summary.addStack();
   ordersStack.layoutVertically();
   addText(ordersStack, "TOTAL PENDING", Font.semiboldSystemFont(11), COLORS.secondary);
-  addText(ordersStack, String(data.totalPending ?? data.totalOrders), Font.boldSystemFont(48), COLORS.text);
-  summary.addSpacer(14);
+  addText(ordersStack, String(data.totalPending ?? data.totalOrders), Font.boldSystemFont(44), COLORS.text);
+  summary.addSpacer(12);
   const divider = summary.addStack();
   divider.backgroundColor = new Color("#2A3D55");
-  divider.size = new Size(1, 58);
-  summary.addSpacer(14);
+  divider.size = new Size(1, 54);
+  summary.addSpacer(12);
+  const upcomingStack = summary.addStack();
+  upcomingStack.layoutVertically();
+  addText(upcomingStack, "UPCOMING", Font.semiboldSystemFont(11), COLORS.secondary);
+  addText(upcomingStack, String(data.totalUpcoming ?? 0), Font.boldSystemFont(34), COLORS.blue);
+  summary.addSpacer(12);
+  const divider2 = summary.addStack();
+  divider2.backgroundColor = new Color("#2A3D55");
+  divider2.size = new Size(1, 54);
+  summary.addSpacer(12);
   const salesStack = summary.addStack();
   salesStack.layoutVertically();
   addText(salesStack, "PENDING SALES", Font.semiboldSystemFont(11), COLORS.secondary);
-  addText(salesStack, formatINR(data.pendingSales ?? data.totalSales), Font.boldSystemFont(38), COLORS.gold);
+  addText(salesStack, formatINR(data.pendingSales ?? data.totalSales), Font.boldSystemFont(30), COLORS.gold);
 
   if (state.partial) {
     widget.addSpacer(4);
-    addText(widget, "Website data unavailable — total me website shamil nahi",
+    addText(widget, "Website data unavailable — website is not included in the total",
       Font.systemFont(10), COLORS.amber);
   }
   widget.addSpacer(10);
 
-  // Platform grid 2 x 3 — sab cards equal size.
+  // Platform grid: Amazon/Flipkart, Meesho/Myntra, Website full width.
   const cells = platformCells(data);
   const cardW = 163;
   const cardH = 72;
-  for (let row = 0; row < 3; row++) {
+  const rows = [[0, 1], [2, 3], [4]];
+  for (let row = 0; row < rows.length; row++) {
     const rowStack = widget.addStack();
     rowStack.spacing = 10;
-    for (let col = 0; col < 2; col++) {
-      const cell = cells[row * 2 + col];
+    for (const index of rows[row]) {
+      const cell = cells[index];
       const card = rowStack.addStack();
-      card.size = new Size(cardW, cardH);
+      card.size = new Size(rows[row].length === 1 ? cardW * 2 + 10 : cardW, cardH);
       card.backgroundColor = COLORS.card;
       card.cornerRadius = 18;
-      card.borderWidth = cell.logoName === "pending" ? 2 : 1.5;
+      card.borderWidth = 1.5;
       card.borderColor = new Color(cell.accent);
       card.setPadding(10, 13, 10, 13);
       await addCellContent(card, cell, false);
     }
-    if (row < 2) widget.addSpacer(10);
+    if (row < rows.length - 1) widget.addSpacer(10);
   }
 
   widget.addSpacer(9);
@@ -771,7 +759,7 @@ async function buildMedium(widget, state) {
 
   if (!data) {
     addText(widget, state.tokenInvalid ? "Token invalid" :
-      state.needsSetup ? "Setup pending" : "Data nahi mila",
+      state.needsSetup ? "Setup pending" : "Data unavailable",
       Font.boldSystemFont(14), COLORS.text);
     widget.addSpacer(3);
     const msg = widget.addText(state.tokenInvalid
@@ -785,39 +773,49 @@ async function buildMedium(widget, state) {
     return;
   }
 
-  // Compact summary ek line me.
+  // Compact summary, Sir ke order me: TOTAL PENDING, UPCOMING, PENDING SALES.
   const summary = widget.addStack();
-  summary.centerAlignContent();
-  addText(summary, String(data.totalPending ?? data.totalOrders), Font.boldSystemFont(34), COLORS.text);
-  summary.addSpacer(5);
-  addText(summary, "pending total", Font.systemFont(10), COLORS.secondary);
+  summary.bottomAlignContent();
+  const pendingStack = summary.addStack();
+  pendingStack.layoutVertically();
+  addText(pendingStack, "TOTAL PENDING", Font.semiboldSystemFont(9), COLORS.secondary);
+  addText(pendingStack, String(data.totalPending ?? data.totalOrders), Font.boldSystemFont(30), COLORS.text);
   summary.addSpacer();
-  addText(summary, formatINR(data.pendingSales ?? data.totalSales), Font.boldSystemFont(26), COLORS.gold);
+  const upcomingStack = summary.addStack();
+  upcomingStack.layoutVertically();
+  addText(upcomingStack, "UPCOMING", Font.semiboldSystemFont(9), COLORS.secondary);
+  addText(upcomingStack, String(data.totalUpcoming ?? 0), Font.boldSystemFont(24), COLORS.blue);
+  summary.addSpacer();
+  const salesStack = summary.addStack();
+  salesStack.layoutVertically();
+  addText(salesStack, "PENDING SALES", Font.semiboldSystemFont(9), COLORS.secondary);
+  addText(salesStack, formatINR(data.pendingSales ?? data.totalSales), Font.boldSystemFont(22), COLORS.gold);
   if (state.partial) {
     summary.addSpacer(5);
     addText(summary, "· website n/a", Font.systemFont(9), COLORS.amber);
   }
   widget.addSpacer(6);
 
-  // Compact grid 3 x 2 — sab cards equal size.
+  // Compact grid: Amazon/Flipkart/Meesho, fir Myntra/Website stretched.
   const cells = platformCells(data);
-  const cardW = 106;
   const cardH = 44;
-  for (let row = 0; row < 2; row++) {
+  const rows = [[0, 1, 2], [3, 4]];
+  for (let row = 0; row < rows.length; row++) {
     const rowStack = widget.addStack();
     rowStack.spacing = 6;
-    for (let col = 0; col < 3; col++) {
-      const cell = cells[row * 3 + col];
+    const cardW = rows[row].length === 3 ? 106 : 162;
+    for (const index of rows[row]) {
+      const cell = cells[index];
       const card = rowStack.addStack();
       card.size = new Size(cardW, cardH);
       card.backgroundColor = COLORS.card;
       card.cornerRadius = 14;
-      card.borderWidth = cell.logoName === "pending" ? 2 : 1.5;
+      card.borderWidth = 1.5;
       card.borderColor = new Color(cell.accent);
       card.setPadding(6, 9, 6, 9);
       await addCellContent(card, cell, true);
     }
-    if (row < 1) widget.addSpacer(6);
+    if (row < rows.length - 1) widget.addSpacer(6);
   }
 
   widget.addSpacer(5);
