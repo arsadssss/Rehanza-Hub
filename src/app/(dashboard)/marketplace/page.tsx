@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MarketplaceOrders } from "./marketplace-orders";
 import { AllOrders } from "./all-orders";
+import { PendingCards } from "./pending-cards";
 
 // Sales Channels = All (both together) + Rehanza Store (rehanza.in,
 // auto-sync) + Marketplace Orders (Amazon/Flipkart/Meesho/Myntra,
@@ -40,7 +41,8 @@ function MarketplacePageContent() {
   }, [searchParams]);
   return (
     <div>
-      <div className="px-4 pt-4 md:px-6 md:pt-6">
+      <div className="space-y-3 px-4 pt-4 md:px-6 md:pt-6">
+        <PendingCards />
         <FilterSelect label="Sales channel" value={view} onChange={setView} className="sm:max-w-xs"
           options={[{ value: "all", label: "All" }, { value: "store", label: "Rehanza Store" }, { value: "orders", label: "Marketplace Orders" }]} />
       </div>

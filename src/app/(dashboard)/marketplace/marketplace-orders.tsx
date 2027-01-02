@@ -343,7 +343,7 @@ export function MarketplaceOrders() {
         <FilterSelect label="Platform" icon={Store} value={platform} onChange={setPlatform}
           options={PLATFORMS.map(p => ({ value: p, label: p === "All" ? "All platforms" : p }))} />
         <FilterSelect label="Account" icon={Users} value={account} onChange={setAccount}
-          options={ACCOUNTS.map(a => ({ value: a, label: a === "Both" ? "Both accounts" : a.replace("Rehanza ", "") }))} />
+          options={ACCOUNTS.map(a => ({ value: a, label: a === "Both" ? "All accounts" : a.replace("Rehanza ", "") }))} />
         <FilterSelect label="Date range" icon={CalendarDays} value={range} onChange={setRange}
           options={RANGES.map(r => ({ value: r.key, label: r.label }))} />
       </div>
