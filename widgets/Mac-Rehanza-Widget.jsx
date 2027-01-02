@@ -150,7 +150,7 @@ export const render = (state) => {
   });
   cells.push({
     key: "pending",
-    name: "Pending Dispatch",
+    name: "Dispatch Today",
     accent: "#E4BD72",
     logo: null,
     value:
@@ -185,8 +185,8 @@ export const render = (state) => {
         <div>
           <div className="summary">
             <div>
-              <div className="label">TODAY'S ORDERS</div>
-              <div className="big">{data.totalOrders}</div>
+              <div className="label">TOTAL PENDING</div>
+              <div className="big">{data.totalPending ?? data.totalOrders}</div>
             </div>
             <div className="divider" />
             <div>

@@ -640,8 +640,8 @@ function platformCells(data) {
     };
   });
   cells.push({
-    name: "Pending Dispatch",
-    shortName: "Pending",
+    name: "Dispatch Today",
+    shortName: "Dispatch",
     accent: "#E4BD72",
     logo: null,
     logoKey: null,
@@ -714,8 +714,8 @@ async function buildLarge(widget, state) {
   summary.bottomAlignContent();
   const ordersStack = summary.addStack();
   ordersStack.layoutVertically();
-  addText(ordersStack, "TODAY'S ORDERS", Font.semiboldSystemFont(11), COLORS.secondary);
-  addText(ordersStack, String(data.totalOrders), Font.boldSystemFont(48), COLORS.text);
+  addText(ordersStack, "TOTAL PENDING", Font.semiboldSystemFont(11), COLORS.secondary);
+  addText(ordersStack, String(data.totalPending ?? data.totalOrders), Font.boldSystemFont(48), COLORS.text);
   summary.addSpacer(14);
   const divider = summary.addStack();
   divider.backgroundColor = new Color("#2A3D55");
@@ -788,9 +788,9 @@ async function buildMedium(widget, state) {
   // Compact summary ek line me.
   const summary = widget.addStack();
   summary.centerAlignContent();
-  addText(summary, String(data.totalOrders), Font.boldSystemFont(34), COLORS.text);
+  addText(summary, String(data.totalPending ?? data.totalOrders), Font.boldSystemFont(34), COLORS.text);
   summary.addSpacer(5);
-  addText(summary, "orders today", Font.systemFont(10), COLORS.secondary);
+  addText(summary, "pending total", Font.systemFont(10), COLORS.secondary);
   summary.addSpacer();
   addText(summary, formatINR(data.totalSales), Font.boldSystemFont(26), COLORS.gold);
   if (state.partial) {
