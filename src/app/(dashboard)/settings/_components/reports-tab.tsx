@@ -56,14 +56,37 @@ export function ReportsTab() {
       const cols = rows.length ? Object.keys(rows[0]) : [];
       const total = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
       const esc = (v: any) => String(v ?? '').replace(/</g, '&lt;');
+      // Subtitle from the EFFECTIVE scope the export API applied (R-03) —
+      // never from local filter fields the report type does not support,
+      // so PDF and CSV always describe the same scope.
+      const scope = data.scope || {};
+      const subtitleParts: string[] = [];
+      if (scope.dated) {
+        subtitleParts.push(scope.from || scope.to
+          ? `${scope.from || 'Start'} to ${scope.to || 'Today'}`
+          : 'All Dates');
+      }
+      if (scope.accountLabel) subtitleParts.push(scope.accountLabel);
+      if (scope.platformLabel) subtitleParts.push(scope.platformLabel);
+      if (scope.productTypeLabel) subtitleParts.push(scope.productTypeLabel);
+      subtitleParts.push(`${scope.rowCount ?? rows.length} rows`);
+      const subtitle = subtitleParts.join(' · ');
+      // Date cells ISO YYYY-MM-DD (timestamps keep HH:mm), same as CSV.
+      const cell = (col: string, v: any) => {
+        if (typeof v === 'string') {
+          const m = v.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+          if (m) return esc(col.endsWith('_at') ? `${m[1]} ${m[2]}` : m[1]);
+        }
+        return esc(v);
+      };
       const html = `<!doctype html><html><head><title>${label}</title><style>
         body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{font-size:20px;margin:0 0 4px}
         p{color:#555;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}
         th,td{border:1px solid #ddd;padding:6px 8px;text-align:left}th{background:#111;color:#fff;text-transform:capitalize}
         .total{margin-top:12px;font-weight:bold}</style></head><body>
-        <h1>Rehanza — ${label}</h1><p>${from || 'Start'} to ${to || 'Today'} · ${accountId === 'all' ? 'Both Accounts' : esc(accounts.find((a) => a.id === accountId)?.name || 'Selected account')} · ${platform === 'all' ? 'All Platforms' : esc(platform)} · ${rows.length} rows</p>
+        <h1>Rehanza — ${label}</h1><p>${esc(subtitle)}</p>
         <table><thead><tr>${cols.map((c) => `<th>${esc(c.replace(/_/g, ' '))}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>
+        <tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${cell(c, r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>
         ${total ? `<div class="total">Total Amount: ₹${total.toLocaleString('en-IN')}</div>` : ''}
         <script>window.onload=()=>window.print()</script></body></html>`;
       const w = window.open('', '_blank');

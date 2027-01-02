@@ -281,8 +281,17 @@ export async function generateDecisionEngineRecommendations(
 ): Promise<DecisionEngineResult> {
   // 1. Fetch Phase 3 aggregated SKU analytics
   const analytics = await calculateSkuAnalytics(accountId, filter, platform);
-  const skus = analytics.skus;
+  return buildDecisionResult(analytics.skus, analytics.period);
+}
 
+/**
+ * Evaluate already-aggregated SKUs (single account/platform slice, or the
+ * merged canonical scope from scoped-analytics) into decisions + summary.
+ */
+export function buildDecisionResult(
+  skus: SkuProfitabilityMetric[],
+  period: DecisionEngineResult['period']
+): DecisionEngineResult {
   // 2. Evaluate decisions for each SKU
   const decisions: SkuDecisionRecommendation[] = skus.map(evaluateSkuDecision);
 
@@ -373,7 +382,7 @@ export async function generateDecisionEngineRecommendations(
   }).slice(0, 6);
 
   return {
-    period: analytics.period,
+    period,
     summary,
     decisions,
     priorityActions,

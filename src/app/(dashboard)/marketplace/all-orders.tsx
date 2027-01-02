@@ -60,6 +60,10 @@ const ACCOUNT_OPTIONS = [
   { value: "Rehanza Lifestyle", label: "Rehanza Lifestyle" },
   { value: "rehanza.in", label: "Rehanza Store" },
 ];
+const PLATFORM_OPTIONS = [
+  { value: "all", label: "All Platforms" },
+  ...["Amazon", "Flipkart", "Meesho", "Myntra", "Website"].map((v) => ({ value: v, label: v })),
+];
 const STATUS_OPTIONS = [
   { value: "all", label: "All Statuses" },
   { value: "not-picked", label: "Not picked (Pending + Ready to Ship)" },
@@ -78,6 +82,9 @@ export function AllOrders() {
   );
   const [status, setStatus] = useState(
     STATUS_OPTIONS.some((o) => o.value === searchParams.get("status")) ? (searchParams.get("status") as string) : "all"
+  );
+  const [platform, setPlatform] = useState(
+    PLATFORM_OPTIONS.some((o) => o.value === searchParams.get("platform")) ? (searchParams.get("platform") as string) : "all"
   );
   const [page, setPage] = useState(1);
   const [orders, setOrders] = useState<CombinedOrder[]>([]);
@@ -98,6 +105,7 @@ export function AllOrders() {
       if (to) params.set("to", to);
       if (account !== "all") params.set("account", account);
       if (status !== "all") params.set("status", status);
+      if (platform !== "all") params.set("platform", platform);
       const res = await apiFetch(`/api/all-orders?${params.toString()}`);
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message || "Could not load orders");
@@ -115,7 +123,7 @@ export function AllOrders() {
     } finally {
       if (id === requestId.current) setLoading(false);
     }
-  }, [range, page, account, status]);
+  }, [range, page, account, status, platform]);
 
   useEffect(() => {
     load();
@@ -127,10 +135,12 @@ export function AllOrders() {
     const qStatus = searchParams.get("status");
     const qRange = searchParams.get("range");
     const qAccount = searchParams.get("account");
+    const qPlatform = searchParams.get("platform");
     if (qStatus && STATUS_OPTIONS.some((o) => o.value === qStatus)) setStatus(qStatus);
     if (qRange && RANGES.some((r) => r.key === qRange)) setRange(qRange as RangeKey);
     if (qAccount && ACCOUNT_OPTIONS.some((o) => o.value === qAccount)) setAccount(qAccount);
-    if (qStatus || qRange || qAccount) setPage(1);
+    if (qPlatform && PLATFORM_OPTIONS.some((o) => o.value === qPlatform)) setPlatform(qPlatform);
+    if (qStatus || qRange || qAccount || qPlatform) setPage(1);
   }, [searchParams]);
 
   const visible = orders;
@@ -143,17 +153,19 @@ export function AllOrders() {
         <p className="mt-1 text-sm font-semibold text-neutral-600">
           {loading || !today
             ? "Today: …"
-            : `Today: ${today.count} order${today.count === 1 ? "" : "s"} · ${formatINR(today.amount)} · Rehanza Store ${today.store} · Marketplace ${today.marketplace}${account !== "all" || status !== "all" ? " · Today line is unfiltered" : ""}`}
+            : `Today: ${today.count} order${today.count === 1 ? "" : "s"} · ${formatINR(today.amount)} · Rehanza Store ${today.store} · Marketplace ${today.marketplace}${account !== "all" || status !== "all" || platform !== "all" ? " · Today line is unfiltered" : ""}`}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <FilterSelect label="Date range" value={range} onChange={(v) => { setRange(v); setPage(1); }}
           options={RANGES.map(r => ({ value: r.key, label: r.label }))} />
         <FilterSelect label="Account" value={account} onChange={(v) => { setAccount(v); setPage(1); }}
           options={ACCOUNT_OPTIONS} />
         <FilterSelect label="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }}
           options={STATUS_OPTIONS} />
+        <FilterSelect label="Platform" value={platform} onChange={(v) => { setPlatform(v); setPage(1); }}
+          options={PLATFORM_OPTIONS} />
       </div>
 
       {errors.length > 0 && (

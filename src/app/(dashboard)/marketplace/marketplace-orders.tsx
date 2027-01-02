@@ -2,7 +2,7 @@
 
 import { FilterSelect } from "@/components/ui/filter-select";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CalendarDays, Loader2, Pencil, Plus, Search, Store, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -105,11 +105,11 @@ export function rangeDates(range: RangeKey): { from?: string; to?: string } {
 // fixed minimum column widths so words never break mid-word on mobile —
 // the table scrolls sideways instead of squeezing columns.
 export const ORDERS_TABLE_CLASS = "w-full min-w-[880px] text-left text-sm";
-export const ORDERS_HEAD_ROW_CLASS = "!bg-[#e5e7eb] text-xs uppercase tracking-wide !text-neutral-800";
-export const ORDERS_TH_CLASS = "whitespace-nowrap px-4 py-3 font-bold text-neutral-800";
-export const ORDERS_TH_FIRST_CLASS = "whitespace-nowrap px-4 py-3 font-bold text-neutral-800 sm:px-5";
-export const ORDERS_TH_RIGHT_CLASS = "whitespace-nowrap px-4 py-3 text-right font-bold text-neutral-800";
-export const ORDERS_TH_LAST_CLASS = "whitespace-nowrap px-4 py-3 text-right font-bold text-neutral-800 sm:px-5";
+export const ORDERS_HEAD_ROW_CLASS = "bg-[#111111] text-xs uppercase tracking-wide text-white";
+export const ORDERS_TH_CLASS = "whitespace-nowrap px-4 py-3 font-semibold";
+export const ORDERS_TH_FIRST_CLASS = "whitespace-nowrap px-4 py-3 font-semibold sm:px-5";
+export const ORDERS_TH_RIGHT_CLASS = "whitespace-nowrap px-4 py-3 text-right font-semibold";
+export const ORDERS_TH_LAST_CLASS = "whitespace-nowrap px-4 py-3 text-right font-semibold sm:px-5";
 
 const emptyForm = () => ({
   platform: "Amazon",
@@ -122,7 +122,7 @@ const emptyForm = () => ({
   orderDate: istDate(),
 });
 
-export function MarketplaceOrders({ channelFilter }: { channelFilter: ReactNode }) {
+export function MarketplaceOrders() {
   const { toast } = useToast();
   const [platform, setPlatform] = useState<string>("All");
   const [account, setAccount] = useState<string>("Both");
@@ -176,6 +176,15 @@ export function MarketplaceOrders({ channelFilter }: { channelFilter: ReactNode 
       setForm(emptyForm());
       setFormOpen(true);
     }
+    // Dashboard drilldown: same platform/account/status/date filter.
+    const qPlatform = searchParams.get('platform');
+    if (qPlatform && (PLATFORMS as readonly string[]).includes(qPlatform)) setPlatform(qPlatform);
+    const qAccount = searchParams.get('account');
+    if (qAccount && (ACCOUNTS as readonly string[]).includes(qAccount)) setAccount(qAccount);
+    const qStatus = searchParams.get('status');
+    if (qStatus && (STATUS_FILTERS as readonly string[]).includes(qStatus)) setStatusFilter(qStatus);
+    const qRange = searchParams.get('range');
+    if (qRange && RANGES.some((r) => r.key === qRange)) setRange(qRange as RangeKey);
     // Global search lands here pre-filtered; all-time so older orders show.
     const q = searchParams.get('search');
     if (q) {
@@ -316,11 +325,10 @@ export function MarketplaceOrders({ channelFilter }: { channelFilter: ReactNode 
   );
 
   return (
-    <div className="min-w-0 space-y-4">
-      <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm lg:p-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-black tracking-tight text-neutral-900 sm:text-3xl">
+          <h2 className="text-xl font-bold tracking-tight text-foreground">
             Marketplace Orders
           </h2>
           <p className="mt-1 text-sm font-semibold text-neutral-600">
@@ -342,16 +350,13 @@ export function MarketplaceOrders({ channelFilter }: { channelFilter: ReactNode 
         </Button>
       </div>
 
-      <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" aria-label="Order filters">
-        {channelFilter}
+      <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3" aria-label="Order filters">
         <FilterSelect label="Platform" icon={Store} value={platform} onChange={setPlatform}
           options={PLATFORMS.map(p => ({ value: p, label: p === "All" ? "All platforms" : p }))} />
         <FilterSelect label="Account" icon={Users} value={account} onChange={setAccount}
           options={ACCOUNTS.map(a => ({ value: a, label: a === "Both" ? "All accounts" : a.replace("Rehanza ", "") }))} />
         <FilterSelect label="Date range" icon={CalendarDays} value={range} onChange={setRange}
           options={RANGES.map(r => ({ value: r.key, label: r.label }))} />
-      </div>
-
       </div>
 
       <OrderAnalytics orders={visibleOrders} bounds={rangeDates(range)} loading={loading} unavailable={loadError} />
@@ -405,7 +410,7 @@ export function MarketplaceOrders({ channelFilter }: { channelFilter: ReactNode 
             </div>
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[880px] text-left text-sm">
-                <thead><tr className={ORDERS_HEAD_ROW_CLASS}>
+                <thead><tr className="!bg-emerald-50 text-xs font-semibold uppercase tracking-wide !text-neutral-800">
                   <th className={ORDERS_TH_FIRST_CLASS}>Order ID</th>
                   <th className={ORDERS_TH_CLASS}>Product</th>
                   <th className={ORDERS_TH_CLASS}>Platform / Account</th>

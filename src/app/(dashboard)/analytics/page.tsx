@@ -47,6 +47,10 @@ export default function AnalyticsReportsPage() {
   const [decisionSummary, setDecisionSummary] = useState<DecisionEngineSummary | null>(null);
   const [topProfitSku, setTopProfitSku] = useState<SkuProfitabilityMetric | null>(null);
   const [worstProfitSku, setWorstProfitSku] = useState<SkuProfitabilityMetric | null>(null);
+  // BI must never read as "healthy" on missing/failed data (R-01):
+  // loading / ready / empty (0 SKUs in scope) / unavailable (fetch failed).
+  const [biState, setBiState] = useState<'loading' | 'ready' | 'empty' | 'unavailable'>('loading');
+  const [biPartial, setBiPartial] = useState(false);
 
   // Date Filter State — Default to 'all' to align with verified accounting batches
   const [filter, setFilter] = useState<ReconciliationDateFilter>({ range: 'all' });
@@ -80,35 +84,42 @@ export default function AnalyticsReportsPage() {
       params.set('account', scope?.account ?? accountFilter);
       params.set('platform', scope?.platform ?? platformFilter);
 
-      // Business Intelligence data (same account/date params as Dashboard used)
-      const biParams = new URLSearchParams(params);
-      biParams.delete('account');
-      if ((scope?.platform ?? platformFilter) === 'all') biParams.delete('platform');
-      const qs = biParams.toString() ? `?${biParams.toString()}` : '';
+      // Business Intelligence data — SAME canonical account/platform/range
+      // scope as the management report (R-01): account=all means both
+      // canonical shops, platform=all means every platform. The header
+      // account alone must not shrink BI to one account + Meesho.
+      const qs = params.toString() ? `?${params.toString()}` : '';
       const biHeaders = { 'x-account-id': accId };
+      setBiState('loading');
+      setBiPartial(false);
+      setDecisionSummary(null);
+      setTopProfitSku(null);
+      setWorstProfitSku(null);
       Promise.allSettled([
         apiFetch(`/api/reconciliation/decision-engine${qs}`, { headers: biHeaders }),
         apiFetch(`/api/reconciliation/sku-analytics${qs}`, { headers: biHeaders }),
       ]).then(async ([decRes, skuRes]) => {
         if (!current()) return;
-        if (decRes.status === 'fulfilled' && decRes.value.ok) {
-          try {
-            const dec = await decRes.value.json();
-            if (dec.success) setDecisionSummary(dec.summary || null);
-          } catch (e) {
-            console.error('Error parsing decision engine response:', e);
-          }
-        }
-        if (skuRes.status === 'fulfilled' && skuRes.value.ok) {
-          try {
-            const sku = await skuRes.value.json();
-            if (sku.success) {
-              setTopProfitSku(sku.rankings?.topProfitSku || null);
-              setWorstProfitSku(sku.rankings?.worstProfitSku || null);
-            }
-          } catch (e) {
-            console.error('Error parsing SKU analytics response:', e);
-          }
+        try {
+          if (decRes.status !== 'fulfilled' || !decRes.value.ok) throw new Error('decision-engine failed');
+          if (skuRes.status !== 'fulfilled' || !skuRes.value.ok) throw new Error('sku-analytics failed');
+          const dec = await decRes.value.json();
+          const sku = await skuRes.value.json();
+          if (!current()) return;
+          if (!dec.success || !dec.summary || !sku.success) throw new Error('BI payload unsuccessful');
+          setDecisionSummary(dec.summary);
+          setTopProfitSku(sku.rankings?.topProfitSku || null);
+          setWorstProfitSku(sku.rankings?.worstProfitSku || null);
+          setBiPartial(Boolean(dec.completeness?.partial || sku.completeness?.partial));
+          setBiState(dec.summary.totalSkus > 0 ? 'ready' : 'empty');
+        } catch (e) {
+          if (!current()) return;
+          console.error('Business Intelligence fetch error:', e);
+          setDecisionSummary(null);
+          setTopProfitSku(null);
+          setWorstProfitSku(null);
+          setBiPartial(false);
+          setBiState('unavailable');
         }
       });
 
@@ -358,6 +369,8 @@ export default function AnalyticsReportsPage() {
               topProfitSku={topProfitSku}
               worstProfitSku={worstProfitSku}
               loading={loading}
+              state={biState}
+              partial={biPartial}
               periodLabel={report?.period.label || 'All Available Data'}
             />
           </section>

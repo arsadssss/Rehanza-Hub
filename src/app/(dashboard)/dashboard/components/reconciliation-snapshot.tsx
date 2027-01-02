@@ -310,7 +310,7 @@ export function ReconciliationSnapshot({
 
         <div className="mt-5 grid grid-cols-1 gap-3 min-[520px]:grid-cols-3">
           <Link href={`${scopeHref}#returns-rto`} className="rounded-2xl bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:bg-amber-500/10">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Returns & RTO</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Imported Returns & RTO</p>
             <p className="mt-1 text-lg font-black leading-none text-amber-700">{combinedReturnRtoRate}%</p>
             <p className="mt-1 text-[11px] font-semibold text-muted-foreground">{totalReturnAndRto} units</p>
           </Link>

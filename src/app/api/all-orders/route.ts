@@ -75,10 +75,18 @@ export async function GET(request: NextRequest) {
   const accountFilter = ['Rehanza Shop', 'Rehanza Lifestyle', 'rehanza.in'].includes(accountParam || '')
     ? accountParam
     : null;
+  const platformParam = sp.get('platform');
+  const platformFilter = ['Amazon', 'Flipkart', 'Meesho', 'Myntra', 'Website'].includes(platformParam || '')
+    ? platformParam === 'Website' ? 'Rehanza Store' : platformParam
+    : null;
   const statusParam = sp.get('status');
   const NOT_PICKED = ['Pending', 'Ready to Ship', 'Processing', 'On Hold'];
   const statusFilter = statusParam === 'not-picked'
     ? NOT_PICKED
+    : statusParam === 'Delivered'
+      ? ['Delivered', 'Completed']
+      : statusParam === 'Return'
+        ? ['Return', 'Refunded']
     : statusParam && statusParam !== 'all'
       ? [statusParam]
       : null;
@@ -151,6 +159,7 @@ export async function GET(request: NextRequest) {
 
   const combined = [...marketplace, ...store]
     .filter((o) => !accountFilter || o.account === accountFilter)
+    .filter((o) => !platformFilter || o.platform === platformFilter)
     .filter((o) => !statusFilter || statusFilter.includes(o.status))
     .sort((a, b) =>
       a.date < b.date ? 1 : a.date > b.date ? -1 : a.key < b.key ? 1 : -1,

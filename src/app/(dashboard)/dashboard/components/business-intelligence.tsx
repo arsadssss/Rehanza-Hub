@@ -29,6 +29,14 @@ interface BusinessIntelligenceProps {
   worstProfitSku: SkuProfitabilityMetric | null;
   loading: boolean;
   periodLabel: string;
+  /**
+   * Explicit data state (R-01). 'empty' = scope loaded but 0 SKUs,
+   * 'unavailable' = fetch failed. Neither may render a healthy claim.
+   * Omitted = legacy behaviour (skeleton until summary arrives).
+   */
+  state?: 'loading' | 'ready' | 'empty' | 'unavailable';
+  /** Some account/platform slices failed — figures are partial. */
+  partial?: boolean;
 }
 
 export function BusinessIntelligence({
@@ -37,8 +45,33 @@ export function BusinessIntelligence({
   worstProfitSku,
   loading,
   periodLabel,
+  state,
+  partial,
 }: BusinessIntelligenceProps) {
-  if (loading || !decisionSummary) {
+  if (state === 'unavailable' || state === 'empty' || decisionSummary?.totalSkus === 0) {
+    const unavailable = state === 'unavailable';
+    return (
+      <Card className="rounded-[1.5rem] border border-border bg-card p-6 shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-amber-500/10 rounded-xl text-amber-600">
+            <AlertTriangle className="h-5 w-5" />
+          </div>
+          <div className="space-y-0.5">
+            <h3 className="text-sm font-black text-foreground">
+              {unavailable ? 'Business Intelligence Unavailable' : 'No Data for the Selected Scope'}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {unavailable
+                ? 'SKU insights could not be loaded for the selected account, platform and period. No health conclusion is shown — please refresh.'
+                : '0 SKUs evaluated in the selected account, platform and period. This is missing data, not a healthy portfolio.'}
+            </p>
+          </div>
+        </div>
+      </Card>
+    );
+  }
+
+  if (loading || state === 'loading' || !decisionSummary) {
     return (
       <div className="space-y-4">
         <div className="flex justify-between items-center">
@@ -82,12 +115,22 @@ export function BusinessIntelligence({
             Insights
           </h2>
         </div>
-        <Badge
-          variant="outline"
-          className="px-3 py-1 rounded-full border border-primary/30 bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wider"
-        >
-          {decisionSummary.totalSkus} SKUs Evaluated
-        </Badge>
+        <div className="flex items-center gap-2">
+          {partial && (
+            <Badge
+              variant="outline"
+              className="px-3 py-1 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-700 text-[10px] font-bold uppercase tracking-wider"
+            >
+              Partial data
+            </Badge>
+          )}
+          <Badge
+            variant="outline"
+            className="px-3 py-1 rounded-full border border-primary/30 bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wider"
+          >
+            {decisionSummary.totalSkus} SKUs Evaluated
+          </Badge>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

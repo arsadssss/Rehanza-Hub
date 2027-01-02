@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { generateDecisionEngineRecommendations } from '@/lib/reconciliation/decision-engine';
 import { DateRangePreset, ReconciliationDateFilter } from '@/lib/reconciliation/types';
-import { normalizeReconPlatform } from '@/lib/reconciliation/platform';
+import { resolveBiScope, generateScopedDecisionRecommendations } from '@/lib/reconciliation/scoped-analytics';
 
 export const revalidate = 0;
 
@@ -21,17 +20,29 @@ export async function GET(request: NextRequest) {
     } catch {
       // Ignored if called outside NextAuth context
     }
-    const accountId = request.headers.get('x-account-id') || (session?.user as any)?.accountId;
+    const headerAccountId = request.headers.get('x-account-id') || (session?.user as any)?.accountId;
 
-    if (!accountId) {
+    const { searchParams } = new URL(request.url);
+    // Canonical scope (R-01): ?account=all|shopId&platform=all|name matches
+    // the Reports scope; no account param keeps legacy header behaviour.
+    let scope;
+    try {
+      scope = await resolveBiScope(searchParams, headerAccountId);
+    } catch (err: any) {
+      return NextResponse.json({ success: false, message: err.message }, { status: 400 });
+    }
+    if (!scope) {
       return NextResponse.json(
         { success: false, message: 'Account context missing. Please select an active account.' },
         { status: 400 }
       );
     }
 
-    const { searchParams } = new URL(request.url);
-    const range = searchParams.get('range') as DateRangePreset | null;
+    const rangeParam = searchParams.get('range');
+    if (rangeParam && !['all', '7d', '30d', '90d', 'month', 'custom'].includes(rangeParam)) {
+      return NextResponse.json({ success: false, message: 'Invalid range' }, { status: 400 });
+    }
+    const range = rangeParam as DateRangePreset | null;
     const month = searchParams.get('month');
     const yearStr = searchParams.get('year');
     const startDate = searchParams.get('startDate');
@@ -66,8 +77,7 @@ export async function GET(request: NextRequest) {
       endDate: endDate || undefined,
     };
 
-    const platform = normalizeReconPlatform(searchParams.get('platform'));
-    const result = await generateDecisionEngineRecommendations(accountId, filter, platform);
+    const { result, completeness } = await generateScopedDecisionRecommendations(scope, filter);
 
     return NextResponse.json(
       {
@@ -76,6 +86,8 @@ export async function GET(request: NextRequest) {
         summary: result.summary,
         decisions: result.decisions,
         priorityActions: result.priorityActions,
+        scope: scope.label,
+        completeness,
       },
       { status: 200 }
     );

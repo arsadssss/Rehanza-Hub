@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { calculateSkuAnalytics } from '@/lib/reconciliation/sku-analytics-calculator';
 import { DateRangePreset, ReconciliationDateFilter } from '@/lib/reconciliation/types';
-import { normalizeReconPlatform } from '@/lib/reconciliation/platform';
+import { resolveBiScope, calculateScopedSkuAnalytics } from '@/lib/reconciliation/scoped-analytics';
 
 export const revalidate = 0;
 
@@ -23,18 +22,30 @@ export async function GET(request: NextRequest) {
     } catch {
       // Ignored if called outside NextAuth context
     }
-    const accountId = request.headers.get('x-account-id') || (session?.user as any)?.accountId;
+    const headerAccountId = request.headers.get('x-account-id') || (session?.user as any)?.accountId;
 
-    if (!accountId) {
+    // 2. Parse query parameters + canonical scope (R-01): ?account=all|shopId
+    // &platform=all|name matches the Reports scope; no account param keeps
+    // legacy header-account behaviour.
+    const { searchParams } = new URL(request.url);
+    let scope;
+    try {
+      scope = await resolveBiScope(searchParams, headerAccountId);
+    } catch (err: any) {
+      return NextResponse.json({ success: false, message: err.message }, { status: 400 });
+    }
+    if (!scope) {
       return NextResponse.json(
         { success: false, message: 'Account context missing. Please select an active account.' },
         { status: 400 }
       );
     }
 
-    // 2. Parse query parameters
-    const { searchParams } = new URL(request.url);
-    const range = searchParams.get('range') as DateRangePreset | null;
+    const rangeParam = searchParams.get('range');
+    if (rangeParam && !['all', '7d', '30d', '90d', 'month', 'custom'].includes(rangeParam)) {
+      return NextResponse.json({ success: false, message: 'Invalid range' }, { status: 400 });
+    }
+    const range = rangeParam as DateRangePreset | null;
     const month = searchParams.get('month');
     const yearStr = searchParams.get('year');
     const startDate = searchParams.get('startDate');
@@ -70,9 +81,8 @@ export async function GET(request: NextRequest) {
       endDate: endDate || undefined,
     };
 
-    // 4. Calculate SKU Analytics
-    const platform = normalizeReconPlatform(searchParams.get('platform'));
-    const result = await calculateSkuAnalytics(accountId, filter, platform);
+    // 4. Calculate SKU Analytics over the resolved scope
+    const { result, completeness } = await calculateScopedSkuAnalytics(scope, filter);
 
     return NextResponse.json(
       {
@@ -84,6 +94,8 @@ export async function GET(request: NextRequest) {
         dailyTrends: result.dailyTrends,
         topReturnsRto: result.topReturnsRto,
         topPerformingProducts: result.topPerformingProducts,
+        scope: scope.label,
+        completeness,
       },
       { status: 200 }
     );

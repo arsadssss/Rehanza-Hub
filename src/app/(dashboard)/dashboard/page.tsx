@@ -31,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { MarketplacePulse } from './components/marketplace-pulse';
 import { getPulseRows, type PulseRow } from './components/marketplace-pulse-data';
 import { WebsiteOrdersPanel } from './components/website-orders-panel';
+import { DailyOrdersCard, ReturnsRtoAnalyticsCard } from './components/orders-analytics-cards';
 import { ReconciliationSnapshot, ReconciliationBreakdown } from './components/reconciliation-snapshot';
 const DailyFinancialTrends = dynamic(
   () => import('./components/daily-financial-trends').then((m) => m.DailyFinancialTrends),
@@ -729,16 +730,16 @@ export default function DashboardPage() {
           </CardIn>
           <CardIn delay={240} className="h-full">
             <SmallCard
-              title="Returns & RTO"
+              title="Imported Returns & RTO"
               value={returnsRtoUnits}
               icon={Undo2}
-              description={`${returnsRtoRate}% return + RTO · Last 7 Days`}
+              description={`${returnsRtoRate}% imported reconciliation · Last 7 Days`}
               variant="white"
               loading={reconLoading}
               suffix=" units"
               spark={returnsSpark}
               sparkStroke="#f43f5e"
-              detail={`Returns ${reconciliationSummary?.orders.returnOrders || 0} · RTO ${reconciliationSummary?.orders.rtoOrders || 0}`}
+              detail={`Imported reconciliation · Returns ${reconciliationSummary?.orders.returnOrders || 0} · RTO ${reconciliationSummary?.orders.rtoOrders || 0}`}
               href={reconScopeHref}
             />
           </CardIn>
@@ -768,6 +769,14 @@ export default function DashboardPage() {
             loading={reconLoading}
             periodLabel={chartLabel}
           />
+        </CardIn>
+
+        {/* Daily Orders + operational Returns & RTO (owner order 2 Jan 2027) */}
+        <CardIn delay={390} className="md:col-span-2 xl:col-span-6">
+          <DailyOrdersCard />
+        </CardIn>
+        <CardIn delay={420} className="md:col-span-2 xl:col-span-6">
+          <ReturnsRtoAnalyticsCard />
         </CardIn>
 
         {/* Marketplace Pulse left, Recent Activities right (aligned) */}
