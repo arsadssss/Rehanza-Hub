@@ -16,12 +16,13 @@ export const dynamic = 'force-dynamic';
  * GET /api/widgets/orders — read-only aggregate for the iPhone
  * Scriptable "Live Orders Dashboard" widget.
  *
- * Platform cards and pendingDispatch show ONLY today's (IST) pending
- * orders — marketplace status Pending / Ready to Ship, website status
- * pending / processing / on-hold. Picked/Shipped/Delivered/Cancelled/
- * RTO/Return never count as pending, and neither do older orders, so
- * a picked order leaves the pending count the same day its status is
- * updated in the CRM. totalOrders/totalSales stay today's all-orders
+ * Platform cards and pendingDispatch show ALL pending orders whatever
+ * their date — marketplace status Pending / Ready to Ship, website
+ * status pending / processing / on-hold. Picked/Shipped/Delivered/
+ * Cancelled/RTO/Return never count as pending, so an order leaves the
+ * pending count as soon as pickup is recorded in the CRM, and card
+ * counts always add up to pendingDispatch. totalOrders/totalSales stay
+ * today's (IST) all-orders
  * count and selling-price sum. Marketplace counts come from the CRM
  * marketplace_orders table (same source as Sales Channels >
  * Marketplace Orders); website counts come from the live rehanza.in
@@ -65,9 +66,6 @@ export async function GET(request: Request) {
     await ensureMarketplaceOrdersTable();
     const todayRows = await sql`
       SELECT platform, COUNT(*)::int AS count,
-             COUNT(*) FILTER (
-               WHERE status IN ('Pending', 'Ready to Ship')
-             )::int AS pending,
              COALESCE(SUM(amount), 0)::numeric AS amount
       FROM marketplace_orders
       WHERE order_date = ${date}::date
@@ -76,15 +74,26 @@ export async function GET(request: Request) {
     for (const row of todayRows) {
       const key = String(row.platform).toLowerCase();
       if (key in platforms && key !== 'website') {
-        platforms[key] = {
-          // Card number = today's pending only (Sir's rule).
-          orders: Number(row.pending),
-          pending: Number(row.pending),
-          todayOrders: Number(row.count),
-          sales: Number(row.amount),
-        };
+        platforms[key].todayOrders = Number(row.count);
+        platforms[key].sales = Number(row.amount);
         totalOrders += Number(row.count);
         totalSales += Number(row.amount);
+      }
+    }
+    // Pending = every not-yet-picked order, whatever its date (Sir's
+    // rule). Only Pending / Ready to Ship count; picked/Shipped and
+    // beyond never do.
+    const pendingRows = await sql`
+      SELECT platform, COUNT(*)::int AS pending
+      FROM marketplace_orders
+      WHERE status IN ('Pending', 'Ready to Ship')
+      GROUP BY platform`;
+    for (const row of pendingRows) {
+      const key = String(row.platform).toLowerCase();
+      if (key in platforms && key !== 'website') {
+        // Card number = all pending for that platform.
+        platforms[key].orders = Number(row.pending);
+        platforms[key].pending = Number(row.pending);
         pendingDispatch += Number(row.pending);
       }
     }
@@ -97,19 +106,20 @@ export async function GET(request: Request) {
   }
 
   try {
-    const [summary, todayStoreOrders] = await Promise.all([
+    const [summary, ...pendingStoreOrders] = await Promise.all([
       getDashboardSummary(),
-      getStoreOrdersAcrossPages({ from: date, to: date }),
+      // Website pending, all dates — counted directly per status so
+      // the card matches pendingDispatch.
+      getStoreOrdersAcrossPages({ status: 'pending' }),
+      getStoreOrdersAcrossPages({ status: 'processing' }),
+      getStoreOrdersAcrossPages({ status: 'on-hold' }),
     ]);
     const websiteOrders = Number(summary.orders_today || 0);
     const websiteSales = Number(summary.sales_today || 0);
-    // Today's website pending only — summary status_counts has no
-    // proven date scope, so count today's store orders directly.
-    const websitePending = todayStoreOrders.filter((order) =>
-      ['pending', 'processing', 'on-hold'].includes(
-        String(order.status).toLowerCase(),
-      ),
-    ).length;
+    const websitePending = pendingStoreOrders.reduce(
+      (sum, rows) => sum + rows.length,
+      0,
+    );
     platforms.website = {
       orders: websitePending,
       pending: websitePending,
@@ -138,7 +148,7 @@ export async function GET(request: Request) {
       pendingDispatch,
       available: true,
       scope:
-        'Both accounts combined · Cards and pending show today pending only · Cancelled/RTO/Return excluded',
+        'Both accounts combined · Cards and pending show all not-yet-picked orders · Cancelled/RTO/Return excluded',
     },
     { headers: { 'Cache-Control': 'no-store' } },
   );

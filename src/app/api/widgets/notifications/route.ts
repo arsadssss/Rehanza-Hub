@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { authorizeWidgetRequest } from '@/lib/widgets/auth';
-import {
-  ensureMarketplaceOrdersTable,
-  todayIST,
-} from '@/lib/marketplace/orders-service';
+import { ensureMarketplaceOrdersTable } from '@/lib/marketplace/orders-service';
 import { ensureAlerts } from '@/lib/order-alerts/server';
 import { getStoreOrdersAcrossPages } from '@/lib/rehanza/client';
 
@@ -117,26 +114,24 @@ export async function GET(request: Request) {
       });
     }
 
-    // Pending = today's (IST) Pending / Ready to Ship only. Picked,
-    // Shipped, Delivered, Cancelled, RTO and Return never count, and
-    // neither do older orders.
+    // Pending = every not-yet-picked order, whatever its date (Sir's
+    // rule). Only Pending / Ready to Ship count; picked/Shipped,
+    // Delivered, Cancelled, RTO and Return never do.
     const [pending] = await sql`
       SELECT COUNT(*)::int AS count FROM marketplace_orders
-      WHERE order_date = ${todayIST()}::date
-        AND status IN ('Pending', 'Ready to Ship')`;
+      WHERE status IN ('Pending', 'Ready to Ship')`;
     let pendingCount = Number(pending?.count || 0);
-    // Website today's pending too, so this matches the orders widget.
+    // Website pending too (all dates), so this matches the orders widget.
     try {
-      const date = todayIST();
-      const todayStoreOrders = await getStoreOrdersAcrossPages({
-        from: date,
-        to: date,
-      });
-      pendingCount += todayStoreOrders.filter((order) =>
-        ['pending', 'processing', 'on-hold'].includes(
-          String(order.status).toLowerCase(),
-        ),
-      ).length;
+      const pendingStoreOrders = await Promise.all([
+        getStoreOrdersAcrossPages({ status: 'pending' }),
+        getStoreOrdersAcrossPages({ status: 'processing' }),
+        getStoreOrdersAcrossPages({ status: 'on-hold' }),
+      ]);
+      pendingCount += pendingStoreOrders.reduce(
+        (sum, rows) => sum + rows.length,
+        0,
+      );
     } catch {
       // Website integration down — marketplace pending still shows.
     }
@@ -146,7 +141,7 @@ export async function GET(request: Request) {
         type: 'pending_dispatch',
         platform: null,
         title: 'Pending dispatch',
-        description: `${pendingCount} order${pendingCount === 1 ? '' : 's'} pending dispatch today`,
+        description: `${pendingCount} order${pendingCount === 1 ? '' : 's'} pending dispatch`,
         orderId: null,
         amount: null,
         createdAt: serverTime,
