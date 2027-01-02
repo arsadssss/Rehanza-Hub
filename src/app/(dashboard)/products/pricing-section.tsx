@@ -2,7 +2,7 @@
 
 import { FilterSelect } from "@/components/ui/filter-select";
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatINR } from '@/lib/format';
@@ -108,15 +108,18 @@ export default function PricingSection() {
   const [saving, setSaving] = useState(false);
   const [details, setDetails] = useState<{ entry: Entry; variant: string; source: string | null } | null>(null);
 
+  const loadSeqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     try {
       const res = await apiFetch('/api/products/pricing');
       const json = await res.json();
+      if (seq !== loadSeqRef.current) return;
       if (!res.ok || !json.success) throw new Error(json.message || 'Could not load pricing');
       setEntries(json.entries);
       setLoadError(null);
     } catch (e: any) {
-      setLoadError(e.message);
+      if (seq === loadSeqRef.current) setLoadError(e.message);
     }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -218,7 +221,7 @@ export default function PricingSection() {
           options={['Both Accounts', 'Rehanza Shop', 'Rehanza Lifestyle'].map(a => ({value:a,label:a}))}
           onChange={a => { setAccount(a); setEditingId(null); setAddingKey(null); setDeleteArmedId(null); }} />
         <span className="ml-auto text-xs font-semibold text-foreground/70">
-          Seed {PRICING_UPDATED} · Last edited {entries?.reduce<string | null>((latest, e) => e.updatedAt && (!latest || e.updatedAt > latest) ? e.updatedAt : latest, null) ? new Date(entries.reduce<string | null>((latest, e) => e.updatedAt && (!latest || e.updatedAt > latest) ? e.updatedAt : latest, null) as string).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'} · Margin is on total cost
+          Seed data {PRICING_UPDATED} · Latest edit (all platforms) {entries?.reduce<string | null>((latest, e) => e.updatedAt && (!latest || e.updatedAt > latest) ? e.updatedAt : latest, null) ? new Date(entries.reduce<string | null>((latest, e) => e.updatedAt && (!latest || e.updatedAt > latest) ? e.updatedAt : latest, null) as string).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'} · Saved approved values, shown as saved (not recalculated) · Margin is on total cost
         </span>
       </div>
 
@@ -327,6 +330,7 @@ export default function PricingSection() {
                       )}
                       <span className="w-full text-xs font-semibold text-foreground/70">
                         Listing Price · {selected.pack}
+                        {selected.mrp !== null && selected.price ? ` · MRP is ${(selected.mrp / selected.price).toFixed(2)}x the listing price` : ''}
                       </span>
                     </div>
 
@@ -401,9 +405,10 @@ export default function PricingSection() {
                 )}
 
                 <div className="flex items-end justify-between gap-2">
-                  {variant.source ? (
-                    <p className="text-[11px] font-semibold text-foreground/70">Source: {en(variant.source)}</p>
-                  ) : <span />}
+                  <p className="text-[11px] font-semibold text-foreground/70">
+                    {variant.source ? `Source: ${en(variant.source)}` : ''}
+                    {selected?.updatedAt ? `${variant.source ? ' · ' : ''}Saved ${new Date(selected.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
+                  </p>
                   {selected && (
                     <button
                       onClick={() => setDetails({ entry: selected, variant: variant.variant, source: variant.source })}
@@ -434,7 +439,7 @@ export default function PricingSection() {
         const breakEven = e.cost !== null ? e.cost + packaging + ads + returns : null;
         const rows: [string, string][] = [
           ['Listing Price', e.price !== null ? formatINR(e.price) : '—'],
-          ['MRP', e.mrp !== null ? formatINR(e.mrp) : '—'],
+          [e.mrp !== null && e.price ? `MRP (${(e.mrp / e.price).toFixed(2)}x listing price)` : 'MRP', e.mrp !== null ? formatINR(e.mrp) : '—'],
           ['Product Cost', e.cost !== null ? formatINR(e.cost) : '—'],
           ['Packaging', formatINR(packaging)],
           ['Ads', ads ? formatINR(ads) : '—'],
@@ -445,6 +450,8 @@ export default function PricingSection() {
           ['Settlement Price (Bank)', e.bank !== null ? formatINR(e.bank) : '—'],
           ['Margin on cost', e.margin !== null ? `${e.margin}%` : '—'],
           ['Profit / Order', e.profit !== null ? formatINR(e.profit) : '—'],
+          ['Source', details.source ? en(details.source) : '—'],
+          ['Last saved', e.updatedAt ? new Date(e.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'],
         ];
         return (
           <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center" onClick={() => setDetails(null)}>

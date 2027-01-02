@@ -23,6 +23,9 @@ import { FinancialSummary } from '@/lib/reconciliation/types';
 export interface ReconciliationBreakdownRow {
   label: string;
   summary: FinancialSummary | null;
+  /** Drilldown scope (QA-06): set on account rows / platform rows. */
+  accountId?: string;
+  platform?: string;
 }
 
 export interface ReconciliationBreakdown {
@@ -40,6 +43,8 @@ interface ReconciliationSnapshotProps {
   compact?: boolean;
   /** Account-wise + platform-wise split of the combined summary. */
   breakdown?: ReconciliationBreakdown | null;
+  /** Drilldown base href carrying account/platform/date scope (QA-06). */
+  scopeHref?: string;
 }
 
 /** One breakdown row: label + orders + settlement + net profit (0 when no data). */
@@ -47,10 +52,12 @@ function BreakdownCells({
   label,
   rowSummary,
   strong = false,
+  href,
 }: {
   label: string;
   rowSummary: FinancialSummary | null;
   strong?: boolean;
+  href?: string;
 }) {
   const profit = rowSummary?.finalPayoutNetProfit || 0;
   const cell = cn(
@@ -60,7 +67,11 @@ function BreakdownCells({
   return (
     <>
       <p className={cn('min-w-0 truncate text-[11px] sm:text-xs', strong ? 'font-black text-foreground' : 'font-semibold text-muted-foreground')}>
-        {label}
+        {href ? (
+          <Link href={href} className="text-primary hover:underline" title={`Open ${label} in Reconciliation`}>
+            {label}
+          </Link>
+        ) : label}
       </p>
       <p className={cell}>{rowSummary ? rowSummary.orders.totalOrders : '—'}</p>
       <p className={cell}>{rowSummary ? formatINRWithDecimals(rowSummary.settlementAmount) : '—'}</p>
@@ -79,6 +90,7 @@ export function ReconciliationSnapshot({
   onRetry,
   compact = false,
   breakdown = null,
+  scopeHref = '/finance?tab=reconciliation',
 }: ReconciliationSnapshotProps) {
   // 1. Loading State -> Skeletons
   if (loading && compact) {
@@ -273,7 +285,7 @@ export function ReconciliationSnapshot({
             </p>
           </div>
           <Link
-            href="/finance?tab=reconciliation#settlement-profit"
+            href={`${scopeHref}#settlement-profit`}
             className="flex shrink-0 items-center gap-1 text-[11px] font-black text-primary transition-colors hover:opacity-80"
           >
             Recon Center <ArrowUpRight className="h-3.5 w-3.5" />
@@ -297,17 +309,17 @@ export function ReconciliationSnapshot({
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-3 min-[520px]:grid-cols-3">
-          <Link href="/finance?tab=reconciliation#returns-rto" className="rounded-2xl bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:bg-amber-500/10">
+          <Link href={`${scopeHref}#returns-rto`} className="rounded-2xl bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:bg-amber-500/10">
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Returns & RTO</p>
             <p className="mt-1 text-lg font-black leading-none text-amber-700">{combinedReturnRtoRate}%</p>
             <p className="mt-1 text-[11px] font-semibold text-muted-foreground">{totalReturnAndRto} units</p>
           </Link>
-          <Link href="/finance?tab=reconciliation#order-performance" className="rounded-2xl bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:bg-emerald-500/10">
+          <Link href={`${scopeHref}#order-performance`} className="rounded-2xl bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:bg-emerald-500/10">
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Delivered</p>
             <p className="mt-1 text-lg font-black leading-none text-foreground">{orders.deliveredOrders}</p>
             <p className="mt-1 text-[11px] font-semibold text-emerald-600">{orders.deliveredRate}% of {orders.totalOrders}</p>
           </Link>
-          <Link href="/finance?tab=reconciliation#settlement-profit" className={cn('rounded-2xl p-3 transition-all hover:-translate-y-0.5', isLoss ? 'bg-rose-500/10' : 'bg-emerald-500/10')}>
+          <Link href={`${scopeHref}#settlement-profit`} className={cn('rounded-2xl p-3 transition-all hover:-translate-y-0.5', isLoss ? 'bg-rose-500/10' : 'bg-emerald-500/10')}>
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{isLoss ? 'Net Loss' : 'Net Profit'}</p>
             <p className={cn('mt-1 truncate text-lg font-black leading-none', isLoss ? 'text-rose-600' : 'text-emerald-600')}>
               {formatINRWithDecimals(netProfit)}
@@ -334,7 +346,12 @@ export function ReconciliationSnapshot({
                 </p>
               )}
               {breakdown.accounts.map((row) => (
-                <BreakdownCells key={`account-${row.label}`} label={row.label} rowSummary={row.summary} />
+                <BreakdownCells
+                  key={`account-${row.label}`}
+                  label={row.label}
+                  rowSummary={row.summary}
+                  href={row.accountId ? scopeHref.replace('account=all', `account=${encodeURIComponent(row.accountId)}`) : undefined}
+                />
               ))}
 
               {breakdown.platforms.length > 0 && (
@@ -343,7 +360,12 @@ export function ReconciliationSnapshot({
                 </p>
               )}
               {breakdown.platforms.map((row) => (
-                <BreakdownCells key={`platform-${row.label}`} label={row.label} rowSummary={row.summary} />
+                <BreakdownCells
+                  key={`platform-${row.label}`}
+                  label={row.label}
+                  rowSummary={row.summary}
+                  href={row.platform ? scopeHref.replace('platform=all', `platform=${encodeURIComponent(row.platform)}`) : undefined}
+                />
               ))}
             </div>
           </div>
@@ -373,7 +395,7 @@ export function ReconciliationSnapshot({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* CARD 1: RETURNS & RTO */}
-        <Link href="/finance?tab=reconciliation#returns-rto" className="block focus:outline-none">
+        <Link href={`${scopeHref}#returns-rto`} className="block focus:outline-none">
           <Card className="relative overflow-hidden p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 cursor-pointer group">
             <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity">
               <Undo2 className="h-24 w-24 text-amber-400" />
@@ -449,7 +471,7 @@ export function ReconciliationSnapshot({
         </Link>
 
         {/* CARD 2: ORDER PERFORMANCE */}
-        <Link href="/finance?tab=reconciliation#order-performance" className="block focus:outline-none">
+        <Link href={`${scopeHref}#order-performance`} className="block focus:outline-none">
           <Card className="relative overflow-hidden p-6 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-400/50 hover:shadow-[0_20px_60px_rgba(99,102,241,0.2)] cursor-pointer group">
             <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity">
               <Truck className="h-24 w-24 text-primary" />
@@ -518,7 +540,7 @@ export function ReconciliationSnapshot({
         </Link>
 
         {/* CARD 3: SETTLEMENT & PROFIT */}
-        <Link href="/finance?tab=reconciliation#settlement-profit" className="block focus:outline-none">
+        <Link href={`${scopeHref}#settlement-profit`} className="block focus:outline-none">
           <Card className="relative overflow-hidden p-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/50 hover:shadow-[0_20px_60px_rgba(16,185,129,0.2)] cursor-pointer group">
             <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-10 transition-opacity">
               <Wallet className="h-24 w-24 text-emerald-400" />

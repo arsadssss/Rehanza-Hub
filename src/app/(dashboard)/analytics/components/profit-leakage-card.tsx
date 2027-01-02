@@ -43,8 +43,9 @@ export function ProfitLeakageCard({ leakage, loading }: ProfitLeakageCardProps) 
     totalLeakagePercentage,
   } = leakage;
 
-  const isHealthyRetention = netRetentionRate >= 20;
-  const isModerateRetention = netRetentionRate >= 10 && netRetentionRate < 20;
+  const isEmpty = !grossInvoiceSales;
+  const isHealthyRetention = !isEmpty && netRetentionRate >= 20;
+  const isModerateRetention = !isEmpty && netRetentionRate >= 10 && netRetentionRate < 20;
 
   const leakageCategories = [
     { label: 'Product Cost (COGS)', amount: cogs.amount, percent: cogs.percentage, color: 'bg-amber-500' },
@@ -93,10 +94,10 @@ export function ProfitLeakageCard({ leakage, loading }: ProfitLeakageCardProps) 
                   : 'text-rose-600'
                 )}
               >
-                {netRetentionRate}%
+                {isEmpty ? '—' : `${netRetentionRate}%`}
               </span>
               <span className="text-xs text-muted-foreground font-medium">
-                ({formatINR(netRealizedProfit)} net from {formatINR(grossInvoiceSales)})
+                {isEmpty ? '(No data in this scope)' : `(${formatINR(netRealizedProfit)} net from ${formatINR(grossInvoiceSales)})`}
               </span>
             </div>
           </div>
@@ -117,7 +118,9 @@ export function ProfitLeakageCard({ leakage, loading }: ProfitLeakageCardProps) 
               <AlertTriangle className="h-3 w-3" />
             )}
             <span>
-              {isHealthyRetention
+              {isEmpty
+                ? 'No data'
+                : isHealthyRetention
                 ? 'Strong Retention'
                 : isModerateRetention
                 ? 'Moderate Margin Drag'

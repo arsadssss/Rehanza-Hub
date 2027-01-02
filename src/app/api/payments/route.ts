@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db';
+import { getCanonicalAccounts, resolveCanonicalIds, classifyAccountName, canonicalLabel } from '@/lib/account-canonical';
 import { requireSession, unauthorizedResponse } from '@/lib/rehanza/http';
 import { recordActivity, notify } from '@/lib/order-alerts/server';
 import { after, NextResponse } from 'next/server';
@@ -25,10 +26,20 @@ export async function GET(request: Request) {
     const toDate = searchParams.get('toDate');
     const offset = Math.max(0, (page - 1) * pageSize);
 
+    // Canonical scope (QA-01): selected shop covers its alias account ids.
+    let scopeIds = [accountId];
+    try {
+      const resolved = resolveCanonicalIds(await getCanonicalAccounts(), accountId);
+      if (resolved.length) scopeIds = resolved;
+    } catch (err) {
+      console.error('Canonical account scope failed:', err);
+    }
+    const scopePlaceholders = scopeIds.map((_, i) => `$${i + 1}`).join(', ');
+
     // 1. Build Filtered Conditions (Common for Sum and Count)
-    let whereClauses = ['is_deleted = false', 'account_id = $1'];
-    let params: any[] = [accountId];
-    let paramIndex = 2;
+    let whereClauses = ['is_deleted = false', `account_id::text IN (${scopePlaceholders})`];
+    let params: any[] = [...scopeIds];
+    let paramIndex = scopeIds.length + 1;
 
     if (platform && platform !== 'all') {
       whereClauses.push(`platform = $${paramIndex++}`);
@@ -57,9 +68,9 @@ export async function GET(request: Request) {
     const totalRows = Number(countRes[0]?.count || 0);
 
     // 3. Build version of where string with aliases for the list query
-    let listWhereClauses = ['pp.is_deleted = false', 'pp.account_id = $1'];
-    let listParams: any[] = [accountId];
-    let lIdx = 2;
+    let listWhereClauses = ['pp.is_deleted = false', `pp.account_id::text IN (${scopePlaceholders})`];
+    let listParams: any[] = [...scopeIds];
+    let lIdx = scopeIds.length + 1;
 
     if (platform && platform !== 'all') {
       listWhereClauses.push(`pp.platform = $${lIdx++}`);
@@ -101,6 +112,7 @@ export async function GET(request: Request) {
       totalPaymentReceived,
       payouts: (payouts || []).map((p: any) => ({
         ...p,
+        account_name: canonicalLabel(classifyAccountName(p.account_name), p.account_name),
         amount: Number(p.amount || 0)
       })),
       total: totalRows,

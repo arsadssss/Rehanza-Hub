@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db';
 import { ensureInventorySchema } from './inventory-migration';
+import { getCanonicalAccounts, resolveCanonicalIds } from '@/lib/account-canonical';
 
 export { ensureInventorySchema };
 
@@ -13,52 +14,407 @@ export async function getDefaultLowStockThreshold(): Promise<number> {
 }
 
 /**
- * Order aane par stock auto kam (Sir order 1 Jan 2027).
- * SKU product naam/SKU se match ho aur inventory row ho tabhi kam hoga;
- * movement notes me order key se duplicate decrement nahi hoga.
- * Cancel/RTO/Return par restock=true se wapas jud jayega.
+ * Order -> inventory lifecycle (QA-03, audit batch 2).
+ *
+ * Desired-state reconciliation against order_stock_ledger, which
+ * records what an order has ACTUALLY deducted/reserved per account +
+ * SKU. Every create/update/delete recomputes the desired state from
+ * the order's current account/product/qty/status and applies only the
+ * signed delta, so:
+ *   - qty or product/SKU or account changes adjust stock correctly,
+ *   - cancel/RTO/return/delete restocks the amount really deducted
+ *     (never the order's current qty, so no phantom stock),
+ *   - shipped/delivered releases the reservation,
+ *   - repeating the same PUT is a no-op (idempotent),
+ *   - deduction is capped at available stock and the ledger records
+ *     only what was really taken; a later update tops up if stock
+ *     has arrived in the meantime.
+ * Stock update + movement insert + ledger upsert for every affected
+ * SKU run in ONE Neon transaction; a failure throws to the caller
+ * instead of being swallowed. Unmatched/ambiguous SKU, missing
+ * account and insufficient stock are reported in the result (and
+ * logged), never silent.
+ *
+ * SKU matching is exact, or a single SKU appearing as a whole token
+ * in the product text. Plain substring matching is gone: it could
+ * pick the wrong pack (e.g. a shorter SKU inside a longer one).
+ * Two or more token matches = ambiguous, nothing is deducted.
+ *
+ * Legacy orders (deducted before the ledger existed) are seeded from
+ * their old "Order <platform>:<orderId>" movement notes on first
+ * touch — net of restocks, current account scope only — without
+ * touching historical stock.
+ */
+
+export interface OrderStockResult {
+  /** True when stock/ledger now matches the desired state. */
+  applied: boolean;
+  /** Machine-readable flags: unmatched-sku, ambiguous-sku,
+   *  account-not-found, insufficient-stock, missing-inventory-row. */
+  warnings: string[];
+  deductedQty: number;
+  reservedQty: number;
+  mainSku: string | null;
+}
+
+const RESTOCK_STATUSES = ['Cancelled', 'RTO', 'Return'];
+const RESERVED_STATUSES = ['Upcoming', 'Pending', 'Ready to Ship'];
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Exact match first; otherwise a unique whole-token match. */
+function matchInventoryRow(rows: any[], product: string): { row: any | null; ambiguous: boolean } {
+  const text = String(product || '').trim();
+  if (!text) return { row: null, ambiguous: false };
+  const exact = rows.filter(
+    (r) => String(r.main_sku).trim().toLowerCase() === text.toLowerCase(),
+  );
+  if (exact.length === 1) return { row: exact[0], ambiguous: false };
+  if (exact.length > 1) return { row: null, ambiguous: true };
+  const tokenMatches = rows.filter((r) => {
+    const sku = String(r.main_sku).trim();
+    if (!sku) return false;
+    const re = new RegExp(`(?<![A-Za-z0-9-])${escapeRegExp(sku)}(?![A-Za-z0-9-])`, 'i');
+    return re.test(text);
+  });
+  const distinctSkus = new Set(tokenMatches.map((r) => String(r.main_sku).toLowerCase()));
+  if (distinctSkus.size === 1) return { row: tokenMatches[0], ambiguous: false };
+  return { row: null, ambiguous: distinctSkus.size > 1 };
+}
+
+/**
+ * Seed ledger rows for a pre-ledger order from its legacy movement
+ * notes. Only movements under the given account scope are used, so a
+ * same platform+orderId in the other shop can never be restocked by
+ * mistake. Inserts ledger rows only — stock itself is not touched.
+ */
+async function seedLedgerFromLegacyMovements(opts: {
+  orderKey: string;
+  legacyOrderKey: string;
+  accountIds: string[];
+}): Promise<void> {
+  if (!opts.accountIds.length) return;
+  const like = (prefix: string) =>
+    `${prefix} ${opts.legacyOrderKey.replace(/[%_\\]/g, '\\$&')}%`;
+  const moves = await sql`
+    SELECT account_id, inventory_id, main_sku, notes,
+           previous_quantity, new_quantity
+    FROM inventory_movements
+    WHERE account_id::text = ANY(${opts.accountIds})
+      AND (notes LIKE ${like('Order')} OR notes LIKE ${like('Restock')})`;
+  const noteRe = new RegExp(
+    `^(Order|Restock) ${escapeRegExp(opts.legacyOrderKey)}( #\\d+)?$`,
+  );
+  const net = new Map<string, { accountId: string; inventoryId: any; mainSku: string; qty: number }>();
+  for (const m of moves || []) {
+    const match = noteRe.exec(String(m.notes || ''));
+    if (!match) continue;
+    const prev = Number(m.previous_quantity || 0);
+    const next = Number(m.new_quantity || 0);
+    // Actual available-stock movement, so the old zero-clamp and any
+    // over-restock are already reflected in the net.
+    const delta = match[1] === 'Order' ? prev - next : -(next - prev);
+    const key = `${m.account_id}|${String(m.main_sku).toLowerCase()}`;
+    const entry = net.get(key) || {
+      accountId: String(m.account_id),
+      inventoryId: m.inventory_id || null,
+      mainSku: String(m.main_sku),
+      qty: 0,
+    };
+    entry.qty += delta;
+    if (m.inventory_id) entry.inventoryId = m.inventory_id;
+    net.set(key, entry);
+  }
+  const inserts = [...net.values()]
+    .filter((e) => e.qty > 0)
+    .map((e) => sql`
+      INSERT INTO order_stock_ledger
+        (order_key, account_id, inventory_id, main_sku, deducted_qty, reserved_qty)
+      VALUES (${opts.orderKey}, ${e.accountId}, ${e.inventoryId}, ${e.mainSku}, ${e.qty}, ${e.qty})
+      ON CONFLICT (order_key, account_id, main_sku) DO NOTHING`);
+  if (inserts.length) await sql.transaction(inserts);
+}
+
+export async function reconcileOrderStock(opts: {
+  /** Stable order identity, e.g. `marketplace-order:<id>`. */
+  orderKey: string;
+  /** Pre-ledger key (`<platform>:<orderId>`) for seeding, if known. */
+  legacyOrderKey?: string;
+  accountName: string;
+  /** Account names whose scope may hold legacy deductions (old + new). */
+  seedAccountNames?: string[];
+  product: string;
+  qty: number;
+  status: string;
+}): Promise<OrderStockResult> {
+  const warnings: string[] = [];
+  await ensureInventorySchema();
+
+  const accounts = await getCanonicalAccounts();
+  const accountIds = resolveCanonicalIds(accounts, opts.accountName);
+  if (!accountIds.length) {
+    console.error(
+      `reconcileOrderStock: account not found "${opts.accountName}" for ${opts.orderKey}`,
+    );
+    return {
+      applied: false,
+      warnings: ['account-not-found'],
+      deductedQty: 0,
+      reservedQty: 0,
+      mainSku: null,
+    };
+  }
+
+  let ledger = await sql`
+    SELECT account_id, inventory_id, main_sku, deducted_qty, reserved_qty
+    FROM order_stock_ledger WHERE order_key = ${opts.orderKey}`;
+  if (!ledger.length && opts.legacyOrderKey) {
+    const seedIds = [
+      ...new Set(
+        (opts.seedAccountNames?.length ? opts.seedAccountNames : [opts.accountName])
+          .flatMap((name) => resolveCanonicalIds(accounts, name)),
+      ),
+    ];
+    await seedLedgerFromLegacyMovements({
+      orderKey: opts.orderKey,
+      legacyOrderKey: opts.legacyOrderKey,
+      accountIds: seedIds,
+    });
+    ledger = await sql`
+      SELECT account_id, inventory_id, main_sku, deducted_qty, reserved_qty
+      FROM order_stock_ledger WHERE order_key = ${opts.orderKey}`;
+  }
+
+  const restock = RESTOCK_STATUSES.includes(opts.status);
+  const holdsReservation = RESERVED_STATUSES.includes(opts.status);
+  const desiredQty = restock ? 0 : Math.max(1, Math.round(Number(opts.qty) || 1));
+
+  // Inventory rows across the order's canonical account scope (alias
+  // account ids included), primary account first.
+  const invRows = await sql`
+    SELECT id, account_id, main_sku, available_quantity, reserved_quantity,
+           cost_price, location
+    FROM inventory WHERE account_id::text = ANY(${accountIds})`;
+  const primaryId = accountIds[0];
+  const sortedInv = [...(invRows || [])].sort((a: any, b: any) =>
+    String(a.account_id) === primaryId ? -1 : String(b.account_id) === primaryId ? 1 : 0,
+  );
+
+  let desiredRow: any = null;
+  if (desiredQty > 0) {
+    const matched = matchInventoryRow(sortedInv, opts.product);
+    desiredRow = matched.row;
+    if (!desiredRow) {
+      warnings.push(matched.ambiguous ? 'ambiguous-sku' : 'unmatched-sku');
+      console.error(
+        `reconcileOrderStock: ${matched.ambiguous ? 'ambiguous' : 'unmatched'} SKU ` +
+          `for ${opts.orderKey} product "${opts.product}" account "${opts.accountName}"`,
+      );
+    }
+  }
+
+  // Every ledger row must end at its target: the desired row at
+  // (desiredQty, reserved if holding), all others at (0, 0) — that is
+  // what restocks the old SKU/account on a product/account change.
+  interface Target {
+    accountId: string;
+    mainSku: string;
+    inventoryId: any;
+    deducted: number;
+    reserved: number;
+    targetDeducted: number;
+    targetReserved: number;
+    inv: any | null;
+  }
+  const targets = new Map<string, Target>();
+  for (const row of ledger || []) {
+    const key = `${row.account_id}|${String(row.main_sku).toLowerCase()}`;
+    targets.set(key, {
+      accountId: String(row.account_id),
+      mainSku: String(row.main_sku),
+      inventoryId: row.inventory_id || null,
+      deducted: Number(row.deducted_qty || 0),
+      reserved: Number(row.reserved_qty || 0),
+      targetDeducted: 0,
+      targetReserved: 0,
+      inv: null,
+    });
+  }
+  if (desiredRow) {
+    // A ledger row for the same SKU anywhere in this account's alias
+    // scope IS the desired row — restocking one alias and deducting
+    // another would be pure churn.
+    const scoped = [...targets.values()].find(
+      (t) =>
+        accountIds.includes(t.accountId) &&
+        t.mainSku.toLowerCase() === String(desiredRow.main_sku).toLowerCase(),
+    );
+    const key = scoped
+      ? `${scoped.accountId}|${scoped.mainSku.toLowerCase()}`
+      : `${desiredRow.account_id}|${String(desiredRow.main_sku).toLowerCase()}`;
+    const existing = targets.get(key);
+    if (existing) {
+      existing.targetDeducted = desiredQty;
+      existing.targetReserved = holdsReservation ? desiredQty : 0;
+      if (existing.accountId === String(desiredRow.account_id)) {
+        existing.inventoryId = desiredRow.id;
+        existing.inv = desiredRow;
+      }
+    } else {
+      targets.set(key, {
+        accountId: String(desiredRow.account_id),
+        mainSku: String(desiredRow.main_sku),
+        inventoryId: desiredRow.id,
+        deducted: 0,
+        reserved: 0,
+        targetDeducted: desiredQty,
+        targetReserved: holdsReservation ? desiredQty : 0,
+        inv: desiredRow,
+      });
+    }
+  }
+
+  // Resolve the inventory row for ledger targets outside the current
+  // account scope (old account / old SKU) so they can be restocked.
+  const unresolved = [...targets.values()].filter((t) => !t.inv);
+  if (unresolved.length) {
+    const rows = await sql`
+      SELECT id, account_id, main_sku, available_quantity, reserved_quantity,
+             cost_price, location
+      FROM inventory
+      WHERE account_id::text = ANY(${[...new Set(unresolved.map((t) => t.accountId))]})`;
+    for (const t of unresolved) {
+      t.inv =
+        (rows || []).find(
+          (r: any) =>
+            String(r.account_id) === t.accountId &&
+            String(r.main_sku).toLowerCase() === t.mainSku.toLowerCase(),
+        ) ||
+        sortedInv.find(
+          (r: any) =>
+            String(r.account_id) === t.accountId &&
+            String(r.main_sku).toLowerCase() === t.mainSku.toLowerCase(),
+        ) ||
+        null;
+      if (t.inv) t.inventoryId = t.inv.id;
+    }
+  }
+
+  const writes: any[] = [];
+  let finalDeducted = 0;
+  let finalReserved = 0;
+
+  for (const t of targets.values()) {
+    if (!t.inv) {
+      if (t.deducted > 0 || t.targetDeducted > 0) {
+        warnings.push('missing-inventory-row');
+        console.error(
+          `reconcileOrderStock: inventory row missing for ${opts.orderKey} ` +
+            `account ${t.accountId} SKU ${t.mainSku} (ledger deducted ${t.deducted})`,
+        );
+      }
+      finalDeducted += t.deducted;
+      finalReserved += t.reserved;
+      continue;
+    }
+
+    const available = Number(t.inv.available_quantity || 0);
+    const reservedNow = Number(t.inv.reserved_quantity || 0);
+
+    // Cap a fresh deduction at what is actually available; the ledger
+    // then holds only the real deduction, so restock can never
+    // exceed it. A shortfall is flagged, and a later reconcile tops
+    // up once stock exists.
+    let newDeducted = t.targetDeducted;
+    if (newDeducted > t.deducted && newDeducted - t.deducted > available) {
+      newDeducted = t.deducted + Math.max(0, available);
+      warnings.push('insufficient-stock');
+      console.error(
+        `reconcileOrderStock: insufficient stock for ${opts.orderKey} SKU ${t.mainSku}: ` +
+          `wanted ${t.targetDeducted}, available ${available}, deducted ${newDeducted}`,
+      );
+    }
+    const newReserved = Math.min(t.targetReserved, newDeducted);
+
+    const availableDelta = -(newDeducted - t.deducted);
+    // Reserved can never be driven below zero by this order alone.
+    const reservedDelta = Math.max(newReserved - t.reserved, -reservedNow);
+    const ledgerReserved = t.reserved + reservedDelta;
+
+    finalDeducted += newDeducted;
+    finalReserved += ledgerReserved;
+
+    if (availableDelta === 0 && reservedDelta === 0 && newDeducted === t.deducted) {
+      continue; // already in the desired state — idempotent no-op
+    }
+
+    const nextAvailable = available + availableDelta;
+    const nextReserved = reservedNow + reservedDelta;
+    writes.push(sql`
+      UPDATE inventory
+      SET available_quantity = available_quantity + ${availableDelta},
+          reserved_quantity = GREATEST(0, reserved_quantity + ${reservedDelta}),
+          updated_at = NOW()
+      WHERE id = ${t.inv.id}`);
+    writes.push(sql`
+      INSERT INTO inventory_movements
+        (account_id, inventory_id, main_sku, movement_type, quantity,
+         previous_quantity, new_quantity, cost_price, location, reason, notes)
+      VALUES
+        (${t.accountId}, ${t.inv.id}, ${t.mainSku},
+         ${availableDelta < 0 ? 'Stock Out' : availableDelta > 0 ? 'Stock In' : reservedDelta < 0 ? 'Reserved Release' : 'Reserved'},
+         ${Math.abs(availableDelta)}, ${available}, ${nextAvailable},
+         ${t.inv.cost_price || 0}, ${t.inv.location || 'Main Warehouse'},
+         ${availableDelta > 0
+           ? 'Order cancelled/returned/changed - restock'
+           : availableDelta < 0
+             ? 'Marketplace order'
+             : 'Order reservation change'},
+         ${`Order ${opts.orderKey}`})`);
+    writes.push(sql`
+      INSERT INTO order_stock_ledger
+        (order_key, account_id, inventory_id, main_sku, deducted_qty, reserved_qty, updated_at)
+      VALUES
+        (${opts.orderKey}, ${t.accountId}, ${t.inv.id}, ${t.mainSku},
+         ${newDeducted}, ${ledgerReserved}, NOW())
+      ON CONFLICT (order_key, account_id, main_sku) DO UPDATE SET
+        inventory_id = EXCLUDED.inventory_id,
+        deducted_qty = EXCLUDED.deducted_qty,
+        reserved_qty = EXCLUDED.reserved_qty,
+        updated_at = NOW()`);
+  }
+
+  // One atomic batch: stock, movement audit and ledger move together
+  // or not at all. Errors propagate to the caller (no silent swallow).
+  if (writes.length) await sql.transaction(writes);
+
+  return {
+    applied: warnings.length === 0,
+    warnings,
+    deductedQty: finalDeducted,
+    reservedQty: finalReserved,
+    mainSku: desiredRow ? String(desiredRow.main_sku) : null,
+  };
+}
+
+/**
+ * Backwards-compatible wrapper for the old boolean API.
+ * Prefer reconcileOrderStock: it reports warnings instead of a
+ * silent false.
  */
 export async function applyOrderStockChange(opts: {
   accountName: string; product: string; qty: number; orderKey: string; restock?: boolean;
 }): Promise<boolean> {
-  try {
-    await ensureInventorySchema();
-    const [account] = await sql`SELECT id FROM accounts WHERE LOWER(name) = LOWER(${opts.accountName})
-      OR (${opts.accountName} ILIKE '%shop%' AND LOWER(name) IN ('rehanza', 'rehanza shop'))
-      LIMIT 1`;
-    if (!account) return false;
-    const accountId = String(account.id);
-    // Symmetry: restock sirf tab jab deduction hua ho; dobara active hone par
-    // dobara deduction. Latest movement hi current state hai.
-    const moves = await sql`SELECT notes FROM inventory_movements
-      WHERE account_id::text = ${accountId}
-        AND (notes = ${'Order ' + opts.orderKey} OR notes LIKE ${'Order ' + opts.orderKey + ' #%'}
-          OR notes = ${'Restock ' + opts.orderKey} OR notes LIKE ${'Restock ' + opts.orderKey + ' #%'})
-      ORDER BY id DESC`.catch(() => []);
-    const last = moves?.[0]?.notes ? String(moves[0].notes) : null;
-    const deducted = !!last && last.startsWith('Order ');
-    if (opts.restock && !deducted) return false;
-    if (!opts.restock && deducted) return false;
-    const cycle = Math.floor((moves?.length || 0) / 2) + 1;
-    const note = `${opts.restock ? 'Restock' : 'Order'} ${opts.orderKey}${cycle > 1 ? ' #' + cycle : ''}`;
-    // Product text me SKU ho sakta hai; inventory main_sku se match karo
-    const rows = await sql`SELECT id, main_sku, available_quantity, reserved_quantity, cost_price, location
-      FROM inventory WHERE account_id::text = ${accountId}`;
-    const productLower = opts.product.toLowerCase();
-    const inv = rows.find((r: any) => productLower.includes(String(r.main_sku).toLowerCase()))
-      || rows.find((r: any) => String(r.main_sku).toLowerCase() === productLower.trim());
-    if (!inv) return false;
-    const qty = Math.max(1, Number(opts.qty) || 1);
-    const prev = Number(inv.available_quantity || 0);
-    const next = opts.restock ? prev + qty : Math.max(0, prev - qty);
-    const reserved = opts.restock
-      ? Math.max(0, Number(inv.reserved_quantity || 0) - qty)
-      : Number(inv.reserved_quantity || 0) + Math.min(qty, prev);
-    await sql`UPDATE inventory SET available_quantity = ${next}, reserved_quantity = ${reserved}, updated_at = NOW() WHERE id = ${inv.id}`;
-    await sql`INSERT INTO inventory_movements (account_id, inventory_id, main_sku, movement_type, quantity, previous_quantity, new_quantity, cost_price, location, reason, notes)
-      VALUES (${accountId}, ${inv.id}, ${inv.main_sku}, ${opts.restock ? 'Stock In' : 'Stock Out'}, ${qty}, ${prev}, ${next}, ${inv.cost_price || 0}, ${inv.location || 'Main Warehouse'}, ${opts.restock ? 'Order cancelled/returned - restock' : 'Marketplace order'}, ${note})`.catch(() => null);
-    return true;
-  } catch (e) { console.error('applyOrderStockChange failed', e); return false; }
+  const result = await reconcileOrderStock({
+    orderKey: opts.orderKey,
+    accountName: opts.accountName,
+    product: opts.product,
+    qty: opts.qty,
+    status: opts.restock ? 'Cancelled' : 'Pending',
+  });
+  return result.applied;
 }
 
 export interface InventoryItem {

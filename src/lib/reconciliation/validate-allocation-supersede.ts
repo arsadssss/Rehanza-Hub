@@ -5,7 +5,7 @@
  * Run: npx tsx src/lib/reconciliation/validate-allocation-supersede.ts
  */
 
-import { allocateProportional, monthsTouched } from './allocation';
+import { allocateProportional, filingMonthsForRange, monthsTouched } from './allocation';
 import { splitPivotProportional, type PaymentPivotRecord } from './reconciliation-engine';
 import {
   calculateNaturalKey,
@@ -178,6 +178,17 @@ check(
 check('months touched same month', monthsTouched('2026-12-01', '2026-12-31') === 1);
 check('months touched 6-month span', monthsTouched('2026-08-15', '2027-01-02') === 6);
 check('months touched year span', monthsTouched('2026-01-01', '2026-12-31') === 12);
+// QA-05: filing months prorated by calendar month, filter-type independent.
+check('filing full month = 1', filingMonthsForRange('2026-12-01', '2026-12-31') === 1);
+check('filing full 6 months = 6', filingMonthsForRange('2026-08-01', '2027-01-31') === 6);
+check('filing 7d cross-month prorated', filingMonthsForRange('2026-12-29', '2027-01-04') === Math.round((3/31 + 4/31) * 10000) / 10000);
+check('filing monthly slices sum to span',
+  Math.abs(
+    filingMonthsForRange('2026-11-15', '2026-11-30') +
+    filingMonthsForRange('2026-12-01', '2026-12-31') +
+    filingMonthsForRange('2027-01-01', '2027-01-10') -
+    filingMonthsForRange('2026-11-15', '2027-01-10')
+  ) < 0.001);
 
 if (failures > 0) {
   console.error(`\n${failures} check(s) failed`);

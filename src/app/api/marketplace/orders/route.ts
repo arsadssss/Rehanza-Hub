@@ -7,9 +7,13 @@ import {
   createMarketplaceOrder,
   updateMarketplaceOrder,
   deleteMarketplaceOrder,
+  getMarketplaceOrderById,
   DuplicateOrderError,
 } from '@/lib/marketplace/orders-service';
-import { applyOrderStockChange } from '@/lib/inventory/inventory-service';
+import {
+  reconcileOrderStock,
+  type OrderStockResult,
+} from '@/lib/inventory/inventory-service';
 
 export const revalidate = 0;
 
@@ -34,6 +38,42 @@ function errorResponse(error: any, fallback: string) {
     { success: false, message: error.message || fallback },
     { status },
   );
+}
+
+/**
+ * Reconcile inventory to the order's current state (QA-03). The order
+ * row is already saved, so a stock failure must not fail the request
+ * (a retry would duplicate the order) — it is surfaced in the
+ * response as `stock` and logged, never swallowed silently. The
+ * ledger makes the next update/delete retry the same delta safely.
+ */
+async function syncStock(
+  order: { id: number; platform: string; orderId: string; account: string; product: string; qty: number; status: string },
+  previous?: { platform: string; orderId: string; account: string } | null,
+): Promise<OrderStockResult & { error?: string }> {
+  try {
+    return await reconcileOrderStock({
+      orderKey: `marketplace-order:${order.id}`,
+      legacyOrderKey: `${(previous || order).platform}:${(previous || order).orderId}`,
+      accountName: order.account,
+      seedAccountNames: previous
+        ? [previous.account, order.account]
+        : [order.account],
+      product: order.product,
+      qty: order.qty,
+      status: order.status,
+    });
+  } catch (error: any) {
+    console.error('Marketplace order stock sync failed', order.id, error);
+    return {
+      applied: false,
+      warnings: ['stock-sync-failed'],
+      deductedQty: 0,
+      reservedQty: 0,
+      mainSku: null,
+      error: error?.message || 'Stock sync failed',
+    };
+  }
 }
 
 export async function GET(request: NextRequest) {
@@ -64,10 +104,8 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const order = await createMarketplaceOrder(body);
-    // Stock auto kam — Cancelled/RTO/Return order par nahi
-    if (!['Cancelled', 'RTO', 'Return'].includes(order.status)) {
-      await applyOrderStockChange({ accountName: order.account, product: order.product, qty: order.qty, orderKey: `${order.platform}:${order.orderId}` });
-    }
+    // Stock reconcile — Cancelled/RTO/Return par desired deduction 0.
+    const stock = await syncStock(order);
     let alert = null;
     if (!['Cancelled', 'RTO', 'Return'].includes(order.status)) {
       try {
@@ -79,7 +117,7 @@ export async function POST(request: NextRequest) {
         if (event) after(() => notify(event));
       } catch { console.error('Marketplace alert failed', order.id); }
     }
-    return NextResponse.json({ success: true, data: order, alert }, { status: 201 });
+    return NextResponse.json({ success: true, data: order, alert, stock }, { status: 201 });
   } catch (error: any) {
     return errorResponse(error, 'Could not add order');
   }
@@ -92,9 +130,12 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const id = Number(body.id);
     if (!id) throw new Error('Order id is required');
+    // Previous values seed the legacy ledger lookup if platform,
+    // orderId or account changed in this update.
+    const previous = await getMarketplaceOrderById(id);
     const order = await updateMarketplaceOrder(id, body);
-    await applyOrderStockChange({ accountName: order.account, product: order.product, qty: order.qty, orderKey: `${order.platform}:${order.orderId}`, restock: ['Cancelled', 'RTO', 'Return'].includes(order.status) });
-    return NextResponse.json({ success: true, data: order });
+    const stock = await syncStock(order, previous);
+    return NextResponse.json({ success: true, data: order, stock });
   } catch (error: any) {
     return errorResponse(error, 'Could not update order');
   }
@@ -106,11 +147,25 @@ export async function DELETE(request: NextRequest) {
   try {
     const id = Number(request.nextUrl.searchParams.get('id'));
     if (!id) throw new Error('Order id is required');
-    const { orders } = await getMarketplaceOrders({});
-    const existing = orders.find((o: any) => Number(o.id) === id);
+    const existing = await getMarketplaceOrderById(id);
+    if (!existing) throw new Error('Order not found');
+    // Restock the actually-deducted qty BEFORE deleting: if the stock
+    // transaction fails, the order stays and the delete can be
+    // retried. Unmatched/missing inventory only warns (nothing was
+    // deducted, or the row is gone) and does not block the delete.
+    const stock = await syncStock({ ...existing, status: 'Cancelled' }, existing);
+    if (stock.warnings.includes('stock-sync-failed')) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Could not restock inventory; order was not deleted. Please retry.',
+          stock,
+        },
+        { status: 500 },
+      );
+    }
     await deleteMarketplaceOrder(id);
-    if (existing) await applyOrderStockChange({ accountName: existing.account, product: existing.product, qty: existing.qty, orderKey: `${existing.platform}:${existing.orderId}`, restock: true });
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, stock });
   } catch (error: any) {
     return errorResponse(error, 'Could not delete order');
   }

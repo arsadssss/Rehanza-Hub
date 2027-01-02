@@ -14,9 +14,11 @@ interface MarketplacePulseProps {
   rows: PulseRow[] | null;
   loading: boolean;
   error?: string | null;
+  /** Coverage window label, e.g. "Last 7 Days · 27 Dec – 2 Jan". */
+  coverageLabel?: string;
 }
 
-export function MarketplacePulse({ rows, loading, error }: MarketplacePulseProps) {
+export function MarketplacePulse({ rows, loading, error, coverageLabel }: MarketplacePulseProps) {
   const { total, ranked, leaders } = summarizePulse(!error && rows ? rows : getPulseRows([], []));
   const share = pulseShare(leaders[0]?.units ?? null, total);
   const complete = total !== null;
@@ -28,7 +30,7 @@ export function MarketplacePulse({ rows, loading, error }: MarketplacePulseProps
           <div className="min-w-0">
             <h3 className="font-headline text-lg font-black tracking-tight text-foreground">Marketplace Pulse</h3>
             <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-              Order units by platform · Last 7 days
+              Imported reconciliation units by platform{coverageLabel ? ` · ${coverageLabel}` : ''}
             </p>
           </div>
           {!loading && !complete && (
@@ -38,7 +40,7 @@ export function MarketplacePulse({ rows, loading, error }: MarketplacePulseProps
           )}
         </div>
         {loading ? (
-          <div aria-label="Loading marketplace order units" role="status" className="space-y-3">
+          <div aria-label="Loading imported reconciliation units" role="status" className="space-y-3">
             <Skeleton className="h-[86px] w-full rounded-2xl" />
             {ranked.map(({ platform }) => <Skeleton key={platform} className="h-10 w-full rounded-lg" />)}
           </div>
@@ -48,7 +50,7 @@ export function MarketplacePulse({ rows, loading, error }: MarketplacePulseProps
               <span aria-hidden="true" className="pointer-events-none absolute -right-7 -top-10 h-32 w-32 rounded-full bg-white/10" />
               <span aria-hidden="true" className="pointer-events-none absolute -bottom-9 right-10 h-24 w-24 rounded-full bg-white/5" />
               <div className="relative min-w-0">
-                <p className="finexy-sub text-[10px] font-black uppercase tracking-wide">Total order units</p>
+                <p className="finexy-sub text-[10px] font-black uppercase tracking-wide">Total imported reconciliation units</p>
                 <p className="mt-1 break-words font-headline text-[clamp(24px,7vw,36px)] font-black leading-tight tracking-tight tabular-nums !text-white">
                   {total === null ? '—' : NUMBER.format(total)}
                 </p>

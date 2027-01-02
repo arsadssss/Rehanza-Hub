@@ -27,7 +27,7 @@ export function ReportsTab() {
 
   useEffect(() => {
     fetch('/api/accounts').then((r) => r.json()).then((j) => {
-      const list = (j.data || []).filter((a: any) => /^\s*rehanza(\s+(shop|lifestyle))?\s*$/i.test(a.name));
+      const list = (j.data || []).filter((a: any) => !a.unmapped);
       setAccounts(list);
     }).catch(() => {});
   }, []);
@@ -87,7 +87,7 @@ export function ReportsTab() {
           <label className="space-y-1 text-xs font-bold">Account
             <Select value={accountId} onValueChange={setAccountId}><SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">Both Accounts</SelectItem>
-                {accounts.map((a) => <SelectItem key={a.id} value={a.id}>{/^\s*rehanza\s+lifestyle\s*$/i.test(a.name) ? 'Rehanza Lifestyle' : 'Rehanza Shop'}</SelectItem>)}
+                {accounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
               </SelectContent></Select></label>
           <label className="space-y-1 text-xs font-bold">Platform
             <Select value={platform} onValueChange={setPlatform}><SelectTrigger><SelectValue /></SelectTrigger>

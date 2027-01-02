@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPurgeCounts, purgeOldProducts } from '@/lib/products/listings-service';
+import { requirePrivilegedUser } from '@/lib/auth-guard';
 
 export const revalidate = 0;
 
@@ -12,6 +13,9 @@ export const revalidate = 0;
  * New listings always survive. allproducts table is never touched here.
  */
 export async function GET() {
+  // QA-04: destructive tooling — Owner/Admin only, preview included.
+  const guard = await requirePrivilegedUser();
+  if (guard.response) return guard.response;
   try {
     const counts = await getPurgeCounts();
     return NextResponse.json({ success: true, counts });
@@ -24,11 +28,22 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const guard = await requirePrivilegedUser();
+  if (guard.response) return guard.response;
   try {
     const body = await request.json().catch(() => ({}));
     if (body?.confirm !== 'DELETE_OLD_PRODUCTS') {
       return NextResponse.json(
         { success: false, message: 'Confirmation required: { confirm: "DELETE_OLD_PRODUCTS" }' },
+        { status: 400 },
+      );
+    }
+    if (
+      body?.includeMainProducts !== undefined &&
+      typeof body.includeMainProducts !== 'boolean'
+    ) {
+      return NextResponse.json(
+        { success: false, message: 'includeMainProducts must be a boolean' },
         { status: 400 },
       );
     }

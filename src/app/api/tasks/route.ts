@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth";
 export const revalidate = 0;
 
 const calculateProgress = (allTasks: any[], group = 'Fashion') => {
-    const fashionTasks = allTasks.filter(t => t.task_group === group);
+    const fashionTasks = group === 'all' ? allTasks : allTasks.filter(t => t.task_group === group);
     const fashionTotal = fashionTasks.length;
     const fashionCompleted = fashionTasks.filter(t => t.status === 'Completed').length;
 
@@ -39,17 +39,25 @@ export async function GET(request: Request) {
   const offset = Math.max(0, (page - 1) * pageSize);
 
   try {
-    const selectedGroup = group && group !== 'all' ? group : 'Fashion';
+    // QA-11: group=all = every group (dashboard Active Tasks count);
+    // status=active = Pending + In Progress, matching that count exactly.
+    const selectedGroup = group === 'all' ? 'all' : group || 'Fashion';
     let whereClauses = ['t.is_deleted = false'];
     let params: any[] = [];
     let paramIndex = 1;
 
-    whereClauses.push(`t.task_group = $${paramIndex++}`);
-    params.push(selectedGroup);
-    if (status && status !== 'all') {
+    if (selectedGroup !== 'all') {
+        whereClauses.push(`t.task_group = $${paramIndex++}`);
+        params.push(selectedGroup);
+    }
+    if (status === 'active') {
+        whereClauses.push(`t.status IN ('Pending', 'In Progress')`);
+    } else if (status && status !== 'all') {
         whereClauses.push(`t.status = $${paramIndex++}`);
         params.push(status);
     }
+    const groupClause = selectedGroup === 'all' ? '' : ' AND task_group = $1';
+    const groupParams = selectedGroup === 'all' ? [] : [selectedGroup];
 
     const whereString = `WHERE ${whereClauses.join(' AND ')}`;
     
@@ -66,7 +74,7 @@ export async function GET(request: Request) {
         LIMIT ${pageSize} OFFSET ${offset}
     `;
     const countQuery = `SELECT COUNT(*) FROM tasks t ${whereString}`;
-    const progressQuery = `SELECT status, task_group FROM tasks WHERE is_deleted = false AND task_group = $1`;
+    const progressQuery = `SELECT status, task_group FROM tasks WHERE is_deleted = false${groupClause}`;
     // Today queue must cover every page, not just the current paginated slice.
     const todayQuery = `
         SELECT
@@ -76,7 +84,7 @@ export async function GET(request: Request) {
         FROM tasks t
         LEFT JOIN users cu ON t.created_by = cu.id
         LEFT JOIN users uu ON t.updated_by = uu.id
-        WHERE t.is_deleted = false AND t.task_group = $1
+        WHERE t.is_deleted = false${selectedGroup === 'all' ? '' : ' AND t.task_group = $1'}
           AND (t.is_today = true OR t.task_date = (NOW() AT TIME ZONE 'Asia/Kolkata')::date)
         ORDER BY t.task_date DESC, t.created_at DESC
         LIMIT 200
@@ -85,8 +93,8 @@ export async function GET(request: Request) {
     const [data, countResult, progressResult, todayData] = await Promise.all([
         sql(dataQuery, params),
         sql(countQuery, params),
-        sql(progressQuery, [selectedGroup]),
-        sql(todayQuery, [selectedGroup])
+        sql(progressQuery, groupParams),
+        sql(todayQuery, groupParams)
     ]);
 
     const progress = calculateProgress(progressResult, selectedGroup);

@@ -238,7 +238,7 @@ const BalanceCard = ({
               {cells.map((cell) => (
                 <Link
                   key={cell.name}
-                  href="/finance?tab=payouts"
+                  href={`/finance?tab=payouts&platform=${encodeURIComponent(cell.name)}`}
                   className="group rounded-2xl bg-muted/40 px-3.5 py-3.5 transition-all hover:-translate-y-0.5 hover:bg-primary/5"
                 >
                   <span className="flex items-center gap-2">
@@ -526,9 +526,9 @@ export default function DashboardPage() {
       try {
         const combined = await getPart('reconciliation');
         if (!current()) return;
-        const accounts: { id: string; label: string }[] = Array.isArray(combined.accounts)
+        const accounts: { id: string; label: string; aliasIds?: string[] }[] = Array.isArray(combined.accounts)
           ? combined.accounts : [];
-        setMarketplacePulseRows(getPulseRows(accounts.map((account) => account.id),
+        setMarketplacePulseRows(getPulseRows(accounts.flatMap((account) => account.aliasIds?.length ? account.aliasIds : [account.id]),
           Array.isArray(combined.financials) ? combined.financials : []));
       // 2. Reconciliation Financials — dono account jod kar (combined),
       //    saath me account-wise + platform-wise breakdown bhi rakho.
@@ -552,12 +552,14 @@ export default function DashboardPage() {
           setReconciliationBreakdown({
             accounts: accounts.map((account) => ({
               label: account.label,
+              accountId: account.id,
               summary: mergeFinancialSummaries(
-                entries.filter((e) => e.accountId === account.id).map((e) => e.summary)
+                entries.filter((e) => (account.aliasIds?.length ? account.aliasIds : [account.id]).includes(e.accountId)).map((e) => e.summary)
               ),
             })),
             platforms: PLATFORM_ORDER.map((platform) => ({
               label: platform,
+              platform,
               summary: mergeFinancialSummaries(
                 entries.filter((e) => e.platform === platform).map((e) => e.summary)
               ),
@@ -616,6 +618,10 @@ export default function DashboardPage() {
   const returnsRtoRate = reconciliationSummary?.orders.totalOrders
     ? Math.round(((returnsRtoUnits / reconciliationSummary.orders.totalOrders) * 100 + Number.EPSILON) * 10) / 10
     : 0;
+
+  // QA-06: dashboard reconciliation cards are Both accounts + All
+  // platforms over last7 — carry that exact scope in the drilldown link.
+  const reconScopeHref = `/finance?tab=reconciliation&account=all&platform=all&startDate=${last7.fromDate}&endDate=${last7.toDate}`;
 
   if (!isMounted) return null;
 
@@ -718,7 +724,7 @@ export default function DashboardPage() {
                     .map((a) => `${a.label.replace('Rehanza ', '')} ${a.summary ? formatINR(a.summary.finalPayoutNetProfit) : '—'}`)
                     .join(' · ')
                 : `${reconciliationSummary?.orders.totalOrders || 0} orders · Last 7 Days`}
-              href="/finance?tab=reconciliation"
+              href={reconScopeHref}
             />
           </CardIn>
           <CardIn delay={240} className="h-full">
@@ -733,7 +739,7 @@ export default function DashboardPage() {
               spark={returnsSpark}
               sparkStroke="#f43f5e"
               detail={`Returns ${reconciliationSummary?.orders.returnOrders || 0} · RTO ${reconciliationSummary?.orders.rtoOrders || 0}`}
-              href="/finance?tab=reconciliation"
+              href={reconScopeHref}
             />
           </CardIn>
           <CardIn delay={300} className="h-full">
@@ -750,7 +756,7 @@ export default function DashboardPage() {
               progress={taskProgress && taskProgress.total > 0
                 ? (taskProgress.completed / taskProgress.total) * 100
                 : undefined}
-              href="/tasks"
+              href="/tasks?group=all&status=active&view=all"
             />
           </CardIn>
         </div>
@@ -770,6 +776,7 @@ export default function DashboardPage() {
             rows={marketplacePulseRows}
             loading={reconLoading}
             error={financialsError}
+            coverageLabel={periodLabel}
           />
         </CardIn>
 
@@ -785,6 +792,7 @@ export default function DashboardPage() {
             breakdown={reconciliationBreakdown}
             loading={reconLoading}
             periodLabel={periodLabel}
+            scopeHref={reconScopeHref}
             error={financialsError}
             onRetry={() => fetchAllData(true)}
           />

@@ -151,7 +151,7 @@ export function ExpensesContent() {
         
         let totalGlobalPayouts = 0;
         if (accountsData.success && Array.isArray(accountsData.data)) {
-          const payoutPromises = accountsData.data.map((acc: any) => 
+          const payoutPromises = accountsData.data.filter((acc: any) => !acc.unmapped).map((acc: any) => 
             fetch('/api/payments-summary', {
               headers: { 'x-account-id': acc.id }
             }).then(r => r.json())

@@ -2,7 +2,8 @@
 
 import { FilterSelect } from "@/components/ui/filter-select";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/apiFetch";
@@ -53,8 +54,31 @@ const STORE_STATUS: Record<string, { label: string; style: string }> = {
   failed: { label: "Failed", style: STATUS_STYLE.Cancelled },
 };
 
-export function AllOrders({ channelFilter }: { channelFilter: ReactNode }) {
-  const [range, setRange] = useState<RangeKey>("7d");
+const ACCOUNT_OPTIONS = [
+  { value: "all", label: "All Accounts" },
+  { value: "Rehanza Shop", label: "Rehanza Shop" },
+  { value: "Rehanza Lifestyle", label: "Rehanza Lifestyle" },
+  { value: "rehanza.in", label: "Rehanza Store" },
+];
+const STATUS_OPTIONS = [
+  { value: "all", label: "All Statuses" },
+  { value: "not-picked", label: "Not picked (Pending + Ready to Ship)" },
+  ...["Upcoming", "Pending", "Ready to Ship", "Shipped", "Delivered", "Processing", "On Hold", "Cancelled", "RTO", "Return", "Refunded", "Failed"]
+    .map((v) => ({ value: v, label: v })),
+];
+
+export function AllOrders() {
+  // QA-14/15: drilldown query (?status=not-picked&range=all) + filters.
+  const searchParams = useSearchParams();
+  const [range, setRange] = useState<RangeKey>(
+    RANGES.some((r) => r.key === searchParams.get("range")) ? (searchParams.get("range") as RangeKey) : "7d"
+  );
+  const [account, setAccount] = useState(
+    ACCOUNT_OPTIONS.some((o) => o.value === searchParams.get("account")) ? (searchParams.get("account") as string) : "all"
+  );
+  const [status, setStatus] = useState(
+    STATUS_OPTIONS.some((o) => o.value === searchParams.get("status")) ? (searchParams.get("status") as string) : "all"
+  );
   const [page, setPage] = useState(1);
   const [orders, setOrders] = useState<CombinedOrder[]>([]);
   const [pagination, setPagination] = useState<{ page: number; total: number; total_pages: number } | null>(null);
@@ -63,68 +87,87 @@ export function AllOrders({ channelFilter }: { channelFilter: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
 
+  const requestId = useRef(0);
   const load = useCallback(async () => {
+    const id = ++requestId.current;
     setLoading(true);
     try {
       const { from, to } = rangeDates(range);
       const params = new URLSearchParams({ page: String(page), per_page: "50" });
       if (from) params.set("from", from);
       if (to) params.set("to", to);
+      if (account !== "all") params.set("account", account);
+      if (status !== "all") params.set("status", status);
       const res = await apiFetch(`/api/all-orders?${params.toString()}`);
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message || "Could not load orders");
+      if (id !== requestId.current) return;
       setOrders(json.orders || []);
       setPagination(json.pagination || null);
       setTotalAmount(json.totalAmount || 0);
       setToday(json.today || null);
       setErrors(Array.isArray(json.warnings) ? json.warnings : []);
     } catch (e: any) {
+      if (id !== requestId.current) return;
       setOrders([]);
       setPagination(null);
       setErrors([e.message || "Could not load orders"]);
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
-  }, [range, page]);
+  }, [range, page, account, status]);
 
   useEffect(() => {
     load();
   }, [load]);
 
+  // Pending card drilldown lands on this same page: sync filters from
+  // the query when it changes (initial state alone would not update).
+  useEffect(() => {
+    const qStatus = searchParams.get("status");
+    const qRange = searchParams.get("range");
+    const qAccount = searchParams.get("account");
+    if (qStatus && STATUS_OPTIONS.some((o) => o.value === qStatus)) setStatus(qStatus);
+    if (qRange && RANGES.some((r) => r.key === qRange)) setRange(qRange as RangeKey);
+    if (qAccount && ACCOUNT_OPTIONS.some((o) => o.value === qAccount)) setAccount(qAccount);
+    if (qStatus || qRange || qAccount) setPage(1);
+  }, [searchParams]);
+
   const visible = orders;
   const total = totalAmount;
 
   return (
-    <div className="min-w-0 space-y-3 sm:space-y-4">
-      <section aria-label="All orders" className="min-w-0 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-      <div className="flex min-w-0 flex-col gap-4 border-b border-neutral-200 p-4 lg:flex-row lg:items-center lg:justify-between lg:p-5">
-        <div className="min-w-0">
-          <h2 className="text-2xl font-black tracking-tight text-neutral-900 sm:text-3xl">All Orders</h2>
-          <p className="mt-1 text-xs font-semibold leading-relaxed text-neutral-600 sm:text-sm">
-            {loading || !today
-              ? "Today: …"
-              : `Today: ${today.count} order${today.count === 1 ? "" : "s"} · ${formatINR(today.amount)} · Rehanza Store ${today.store} · Marketplace ${today.marketplace}`}
-          </p>
-        </div>
-        <div className="grid min-w-0 grid-cols-2 gap-2 lg:w-[min(100%,28rem)] lg:shrink-0 sm:gap-3" aria-label="Order filters">
-          {channelFilter}
-          <FilterSelect label="Date range" value={range} onChange={(v) => { setRange(v); setPage(1); }}
-            options={RANGES.map(r => ({ value: r.key, label: r.label }))} />
-        </div>
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-xl font-bold tracking-tight text-foreground">All Orders</h2>
+        <p className="mt-1 text-sm font-semibold text-neutral-600">
+          {loading || !today
+            ? "Today: …"
+            : `Today: ${today.count} order${today.count === 1 ? "" : "s"} · ${formatINR(today.amount)} · Rehanza Store ${today.store} · Marketplace ${today.marketplace}${account !== "all" || status !== "all" ? " · Today line is unfiltered" : ""}`}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+        <FilterSelect label="Date range" value={range} onChange={(v) => { setRange(v); setPage(1); }}
+          options={RANGES.map(r => ({ value: r.key, label: r.label }))} />
+        <FilterSelect label="Account" value={account} onChange={(v) => { setAccount(v); setPage(1); }}
+          options={ACCOUNT_OPTIONS} />
+        <FilterSelect label="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }}
+          options={STATUS_OPTIONS} />
       </div>
 
       {errors.length > 0 && (
-        <div className="mx-4 my-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+        <div className="rounded-3xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
           {errors.join(" · ")}
         </div>
       )}
 
-      <div className="min-w-0 overflow-hidden">
+      <div className="overflow-hidden rounded-3xl border border-neutral-200 bg-white">
         <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3 sm:px-5">
-          <p className="text-base font-black text-neutral-900 tabular-nums">
+          <p className="text-sm font-bold text-neutral-900">
             {loading ? "Loading…" : `${pagination?.total ?? visible.length} order${(pagination?.total ?? visible.length) === 1 ? "" : "s"}`}
           </p>
-          {!loading && <p className="text-base font-black text-neutral-900 tabular-nums">{formatINR(total)}</p>}
+          {!loading && <p className="text-sm font-bold text-neutral-900">{formatINR(total)}</p>}
         </div>
         {loading ? (
           <div className="flex items-center justify-center py-16 text-neutral-500">
@@ -138,30 +181,7 @@ export function AllOrders({ channelFilter }: { channelFilter: ReactNode }) {
             </p>
           </div>
         ) : (
-          <>
-          <div className="divide-y divide-neutral-100 lg:hidden">
-            {visible.map((order) => (
-              <article key={order.key} className="min-w-0 space-y-2 px-4 py-3">
-                <div className="flex min-w-0 items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="break-all font-mono text-[11px] font-semibold text-neutral-500">{order.orderId}</p>
-                    <p className="mt-1 break-words text-sm font-bold leading-snug text-neutral-900">{order.product}</p>
-                    <p className="mt-1 text-xs text-neutral-600">Qty {order.qty} · {order.platform} · {order.account}</p>
-                  </div>
-                  <p className="shrink-0 text-sm font-black tabular-nums text-neutral-900">{formatINR(order.amount)}</p>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className={cn("rounded-full px-3 py-1 text-xs font-bold",
-                    STATUS_STYLE[order.status] ||
-                      Object.values(STORE_STATUS).find((s) => s.label === order.status)?.style ||
-                      "bg-neutral-100 text-neutral-800"
-                  )}>{order.status}</span>
-                  <time className="text-xs text-neutral-600">{order.date}</time>
-                </div>
-              </article>
-            ))}
-          </div>
-          <div className="hidden overflow-x-auto lg:block">
+          <div className="overflow-x-auto">
             <table className={ORDERS_TABLE_CLASS}>
               <thead>
                 <tr className={ORDERS_HEAD_ROW_CLASS}>
@@ -210,10 +230,8 @@ export function AllOrders({ channelFilter }: { channelFilter: ReactNode }) {
               </tbody>
             </table>
           </div>
-          </>
         )}
       </div>
-      </section>
       {pagination && pagination.total_pages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-xs font-bold text-neutral-500">

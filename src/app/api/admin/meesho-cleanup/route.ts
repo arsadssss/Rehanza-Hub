@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
 import { sql } from '@/lib/db';
+import { requirePrivilegedUser } from '@/lib/auth-guard';
 
 export const revalidate = 0;
 
@@ -26,11 +25,12 @@ const TABLES = [
   'marketplace_connections',
 ] as const;
 
+// QA-04: one-time cleanup route — Owner/Admin only (was: any signed-in
+// user). Kept working for the owner; disable it once the old Meesho
+// data is confirmed gone.
 async function unauthorized() {
-  const session = await getServerSession(authOptions);
-  return session
-    ? null
-    : NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+  const guard = await requirePrivilegedUser();
+  return guard.response || null;
 }
 
 async function tableExists(table: string): Promise<boolean> {

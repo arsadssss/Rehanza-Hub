@@ -28,7 +28,8 @@ export function CostWaterfall({ steps, loading }: CostWaterfallProps) {
     );
   }
 
-  const grossSales = steps[0]?.amount || 1;
+  const grossSales = steps[0]?.amount || 0;
+  const isEmpty = !grossSales && steps.every((st) => !st.amount);
 
   return (
     <Card className="p-5 sm:p-6">
@@ -51,17 +52,19 @@ export function CostWaterfall({ steps, loading }: CostWaterfallProps) {
             <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
               Gross Invoice Baseline
             </span>
-            <p className="text-lg font-black font-headline text-foreground">{formatINR(grossSales)}</p>
+            <p className="text-lg font-black font-headline text-foreground">{grossSales ? formatINR(grossSales) : '—'}</p>
           </div>
         </div>
       </CardHeader>
 
       <CardContent className="p-0 space-y-2.5">
-        {steps.map((step, idx) => {
+        {isEmpty ? (
+          <p className="py-8 text-center text-sm font-bold text-muted-foreground">No data in this scope.</p>
+        ) : steps.map((step, idx) => {
           const isStarting = step.type === 'starting';
           const isFinal = step.type === 'final';
           const isAddition = step.type === 'addition';
-          const barWidthPercent = Math.min(100, Math.max(3, Math.abs((step.amount / grossSales) * 100)));
+          const barWidthPercent = grossSales ? Math.min(100, Math.max(3, Math.abs((step.amount / grossSales) * 100))) : 0;
 
           return (
             <div

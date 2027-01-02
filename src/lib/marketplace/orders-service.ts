@@ -81,41 +81,37 @@ export function ensureMarketplaceOrdersTable(): Promise<boolean> {
   if (!ensurePromise) {
     ensurePromise = (async () => {
       try {
-        // Same ordered, idempotent setup statements, batched into one
-        // Neon HTTP round trip as in the Inventory schema initializer.
-        await sql.transaction([
-          sql`
-            CREATE TABLE IF NOT EXISTS marketplace_orders (
-              id BIGSERIAL PRIMARY KEY,
-              platform TEXT NOT NULL,
-              account TEXT NOT NULL,
-              order_id TEXT NOT NULL,
-              product TEXT NOT NULL DEFAULT '',
-              qty INT NOT NULL DEFAULT 1,
-              amount NUMERIC NOT NULL DEFAULT 0,
-              status TEXT NOT NULL DEFAULT 'Pending',
-              order_date DATE NOT NULL DEFAULT CURRENT_DATE,
-              created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-              updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            )`,
-          sql`
-            CREATE UNIQUE INDEX IF NOT EXISTS marketplace_orders_account_platform_order_key
-            ON marketplace_orders (account, platform, LOWER(order_id))`,
-          sql`DROP INDEX IF EXISTS marketplace_orders_platform_order_key`,
-          sql`
-            CREATE TABLE IF NOT EXISTS marketplace_order_status_history (
-              id BIGSERIAL PRIMARY KEY,
-              order_id BIGINT NOT NULL,
-              old_status TEXT,
-              new_status TEXT NOT NULL,
-              changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            )`,
-          // One-time status rename: old "Processing" orders are "Pending"
-          // (platform wording). Runs on every cold start; a no-op once done.
-          sql`
-            UPDATE marketplace_orders SET status = 'Pending'
-            WHERE status = 'Processing'`,
-        ]);
+        await sql`
+          CREATE TABLE IF NOT EXISTS marketplace_orders (
+            id BIGSERIAL PRIMARY KEY,
+            platform TEXT NOT NULL,
+            account TEXT NOT NULL,
+            order_id TEXT NOT NULL,
+            product TEXT NOT NULL DEFAULT '',
+            qty INT NOT NULL DEFAULT 1,
+            amount NUMERIC NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'Pending',
+            order_date DATE NOT NULL DEFAULT CURRENT_DATE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )`;
+        await sql`
+          CREATE UNIQUE INDEX IF NOT EXISTS marketplace_orders_account_platform_order_key
+          ON marketplace_orders (account, platform, LOWER(order_id))`;
+        await sql`DROP INDEX IF EXISTS marketplace_orders_platform_order_key`;
+        await sql`
+          CREATE TABLE IF NOT EXISTS marketplace_order_status_history (
+            id BIGSERIAL PRIMARY KEY,
+            order_id BIGINT NOT NULL,
+            old_status TEXT,
+            new_status TEXT NOT NULL,
+            changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )`;
+        // One-time status rename: old "Processing" orders are "Pending"
+        // (platform wording). Runs on every cold start; a no-op once done.
+        await sql`
+          UPDATE marketplace_orders SET status = 'Pending'
+          WHERE status = 'Processing'`;
         return true;
       } catch (error) {
         console.error('ensureMarketplaceOrdersTable failed:', error);
@@ -258,11 +254,23 @@ function validate(input: MarketplaceOrderInput, partial: boolean) {
     if (!String(input.orderId || '').trim()) throw new Error('Order ID is required');
     if (!String(input.product || '').trim()) throw new Error('Product / SKU is required');
   }
-  if (input.qty !== undefined && (!Number.isFinite(Number(input.qty)) || Number(input.qty) < 1)) {
-    throw new Error('Quantity must be at least 1');
+  if (
+    input.qty !== undefined &&
+    (!Number.isInteger(Number(input.qty)) || Number(input.qty) < 1 || Number(input.qty) > 100000)
+  ) {
+    throw new Error('Quantity must be a whole number between 1 and 100000');
   }
-  if (input.amount !== undefined && (!Number.isFinite(Number(input.amount)) || Number(input.amount) < 0)) {
-    throw new Error('Amount must be 0 or more');
+  if (
+    input.amount !== undefined &&
+    (!Number.isFinite(Number(input.amount)) || Number(input.amount) < 0 || Number(input.amount) > 100000000)
+  ) {
+    throw new Error('Amount must be between 0 and 100000000');
+  }
+  if (input.orderId !== undefined && String(input.orderId).trim().length > 200) {
+    throw new Error('Order ID is too long');
+  }
+  if (input.product !== undefined && String(input.product).trim().length > 500) {
+    throw new Error('Product / SKU is too long');
   }
   if (input.orderDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(input.orderDate))) {
     throw new Error('Order date is invalid');
@@ -348,4 +356,15 @@ export async function updateMarketplaceOrder(
 export async function deleteMarketplaceOrder(id: number): Promise<void> {
   await ensureMarketplaceOrdersTable();
   await sql`DELETE FROM marketplace_orders WHERE id = ${id}`;
+}
+
+/** Single order by id (used before update/delete for stock reconcile). */
+export async function getMarketplaceOrderById(
+  id: number,
+): Promise<MarketplaceOrder | null> {
+  await ensureMarketplaceOrdersTable();
+  const rows = await sql`
+    SELECT *, order_date::text AS order_date_text
+    FROM marketplace_orders WHERE id = ${id} LIMIT 1`;
+  return rows[0] ? toOrder(rows[0]) : null;
 }

@@ -186,6 +186,14 @@ export interface ManagementReportResult {
     finalPayoutNetProfit: number;
     totalOrders: number;
   };
+  /** QA-02: a failed account/platform slice must never read as empty/zero
+   *  data — partial=true means some slices are missing from the totals. */
+  completeness: {
+    partial: boolean;
+    totalSlices: number;
+    failedSlices: number;
+    failed: { accountId: string; platform: string; kind: string }[];
+  };
 }
 
 /**
@@ -355,10 +363,25 @@ function mergeSkuAnalytics(list: any[]): any {
   return { skus, dailyTrends: [...daily.values()].sort((a, b) => a.date.localeCompare(b.date)) };
 }
 
-async function aggregateFinancials(accountIds: string[], platforms: ReconPlatform[], filter?: ReconciliationDateFilter) {
+async function aggregateFinancials(
+  accountIds: string[],
+  platforms: ReconPlatform[],
+  filter?: ReconciliationDateFilter,
+  kind = 'financials',
+) {
   const combos = accountIds.flatMap(a => platforms.map(pl => [a, pl] as const));
-  const results = await Promise.all(combos.map(([a, pl]) => calculateReconciliationFinancials(a, filter, pl).catch(() => null)));
-  return mergeFinancials(results.filter(Boolean) as FinancialSummary[]);
+  const failed: { accountId: string; platform: string; kind: string }[] = [];
+  const results = await Promise.all(combos.map(([a, pl]) =>
+    calculateReconciliationFinancials(a, filter, pl).catch((err) => {
+      console.error(`Reports slice failed (${kind} ${a} ${pl}):`, err);
+      failed.push({ accountId: a, platform: pl, kind });
+      return null;
+    })));
+  return {
+    summary: mergeFinancials(results.filter(Boolean) as FinancialSummary[]),
+    totalSlices: combos.length,
+    failed,
+  };
 }
 
 /**
@@ -389,22 +412,38 @@ export async function generateManagementReport(
   const maxDate = dateRangeRes?.max_date ? new Date(dateRangeRes.max_date) : new Date();
 
   // 2. Fetch Current Period Financials & SKU Analytics in parallel
-  const [currentFinancials, skuResults] = await Promise.all([
+  const skuFailed: { accountId: string; platform: string; kind: string }[] = [];
+  const [currentAgg, skuResults] = await Promise.all([
     aggregateFinancials(accountIds, scopePlatforms, filter),
-    Promise.all(accountIds.flatMap(a => scopePlatforms.map(pl => calculateSkuAnalytics(a, filter, pl).catch(() => null)))),
+    Promise.all(accountIds.flatMap(a => scopePlatforms.map(pl =>
+      calculateSkuAnalytics(a, filter, pl).catch((err) => {
+        console.error(`Reports slice failed (sku-analytics ${a} ${pl}):`, err);
+        skuFailed.push({ accountId: a, platform: pl, kind: 'sku-analytics' });
+        return null;
+      })))),
   ]);
+  const currentFinancials = currentAgg.summary;
   const currentSkuAnalytics = mergeSkuAnalytics(skuResults.filter(Boolean));
 
   // 3. Derive and calculate Prior Period for Period-over-Period comparison
   const priorFilter = derivePriorFilter(filter, { minDate, maxDate });
   let priorFinancials: FinancialSummary | null = null;
+  let priorFailed: { accountId: string; platform: string; kind: string }[] = [];
+  let priorTotalSlices = 0;
 
   // Only calculate prior if different from current filter
   if (JSON.stringify(priorFilter) !== JSON.stringify(filter || { range: 'all' })) {
     try {
-      priorFinancials = await aggregateFinancials(accountIds, scopePlatforms, priorFilter);
+      const priorAgg = await aggregateFinancials(accountIds, scopePlatforms, priorFilter, 'prior-financials');
+      priorFinancials = priorAgg.summary;
+      priorFailed = priorAgg.failed;
+      priorTotalSlices = priorAgg.totalSlices;
+      // Every prior slice failed => no prior data, not a zero prior period.
+      if (priorFailed.length >= priorTotalSlices && priorTotalSlices > 0) priorFinancials = null;
     } catch {
       priorFinancials = null;
+      priorFailed = [{ accountId: accountIds.join(','), platform: scopePlatforms.join(','), kind: 'prior-financials' }];
+      priorTotalSlices = Math.max(priorTotalSlices, 1);
     }
   }
 
@@ -627,7 +666,7 @@ export async function generateManagementReport(
 
   // 9. PARETO CONCENTRATION ANALYSIS (80/20 Rule)
   const totalSkusCount = allSkus.length;
-  const top20Count = Math.max(1, Math.ceil(totalSkusCount * 0.2));
+  const top20Count = totalSkusCount ? Math.max(1, Math.ceil(totalSkusCount * 0.2)) : 0;
 
   // Revenue concentration
   const skusByRev = [...allSkus].sort((a, b) => b.revenue - a.revenue);
@@ -652,7 +691,9 @@ export async function generateManagementReport(
     revenueSharePercent,
     profitSharePercent,
     returnSharePercent,
-    concentrationSummary: `Top ${top20Count} SKUs (${Math.round((top20Count / totalSkusCount) * 100)}% of catalog) drive ${revenueSharePercent}% of total sales and ${profitSharePercent}% of profitable margins.`,
+    concentrationSummary: totalSkusCount
+      ? `Top ${top20Count} SKUs (${Math.round((top20Count / totalSkusCount) * 100)}% of catalog) drive ${revenueSharePercent}% of total sales and ${profitSharePercent}% of profitable margins.`
+      : 'No data in this scope.',
   };
 
   // 10. BUSINESS TRENDS & TRAJECTORY
@@ -823,5 +864,12 @@ export async function generateManagementReport(
       finalPayoutNetProfit: currProfit,
       totalOrders: currOrders,
     },
+    completeness: (() => {
+      const failed = [...currentAgg.failed, ...skuFailed, ...priorFailed];
+      const totalSlices = currentAgg.totalSlices
+        + accountIds.length * scopePlatforms.length
+        + priorTotalSlices;
+      return { partial: failed.length > 0, totalSlices, failedSlices: failed.length, failed };
+    })(),
   };
 }

@@ -3,6 +3,7 @@
 import { FilterSelect } from "@/components/ui/filter-select";
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +32,16 @@ import {
 
 export function ReconciliationContent() {
   const { toast } = useToast();
+  // QA-06 drilldown scope: ?account=<id|all>&platform=<name|all>&startDate=&endDate=
+  const searchParams = useSearchParams();
+  const scopeAccount = searchParams.get('account');
+  const scopePlatform = searchParams.get('platform');
+  const scopeStart = searchParams.get('startDate');
+  const scopeEnd = searchParams.get('endDate');
+  const validDate = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const scopeFrom = validDate(scopeStart);
+  const scopeTo = validDate(scopeEnd);
+  const hasScope = Boolean(scopeAccount || scopePlatform || scopeFrom || scopeTo);
   const [isMounted, setIsMounted] = useState(false);
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
   const [activeAccountName, setActiveAccountName] = useState<string>('Rehanza');
@@ -43,7 +54,11 @@ export function ReconciliationContent() {
   const [pendingCostSkus, setPendingCostSkus] = useState<number>(0);
   const [netProfitLoading, setNetProfitLoading] = useState<boolean>(true);
   const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
-  const [platform, setPlatform] = useState<ReconPlatform>('Meesho');
+  const [platform, setPlatform] = useState<ReconPlatform>(
+    scopePlatform && (RECON_PLATFORMS as readonly string[]).includes(scopePlatform)
+      ? (scopePlatform as ReconPlatform)
+      : 'Meesho'
+  );
   const accountTouchedRef = useRef(false);
   const headerSeqRef = useRef(0);
   const uploadsSeqRef = useRef(0);
@@ -99,12 +114,18 @@ export function ReconciliationContent() {
           const json = await res.json();
           if (json.success && Array.isArray(json.data)) {
             const list = json.data
-              .filter((a: any) => /^\s*rehanza(\s+(shop|lifestyle))?\s*$/i.test(String(a.name || '')))
-              .map((a: any) => ({ id: String(a.id), name: String(a.name) }))
-              .sort((a: any, b: any) =>
-                a.name.toLowerCase().includes('lifestyle') ? 1 : -1
-              );
+              .filter((a: any) => !a.unmapped)
+              .map((a: any) => ({ id: String(a.id), name: String(a.label || a.name) }));
             setAccounts(list);
+            // QA-06: a drilldown naming one account opens that account
+            // here (not persisted as the global selection).
+            if (scopeAccount && scopeAccount !== 'all') {
+              const scoped = list.find((a: { id: string; name: string }) => a.id === scopeAccount);
+              if (scoped) {
+                setActiveAccountId(scoped.id);
+                setActiveAccountName(scoped.name);
+              }
+            }
             // Keep the account Sir selected globally. Opening Reconciliation
             // must not silently switch Finance Overview to another account.
           }
@@ -378,11 +399,21 @@ export function ReconciliationContent() {
 
       {activeAccountId && (
         <>
+          {hasScope && (
+            <p className="rounded-2xl bg-primary/10 px-4 py-3 text-xs font-semibold text-foreground">
+              Opened with scope: {scopeAccount === 'all' || !scopeAccount ? 'Both accounts' : accountLabel(activeAccountName)}
+              {' · '}{scopePlatform === 'all' || !scopePlatform ? 'All platforms' : scopePlatform}
+              {scopeFrom && scopeTo ? ` · ${scopeFrom} to ${scopeTo}` : ''}
+              {(scopeAccount === 'all' || scopePlatform === 'all' || !scopeAccount || !scopePlatform)
+                ? ' — Profit & Loss below shows this combined scope; Financials (Step 3) is single account/platform for the same dates.'
+                : ' — applied below.'}
+            </p>
+          )}
           {/* 0. PROFIT & LOSS — month-wise, combined + separate filters */}
           <ProfitLossSection
-            key={`${platform}-${activeAccountId}`}
-            initialPlatform={platform}
-            initialAccountId={activeAccountId}
+            key={`${platform}-${activeAccountId}-${scopeAccount || ''}-${scopePlatform || ''}`}
+            initialPlatform={scopePlatform === 'all' ? undefined : platform}
+            initialAccountId={scopeAccount === 'all' ? undefined : activeAccountId}
             accounts={
               accounts.length > 0
                 ? accounts
@@ -431,10 +462,12 @@ export function ReconciliationContent() {
               <h3 className="text-base font-semibold text-foreground">Financials</h3>
             </div>
             <FinancialDashboard
+              key={`${activeAccountId}-${platform}-${scopeFrom || ''}-${scopeTo || ''}`}
               accountId={activeAccountId}
               platform={platform}
               refreshTrigger={financialRefreshTrigger}
               onSummaryChange={handleSummaryChange}
+              initialFilter={scopeFrom && scopeTo ? { range: 'custom', startDate: scopeFrom, endDate: scopeTo } : undefined}
             />
           </section>
         </>

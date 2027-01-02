@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { canonicalAccountCaseSql } from "@/lib/account-canonical";
 import { AiAccountContext } from "./types";
 
 /**
@@ -45,13 +46,14 @@ export async function resolveAiAccountContext(
 
   // Fallback to Rehanza account if no specific or valid ID found
   if (!targetAccount) {
-    const fallbackRows = await sql`
-      SELECT id, name 
-      FROM accounts 
-      WHERE LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop', 'rehanza lifestyle')
-      ORDER BY CASE WHEN LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop') THEN 0 ELSE 1 END, name ASC
-      LIMIT 1
-    `;
+    const fallbackRows = await sql(
+      `SELECT id, name
+       FROM accounts
+       WHERE ${canonicalAccountCaseSql('name')} IN ('shop', 'lifestyle')
+       ORDER BY CASE WHEN ${canonicalAccountCaseSql('name')} = 'shop' THEN 0 ELSE 1 END, name ASC
+       LIMIT 1`,
+      []
+    );
     if (fallbackRows.length > 0) {
       targetAccount = { id: fallbackRows[0].id, name: fallbackRows[0].name };
     } else {

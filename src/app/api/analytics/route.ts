@@ -41,15 +41,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, message: 'Invalid platform' }, { status: 400 });
     }
     const platforms = platformParam === 'all' ? [...PLATFORMS] : [platformParam as typeof PLATFORMS[number]];
-    let accountIds: string[] = [];
-    if (accountParam !== 'all') {
-      accountIds = [accountParam];
-    } else {
-      const { sql } = await import('@/lib/db');
-      const rows = await sql`SELECT id, name FROM accounts WHERE LOWER(name) IN ('rehanza', 'rehanza shop', 'rehanza lifestyle')`;
-      accountIds = rows.map((r: any) => String(r.id));
-      if (!accountIds.length && headerAccountId) accountIds = [headerAccountId];
+    // Canonical scope (QA-01/QA-02): 'all' = Shop + Lifestyle incl. alias
+    // account ids; a selected account expands to its whole alias group,
+    // so Lifestyle data under an alias name is never missing from Reports.
+    const { getCanonicalAccounts, resolveCanonicalIds } = await import('@/lib/account-canonical');
+    const canonicalAccounts = await getCanonicalAccounts().catch(() => []);
+    let accountIds = resolveCanonicalIds(canonicalAccounts, accountParam);
+    if (!accountIds.length && accountParam !== 'all') accountIds = [accountParam];
+    if (!accountIds.length && headerAccountId) {
+      accountIds = resolveCanonicalIds(canonicalAccounts, headerAccountId);
+      if (!accountIds.length) accountIds = [headerAccountId];
     }
+    const selectedAccount = canonicalAccounts.find((a) => a.aliasIds.some((id) => accountIds.includes(id)));
     if (!accountIds.length) {
       return NextResponse.json(
         { success: false, message: 'Account context missing. Please select an active account.' },
@@ -113,7 +116,9 @@ export async function GET(request: NextRequest) {
         totalReturns: report.returnRtoDamage.returnOrders,
         netProfit: report.summaryParity.finalPayoutNetProfit,
         returnRate: report.returnRtoDamage.returnRate,
-        scope: `${platformParam === 'all' ? 'All platforms' : platformParam} · ${accountParam === 'all' ? 'Both accounts' : 'Selected account'}`,
+        scope: `${platformParam === 'all' ? 'All platforms' : platformParam} · ${accountParam === 'all' ? 'Both accounts' : (selectedAccount?.label || 'Selected account')}`,
+        partial: report.completeness.partial,
+        completeness: report.completeness,
       },
       { status: 200 }
     );

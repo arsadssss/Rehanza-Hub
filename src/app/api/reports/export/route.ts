@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db';
+import { getCanonicalAccounts, resolveCanonicalIds, classifyAccountName, canonicalLabel } from '@/lib/account-canonical';
 import { NextResponse } from 'next/server';
 
 export const revalidate = 0;
@@ -49,6 +50,19 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: false, message: 'Invalid date range' }, { status: 400 });
     }
 
+    // Canonical scope (QA-02): a selected shop covers its alias account
+    // ids; no account filter keeps the old all-accounts behaviour.
+    let scopeIds: string[] | null = null;
+    if (accountId && ['payouts', 'products', 'sku'].includes(type)) {
+      try {
+        const resolved = resolveCanonicalIds(await getCanonicalAccounts(), accountId);
+        scopeIds = resolved.length ? resolved : [accountId];
+      } catch (err) {
+        console.error('Canonical account scope failed:', err);
+        scopeIds = [accountId];
+      }
+    }
+
     let rows: any[] = [];
     if (type === 'payouts') {
       rows = await sql`
@@ -57,7 +71,7 @@ export async function GET(request: Request) {
         WHERE pp.is_deleted = false
           AND (${from}::date IS NULL OR pp.payout_date >= ${from}::date)
           AND (${to}::date IS NULL OR pp.payout_date <= ${to}::date)
-          AND (${accountId}::text IS NULL OR pp.account_id::text = ${accountId})
+          AND (${scopeIds}::text[] IS NULL OR pp.account_id::text = ANY(${scopeIds}))
           AND (${platform}::text IS NULL OR pp.platform = ${platform})
         ORDER BY pp.payout_date ASC`;
     } else if (type === 'expenses') {
@@ -73,7 +87,7 @@ export async function GET(request: Request) {
         SELECT a.name AS account, ps.platform, ps.sku, ps.product_type, ps.variant,
                ps.price, ps.mrp, ps.stock, ps.listing_status, ps.listing_url, ps.updated_at
         FROM product_skus ps LEFT JOIN accounts a ON ps.account_id::text = a.id::text
-        WHERE (${accountId}::text IS NULL OR ps.account_id::text = ${accountId})
+        WHERE (${scopeIds}::text[] IS NULL OR ps.account_id::text = ANY(${scopeIds}))
           AND (${platform}::text IS NULL OR ps.platform = ${platform})
           AND (${productType}::text IS NULL OR ps.product_type = ${productType})
         ORDER BY a.name, ps.platform, ps.sku`;
@@ -86,6 +100,11 @@ export async function GET(request: Request) {
           AND (${to}::date IS NULL OR t.task_date <= ${to}::date)
         ORDER BY t.task_date ASC`;
     }
+
+    // Canonical account label in the report (alias names read as the shop).
+    rows = rows.map((r) => r && 'account' in r
+      ? { ...r, account: r.account == null ? r.account : canonicalLabel(classifyAccountName(r.account), r.account) }
+      : r);
 
     if (format === 'json') return NextResponse.json({ success: true, type, rows });
 

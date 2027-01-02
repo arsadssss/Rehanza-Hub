@@ -1,4 +1,10 @@
 import { sql } from '@/lib/db';
+import {
+  classifyAccountName,
+  groupCanonicalAccounts,
+  resolveCanonicalIds,
+  type CanonicalAccountKey,
+} from '@/lib/account-canonical';
 
 /**
  * Platform listings for the redesigned Products page (owner order 16 Dec 2026).
@@ -25,10 +31,12 @@ export const PRODUCT_TYPES = [
 ] as const;
 export type ProductTypeKey = (typeof PRODUCT_TYPES)[number]['key'];
 
-/** Shops matched by account name (accounts table has id + name only). */
+/** Shops resolved through the canonical account resolver (QA-01/QA-13):
+ *  alias account names (RehanzaHome, rehanzacollection, ...) count as
+ *  Lifestyle; anything else is 'unmapped', never silently dropped. */
 export const SHOP_DEFS = [
-  { key: 'shop', label: 'Rehanza Shop', email: 'rehanza.shop@gmail.com', match: /^\s*rehanza(\s+shop)?\s*$/i },
-  { key: 'lifestyle', label: 'Rehanza Lifestyle', email: 'rehanzaofficial@gmail.com', match: /^\s*rehanza\s+lifestyle\s*$/i },
+  { key: 'shop', label: 'Rehanza Shop', email: 'rehanza.shop@gmail.com' },
+  { key: 'lifestyle', label: 'Rehanza Lifestyle', email: 'rehanzaofficial@gmail.com' },
 ] as const;
 export type ShopKey = (typeof SHOP_DEFS)[number]['key'];
 
@@ -36,7 +44,7 @@ export interface ListingRecord {
   id: string;
   accountId: string;
   accountName: string;
-  shopKey: ShopKey | null;
+  shopKey: CanonicalAccountKey;
   shopLabel: string;
   shopEmail: string | null;
   sku: string;
@@ -82,26 +90,20 @@ export function ensureProductListingColumns(): Promise<boolean> {
   if (!ensurePromise) {
     ensurePromise = (async () => {
       try {
-        // Identical idempotent columns in a single DDL round trip on cold starts.
-        await sql`
-          ALTER TABLE product_skus
-            ADD COLUMN IF NOT EXISTS product_type TEXT,
-            ADD COLUMN IF NOT EXISTS variant TEXT,
-            ADD COLUMN IF NOT EXISTS price NUMERIC,
-            ADD COLUMN IF NOT EXISTS mrp NUMERIC,
-            ADD COLUMN IF NOT EXISTS stock INT,
-            ADD COLUMN IF NOT EXISTS listing_status TEXT,
-            ADD COLUMN IF NOT EXISTS listing_url TEXT,
-            ADD COLUMN IF NOT EXISTS image_url TEXT,
-            ADD COLUMN IF NOT EXISTS source TEXT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS product_type TEXT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS variant TEXT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS price NUMERIC`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS mrp NUMERIC`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS stock INT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS listing_status TEXT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS listing_url TEXT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS image_url TEXT`;
+        await sql`ALTER TABLE product_skus ADD COLUMN IF NOT EXISTS source TEXT`;
         // Fix 16 Dec 2026 (owner approved): old DB unique rule was
         // (account_id, sku) — same SKU on another platform was rejected
         // (9 Meesho listings failed vs Flipkart SKUs). Replace with
         // (account_id, platform, sku).
         await sql`ALTER TABLE product_skus DROP CONSTRAINT IF EXISTS uq_product_skus_acc_sku`;
-        // pg_attribute.attname is PostgreSQL name, while the literal is
-        // text[]. Cast before aggregation to avoid a name[] = text[] error
-        // that reset the readiness promise and repeated all DDL on each GET.
         await sql`
           DO $$
           DECLARE c RECORD;
@@ -113,7 +115,7 @@ export function ensureProductListingColumns(): Promise<boolean> {
                WHERE rel.relname = 'product_skus'
                  AND con.contype = 'u'
                  AND (
-                   SELECT array_agg(att.attname::text ORDER BY att.attname)
+                   SELECT array_agg(att.attname ORDER BY att.attname)
                      FROM unnest(con.conkey) AS k(attnum)
                      JOIN pg_attribute att
                        ON att.attrelid = rel.oid AND att.attnum = k.attnum
@@ -131,7 +133,7 @@ export function ensureProductListingColumns(): Promise<boolean> {
                  AND ix.indisunique
                  AND NOT ix.indisprimary
                  AND (
-                   SELECT array_agg(att.attname::text ORDER BY att.attname)
+                   SELECT array_agg(att.attname ORDER BY att.attname)
                      FROM unnest(string_to_array(ix.indkey::text, ' ')::int[]) AS k(attnum)
                      JOIN pg_attribute att
                        ON att.attrelid = rel.oid AND att.attnum = k.attnum
@@ -173,11 +175,12 @@ async function getAccounts(): Promise<AccountRow[]> {
   return sql`SELECT id::text AS id, name FROM accounts ORDER BY name ASC`;
 }
 
-function shopForAccount(name: string): { key: ShopKey | null; label: string; email: string | null } {
-  const def = SHOP_DEFS.find((s) => s.match.test(name || ''));
+function shopForAccount(name: string): { key: CanonicalAccountKey; label: string; email: string | null } {
+  const key = classifyAccountName(name);
+  const def = SHOP_DEFS.find((s) => s.key === key);
   return def
     ? { key: def.key, label: def.label, email: def.email }
-    : { key: null, label: name || 'Unknown account', email: null };
+    : { key: 'unmapped', label: name || 'Unknown account', email: null };
 }
 
 /** Resolve import/UI account reference (shop key, email, name, or id) to an account row. */
@@ -190,8 +193,17 @@ function resolveAccount(accounts: AccountRow[], ref: string | undefined): Accoun
   // (owner, 16 Dec 2026); old import files may still carry the collection email.
   const refNorm = v === 'rehanzacollection@gmail.com' ? 'rehanzaofficial@gmail.com' : v;
   const def = SHOP_DEFS.find((s) => s.key === refNorm || s.email === refNorm || s.label.toLowerCase() === refNorm);
-  if (def) return accounts.find((a) => def.match.test(a.name || '')) || null;
-  return accounts.find((a) => (a.name || '').toLowerCase() === v) || null;
+  const canonical = groupCanonicalAccounts(accounts);
+  if (def) {
+    const group = canonical.find((a) => a.canonical === def.key);
+    return group ? accounts.find((a) => a.id === group.id) || null : null;
+  }
+  if (v === 'unmapped') return null; // never guess an unmapped account for a write
+  const byName = accounts.find((a) => (a.name || '').toLowerCase() === v);
+  if (byName) return byName;
+  // Alias name (e.g. "RehanzaHome") resolves to that shop's primary account.
+  const ids = resolveCanonicalIds(canonical, ref);
+  return ids.length ? accounts.find((a) => a.id === ids[0]) || null : null;
 }
 
 function mapRow(r: any): ListingRecord {
@@ -227,10 +239,8 @@ export interface ListingFilters {
 }
 
 export async function getListings(filters: ListingFilters) {
-  const [, accounts] = await Promise.all([
-    ensureProductListingColumns(),
-    getAccounts(),
-  ]);
+  await ensureProductListingColumns();
+  const accounts = await getAccounts();
 
   const where: string[] = [`ps.product_type IN ('bottle','juicer','makhana')`];
   const params: any[] = [];
@@ -247,10 +257,16 @@ export async function getListings(filters: ListingFilters) {
     ? normalizeProductType(filters.type) : null;
   if (type) add('ps.product_type = ?', type);
 
-  if (filters.account && filters.account !== 'all') {
-    const account = resolveAccount(accounts, filters.account);
-    // Unknown account filter => no rows rather than silently showing all.
-    add('ps.account_id::text = ?', account ? account.id : '__none__');
+  const canonicalAccounts = groupCanonicalAccounts(accounts);
+  const selectedIds = filters.account && filters.account !== 'all'
+    ? resolveCanonicalIds(canonicalAccounts, filters.account)
+    : null;
+  if (selectedIds) {
+    // Canonical scope: every alias id of the shop. Unknown filter => no
+    // rows rather than silently showing all.
+    const ids = selectedIds.length ? selectedIds : ['__none__'];
+    const placeholders = ids.map((id) => { params.push(id); return `$${params.length}`; });
+    where.push(`ps.account_id::text IN (${placeholders.join(', ')})`);
   }
 
   if (filters.search?.trim()) {
@@ -260,29 +276,27 @@ export async function getListings(filters: ListingFilters) {
       'ps.title ILIKE ?', `ps.title ILIKE $${params.length}`);
   }
 
-  const [rows, countRows] = await Promise.all([
-    sql(
-      `SELECT ps.*, a.name AS account_name
+  const rows = await sql(
+    `SELECT ps.*, a.name AS account_name
        FROM product_skus ps
        LEFT JOIN accounts a ON a.id::text = ps.account_id::text
       WHERE ${where.join(' AND ')}
       ORDER BY ps.platform ASC, a.name ASC, ps.product_type ASC, ps.sku ASC
       LIMIT 1000`,
-      params,
-    ),
-    // Cross-filtered counts: each dimension respects the other filters + search.
-    sql`
-      SELECT platform, product_type, account_id::text AS account_id, sku, title
-        FROM product_skus
-       WHERE product_type IN ('bottle','juicer','makhana')`,
-  ]);
-  const selectedAccount = filters.account && filters.account !== 'all'
-    ? resolveAccount(accounts, filters.account) : null;
+    params,
+  );
+
+  // Cross-filtered counts: each dimension respects the other filters + search.
+  const countRows = await sql`
+    SELECT platform, product_type, account_id::text AS account_id, sku, title
+      FROM product_skus
+     WHERE product_type IN ('bottle','juicer','makhana')`;
+  const selectedIdSet = selectedIds ? new Set(selectedIds) : null;
   const query = filters.search?.trim().toLowerCase() || '';
   const matches = (c: any, except: 'platform' | 'type' | 'account' | 'none') => {
     if (except !== 'platform' && platform && c.platform !== platform) return false;
     if (except !== 'type' && type && c.product_type !== type) return false;
-    if (except !== 'account' && filters.account && filters.account !== 'all' && c.account_id !== selectedAccount?.id) return false;
+    if (except !== 'account' && selectedIdSet && !selectedIdSet.has(c.account_id)) return false;
     if (query && !`${c.sku || ''} ${c.title || ''}`.toLowerCase().includes(query)) return false;
     return true;
   };
@@ -296,20 +310,24 @@ export async function getListings(filters: ListingFilters) {
     if (matches(c, 'type')) byType[c.product_type] = (byType[c.product_type] || 0) + 1;
     if (matches(c, 'account')) {
       const account = accounts.find((a) => a.id === c.account_id);
-      const key = account ? shopForAccount(account.name).key : null;
-      if (key) byShop[key] = (byShop[key] || 0) + 1;
+      const key = account ? shopForAccount(account.name).key : 'unmapped';
+      byShop[key] = (byShop[key] || 0) + 1;
     }
   }
 
   return {
     listings: rows.map(mapRow),
     counts: { total, byPlatform, byType, byShop },
-    shops: SHOP_DEFS.map((s) => ({
-      key: s.key,
-      label: s.label,
-      email: s.email,
-      accountId: accounts.find((a) => s.match.test(a.name || ''))?.id || null,
-    })),
+    shops: SHOP_DEFS.map((s) => {
+      const group = canonicalAccounts.find((a) => a.canonical === s.key);
+      return {
+        key: s.key,
+        label: s.label,
+        email: s.email,
+        accountId: group?.id || null,
+        aliasIds: group?.aliasIds || [],
+      };
+    }),
   };
 }
 
@@ -335,7 +353,7 @@ export async function upsertListing(input: ListingInput, source = 'manual') {
     // by name — accounts table is id + name only, no email column.
     const v = String(input.account || '').trim().toLowerCase();
     const refNorm = v === 'rehanzacollection@gmail.com' ? 'rehanzaofficial@gmail.com' : v;
-    const def = SHOP_DEFS.find((d) => d.key === refNorm || d.email === refNorm || d.label.toLowerCase() === refNorm);
+    const def = SHOP_DEFS.find((d) => d.key === refNorm || d.email === refNorm || d.label.toLowerCase() === refNorm || classifyAccountName(input.account) === d.key);
     if (def) {
       try {
         const [created] = await sql`

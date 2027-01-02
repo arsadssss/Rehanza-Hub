@@ -1,4 +1,20 @@
 import { sql } from '@/lib/db';
+import { getCanonicalAccounts, resolveCanonicalIds } from '@/lib/account-canonical';
+
+/**
+ * Canonical payout scope (QA-01): 'all' = Shop + Lifestyle incl. alias
+ * account ids; a single account expands to its alias group. Falls back
+ * to the raw id only if the accounts lookup itself fails.
+ */
+async function payoutScopeIds(accountId: string): Promise<string[]> {
+  try {
+    const ids = resolveCanonicalIds(await getCanonicalAccounts(), accountId);
+    if (ids.length) return ids;
+  } catch (err) {
+    console.error('Canonical account scope failed:', err);
+  }
+  return accountId === 'all' ? [] : [accountId];
+}
 import { getInventoryDataset } from '@/lib/inventory/inventory-service';
 
 /**
@@ -23,6 +39,7 @@ export async function getDashboardData(
     ? []
     : await sql`SELECT name FROM accounts WHERE id = ${accountId} LIMIT 1;`.catch(() => []);
   const accountName = accountRow[0]?.name || 'Rehanza';
+  const payoutIds = await payoutScopeIds(accountId);
 
   // Parallel execution of all required dashboard datasets
   const [
@@ -81,11 +98,7 @@ export async function getDashboardData(
       SELECT COALESCE(SUM(amount), 0)::numeric as total
       FROM platform_payouts
       WHERE is_deleted = false
-        AND ((NOT ${allAccounts}::boolean AND account_id::text = ${accountId})
-          OR (${allAccounts}::boolean AND account_id IN (
-            SELECT id FROM accounts
-            WHERE LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop', 'rehanza lifestyle')
-          )))
+        AND account_id::text = ANY(${payoutIds})
         AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
         AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
     `,
@@ -215,18 +228,14 @@ export async function getPaymentsSummary(
   fromDate: string | null,
   toDate: string | null
 ) {
-  const allAccounts = accountId === "all";
+  const payoutIds = await payoutScopeIds(accountId);
 
   const [result, byPlatform] = await Promise.all([
     sql`
       SELECT COALESCE(SUM(amount), 0) as total_received
       FROM platform_payouts
       WHERE is_deleted = false
-        AND ((NOT ${allAccounts}::boolean AND account_id::text = ${accountId})
-          OR (${allAccounts}::boolean AND account_id IN (
-            SELECT id FROM accounts
-            WHERE LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop', 'rehanza lifestyle')
-          )))
+        AND account_id::text = ANY(${payoutIds})
         AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
         AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
     `,
@@ -236,11 +245,7 @@ export async function getPaymentsSummary(
              COUNT(*)::int as count
       FROM platform_payouts
       WHERE is_deleted = false
-        AND ((NOT ${allAccounts}::boolean AND account_id::text = ${accountId})
-          OR (${allAccounts}::boolean AND account_id IN (
-            SELECT id FROM accounts
-            WHERE LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop', 'rehanza lifestyle')
-          )))
+        AND account_id::text = ANY(${payoutIds})
         AND (${fromDate}::date IS NULL OR payout_date >= ${fromDate}::date)
         AND (${toDate}::date IS NULL OR payout_date <= ${toDate}::date)
       GROUP BY platform

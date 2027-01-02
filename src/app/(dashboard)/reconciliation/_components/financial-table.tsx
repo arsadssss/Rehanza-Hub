@@ -173,7 +173,7 @@ export function FinancialTable({ summary, loading, platform = 'Meesho' }: Financ
     {
       metric: 'Return Filing Charge',
       source: costs.returnFilingMonths
-        ? `Monthly filing rate x ${costs.returnFilingMonths} month${costs.returnFilingMonths === 1 ? '' : 's'} in period`
+        ? `Monthly filing rate x ${costs.returnFilingMonths} month${costs.returnFilingMonths === 1 ? '' : 's'} in period (prorated by calendar month; charged even in a fee-only period with no orders)`
         : 'Administrative filing charge',
       amount: costs.returnFilingCharge ? -Math.abs(costs.returnFilingCharge) : 0,
       type: 'Fee',

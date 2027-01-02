@@ -2,7 +2,8 @@
 
 import { FilterSelect } from "@/components/ui/filter-select";
 
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -108,20 +109,16 @@ function monthRange(value: string): { from: string; to: string } {
 }
 
 /**
- * Owner's shops. Account records carry only id + name (no email column),
- * so shops are matched to accounts by name; the email label is shown only
- * on a match. The main shop account is named exactly "Rehanza" (no "Shop"
- * keyword), so it is matched by exact name as well as the shop keyword.
- * Every other account (e.g. "Rehanza Cosmetics") still gets its own white
- * wallet card under its real name, with no invented email, so no account
- * or money is hidden.
+ * Owner's shops, matched by the canonical key /api/accounts returns
+ * (QA-01) — the Lifestyle account row may carry an alias name like
+ * "RehanzaHome", so name matching here used to drop its wallet card.
+ * Unmapped accounts (e.g. Cosmetics) get no wallet card.
  */
 const SHOP_DEFS = [
   {
     key: 'shop',
     label: 'Rehanza Shop',
     email: 'rehanza.shop@gmail.com',
-    match: /^\s*rehanza\s*$|shop/i,
     tone: 'black' as const,
     icon: Store,
   },
@@ -129,7 +126,6 @@ const SHOP_DEFS = [
     key: 'lifestyle',
     label: 'Rehanza Lifestyle',
     email: 'rehanzaofficial@gmail.com',
-    match: /lifestyle|home|official/i,
     tone: 'orange' as const,
     icon: ShoppingBag,
   },
@@ -139,6 +135,7 @@ type PlatformTotal = { platform: string; total: number; count: number };
 
 type ShopWallet = {
   accountId: string;
+  aliasIds: string[];
   accountName: string;
   label: string;
   email: string | null;
@@ -173,7 +170,12 @@ export function PayoutsContent() {
   const [page, setPage] = useState(1);
   const [pageSize] = useState(10);
   const [totalRows, setTotalRows] = useState(0);
-  const [platformFilter, setPlatformFilter] = useState('all');
+  // QA-07: dashboard wallet cells link here with ?platform=<name>.
+  const searchParams = useSearchParams();
+  const [platformFilter, setPlatformFilter] = useState(() => {
+    const requested = searchParams.get('platform');
+    return requested && (PLATFORMS as readonly string[]).includes(requested) ? requested : 'all';
+  });
   // Applied date range driving the table fetch ('' = unbounded).
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -183,19 +185,23 @@ export function PayoutsContent() {
   const [draftFrom, setDraftFrom] = useState('');
   const [draftTo, setDraftTo] = useState('');
   // Per-platform totals for the applied range (active shop only).
-  const [rangeSummary, setRangeSummary] = useState<{ total: number; byPlatform: PlatformTotal[] } | null>(null);
+  const [rangeSummary, setRangeSummary] = useState<{ key: string; total: number; byPlatform: PlatformTotal[] } | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const months = useMemo(last12Months, []);
 
   const [activeAccountType] = useState<"Fashion">("Fashion");
 
+  const shopsSeqRef = useRef(0);
+  const dataSeqRef = useRef(0);
+
   /** Wallet cards: every account's all-time in-hand total + platform split. */
   const fetchShops = useCallback(async () => {
+    const seq = ++shopsSeqRef.current;
     setShopsLoading(true);
     try {
       const res = await fetch('/api/accounts');
       const json = await res.json();
-      const accounts: { id: string; name: string }[] =
+      const accounts: { id: string; name: string; canonical?: string; aliasIds?: string[] }[] =
         json.success && Array.isArray(json.data) ? json.data : [];
 
       const summaries = await Promise.all(
@@ -215,18 +221,15 @@ export function PayoutsContent() {
         })
       );
 
-      const used = new Set<string>();
       const wallets: ShopWallet[] = [];
 
       for (const def of SHOP_DEFS) {
-        const idx = accounts.findIndex(
-          (a) => !used.has(a.id) && def.match.test(a.name)
-        );
+        const idx = accounts.findIndex((a) => a.canonical === def.key);
         if (idx === -1) continue;
-        used.add(accounts[idx].id);
         wallets.push({
           accountId: accounts[idx].id,
-          accountName: accounts[idx].name,
+          aliasIds: accounts[idx].aliasIds?.length ? accounts[idx].aliasIds : [accounts[idx].id],
+          accountName: def.label,
           label: def.label,
           email: def.email,
           tone: def.tone,
@@ -239,16 +242,17 @@ export function PayoutsContent() {
       // Sirf do account hain — Rehanza Shop aur Rehanza Lifestyle.
       // Baki (jaise purana Cosmetics) card nahi dikhega.
 
-      setShops(wallets);
+      if (seq === shopsSeqRef.current) setShops(wallets);
     } catch (e) {
       console.error('Failed to load shop wallets', e);
     } finally {
-      setShopsLoading(false);
+      if (seq === shopsSeqRef.current) setShopsLoading(false);
     }
   }, []);
 
   const fetchData = useCallback(async () => {
     if (!activeAccountId) return;
+    const seq = ++dataSeqRef.current;
     setLoading(true);
     try {
       const params = new URLSearchParams({
@@ -262,14 +266,17 @@ export function PayoutsContent() {
       const res = await apiFetch(`/api/payments?${params.toString()}`);
       if (!res.ok) throw new Error('Failed to fetch payments data');
       const data = await res.json();
+      if (seq !== dataSeqRef.current) return;
 
       setTotalReceived(data.totalPaymentReceived || 0);
       setPayouts(data.payouts || []);
       setTotalRows(data.total || 0);
     } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Error', description: error.message });
+      if (seq === dataSeqRef.current) {
+        toast({ variant: 'destructive', title: 'Error', description: error.message });
+      }
     } finally {
-      setLoading(false);
+      if (seq === dataSeqRef.current) setLoading(false);
     }
   }, [toast, page, pageSize, platformFilter, dateFrom, dateTo, activeAccountId]);
 
@@ -318,6 +325,7 @@ export function PayoutsContent() {
         const d = await r.json();
         if (!cancelled) {
           setRangeSummary({
+            key: `${activeAccountId}|${dateFrom}|${dateTo}`,
             total: Number(d.total_received) || 0,
             byPlatform: (Array.isArray(d.by_platform) ? d.by_platform : []) as PlatformTotal[],
           });
@@ -330,21 +338,26 @@ export function PayoutsContent() {
   }, [activeAccountId, dateFrom, dateTo, refreshTick]);
 
   const activeShop = useMemo(
-    () => shops.find((s) => s.accountId === activeAccountId) || null,
+    () => shops.find((s) => activeAccountId && s.aliasIds.includes(activeAccountId)) || null,
     [shops, activeAccountId]
   );
   const grandTotal = useMemo(() => shops.reduce((sum, s) => sum + s.total, 0), [shops]);
 
   const rangeActive = Boolean(dateFrom || dateTo);
 
+  // QA-07: while a new range loads, totals are unknown (null -> '…'),
+  // never the previous range's or the all-time total under the new label.
+  const rangeSummaryCurrent =
+    rangeSummary && rangeSummary.key === `${activeAccountId}|${dateFrom}|${dateTo}` ? rangeSummary : null;
   const platformTotal = useCallback(
-    (platform: string) => {
-      const source = rangeActive && rangeSummary ? rangeSummary.byPlatform : activeShop?.byPlatform;
+    (platform: string): number | null => {
+      if (rangeActive && !rangeSummaryCurrent) return null;
+      const source = rangeActive ? rangeSummaryCurrent?.byPlatform : activeShop?.byPlatform;
       return source?.find(
         (p) => p.platform?.toLowerCase() === platform.toLowerCase()
       )?.total || 0;
     },
-    [activeShop, rangeActive, rangeSummary]
+    [activeShop, rangeActive, rangeSummaryCurrent]
   );
 
   const rangeLabel = useMemo(() => {
@@ -408,7 +421,7 @@ export function PayoutsContent() {
   // of disappearing.
 
   const selectShop = (shop: ShopWallet) => {
-    if (shop.accountId === activeAccountId) return;
+    if (activeAccountId && shop.aliasIds.includes(activeAccountId)) return;
     // Existing mechanism: stores + cookie + ACTIVE_ACCOUNT_CHANGED_EVENT,
     // so every other page stays in sync with the selected shop.
     setStoredAccount({ id: shop.accountId, name: shop.accountName });
@@ -609,7 +622,7 @@ export function PayoutsContent() {
         <CardContent>
           <div className="mb-4 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
             <FilterSelect label="Platform" value={platformFilter} onChange={setPlatformFilter}
-              options={[{key:'all',label:'All',total:rangeActive && rangeSummary ? rangeSummary.total : activeShop?.total || 0}, ...PLATFORMS.map(p=>({key:p,label:p,total:platformTotal(p)}))].map(t=>({value:t.key,label:t.label+' · '+(shopsLoading || loading ? '…' : formatINR(t.total))}))} />
+              options={[{key:'all',label:'All',total:rangeActive ? (rangeSummaryCurrent ? rangeSummaryCurrent.total : null) : activeShop?.total || 0}, ...PLATFORMS.map(p=>({key:p,label:p,total:platformTotal(p)}))].map(t=>({value:t.key,label:t.label+' · '+(shopsLoading || loading || t.total === null ? '…' : formatINR(t.total))}))} />
             <FilterSelect label="Date range" value={preset} onChange={applyPreset}
               options={[...PRESETS.map(p=>({value:p.key,label:p.label})), ...(preset==='month' || preset==='custom' ? [{value:preset,label:rangeLabel,disabled:true}] : [])]} />
             <FilterSelect label="Month" value={selectedMonth} onChange={applyMonth}
@@ -659,13 +672,13 @@ export function PayoutsContent() {
                 <p className="text-xs font-semibold text-muted-foreground">
                   <span className="font-black text-foreground">{rangeLabel}</span>
                   {platformFilter !== 'all' ? ` · ${platformFilter}` : ''} total:{' '}
-                  <span className="font-black text-foreground">{formatINR(totalReceived)}</span>
-                  {' '}· {totalRows} payout{totalRows === 1 ? '' : 's'}
+                  <span className="font-black text-foreground">{loading ? '…' : formatINR(totalReceived)}</span>
+                  {loading ? '' : ` · ${totalRows} payout${totalRows === 1 ? '' : 's'}`}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {PLATFORMS.map((pl) => (
                     <span key={pl} className="rounded-full bg-card px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
-                      {pl} · {formatINR(platformTotal(pl))}
+                      {pl} · {platformTotal(pl) === null ? '…' : formatINR(platformTotal(pl) as number)}
                     </span>
                   ))}
                 </div>

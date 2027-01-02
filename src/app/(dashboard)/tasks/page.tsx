@@ -312,9 +312,12 @@ export default function TasksPage() {
         if (typeof window !== 'undefined') {
             const urlParams = new URLSearchParams(window.location.search);
             const statusParam = urlParams.get('status');
-            if (statusParam && ['Pending', 'In Progress', 'Completed', 'all'].includes(statusParam)) {
+            if (statusParam && ['Pending', 'In Progress', 'Completed', 'all', 'active'].includes(statusParam)) {
                 setStatusFilter(statusParam);
             }
+            // QA-11 dashboard drilldown: all groups, active, all-tasks view.
+            if (urlParams.get('group') === 'all') setGroupFilter('all');
+            if (urlParams.get('view') === 'all') setTaskView('all');
         }
         fetchUsers();
         fetchPageData(); 
@@ -722,6 +725,7 @@ export default function TasksPage() {
                         <Select value={groupFilter} onValueChange={setGroupFilter}>
                             <SelectTrigger className="w-full md:w-[220px] h-11 font-semibold text-xs uppercase tracking-tight rounded-full bg-card text-foreground border-border backdrop-blur-none"><SelectValue placeholder="Rehanza" /></SelectTrigger>
                             <SelectContent className="rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
+                                <SelectItem value="all" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">ALL GROUPS</SelectItem>
                                 <SelectItem value="Fashion" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">REHANZA</SelectItem>
                             </SelectContent>
                         </Select>
@@ -729,6 +733,7 @@ export default function TasksPage() {
                             <SelectTrigger className="w-full md:w-[220px] h-11 font-semibold text-xs uppercase tracking-tight rounded-full bg-card text-foreground border-border backdrop-blur-none"><SelectValue placeholder="All Statuses" /></SelectTrigger>
                             <SelectContent className="rounded-[1.5rem] bg-card text-foreground border-border shadow-sm backdrop-blur-none">
                                 <SelectItem value="all" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">ALL STATUSES</SelectItem>
+                                <SelectItem value="active" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">ACTIVE (PENDING + IN PROGRESS)</SelectItem>
                                 <SelectItem value="Pending" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">PENDING</SelectItem>
                                 <SelectItem value="In Progress" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">IN PROGRESS</SelectItem>
                                 <SelectItem value="Completed" className="text-xs font-bold text-foreground focus:bg-muted focus:text-foreground">COMPLETED</SelectItem>

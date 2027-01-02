@@ -31,7 +31,7 @@ const SERIES = [
   { key: 'all', label: 'All', dot: null },
   { key: 'revenue', label: 'Revenue', dot: 'var(--rehanza-chart)' },
   { key: 'settlement', label: 'Settlement', dot: '#111111' },
-  { key: 'profit', label: 'Daily Profit', dot: '#10b981' },
+  { key: 'profit', label: 'Order-level profit before ads/fees', dot: '#10b981' },
 ] as const;
 
 type SeriesKey = (typeof SERIES)[number]['key'];
@@ -40,7 +40,7 @@ const RANGES = [
   { key: '24h', label: 'Latest Day', days: 1 },
   { key: '7d', label: '7D', days: 7 },
   { key: '30d', label: '30D', days: 30 },
-  { key: 'all', label: 'All Time', days: 0 },
+  { key: '90d', label: 'Last 90 Days', days: 90 },
 ] as const;
 type RangeKey = (typeof RANGES)[number]['key'];
 
@@ -120,6 +120,9 @@ export function DailyFinancialTrends({
   const totalSettlement = filtered.reduce((sum, d) => sum + d.settlement, 0);
   const totalProfit = filtered.reduce((sum, d) => sum + d.profit, 0);
 
+  const scopeHref = filtered.length > 0
+    ? `/finance?tab=reconciliation&account=all&platform=all&startDate=${filtered[0].date}&endDate=${filtered[filtered.length - 1].date}#order-performance`
+    : '/finance?tab=reconciliation&account=all&platform=all#order-performance';
   const showRevenue = activeSeries === 'all' || activeSeries === 'revenue';
   const showSettlement = activeSeries === 'all' || activeSeries === 'settlement';
   const showProfit = activeSeries === 'all' || activeSeries === 'profit';
@@ -134,11 +137,11 @@ export function DailyFinancialTrends({
               Financial Trends
             </h3>
             <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-              {periodLabel} · {rangeLabel} · Daily Profit is before ads and fees
+              {periodLabel} · {rangeLabel} · Profit is order-level, before ads/fees
             </p>
           </div>
           <Link
-            href="/finance?tab=reconciliation#order-performance"
+            href={scopeHref}
             className="flex shrink-0 items-center gap-1 text-[11px] font-black text-primary transition-colors hover:opacity-80"
           >
             Deep Analytics
@@ -158,7 +161,7 @@ export function DailyFinancialTrends({
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            Daily Profit{' '}
+            Order-level profit before ads/fees{' '}
             <span className={cn('font-black', totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-600')}>
               {formatINR(totalProfit)}
             </span>
@@ -243,7 +246,7 @@ export function DailyFinancialTrends({
                                 <span
                                   className={cn(
                                     'font-black',
-                                    entry.name === 'profit' && val < 0
+                                    String(entry.name).startsWith('Order-level profit') && val < 0
                                       ? 'text-rose-600'
                                       : 'text-foreground'
                                   )}
@@ -264,7 +267,7 @@ export function DailyFinancialTrends({
                   <Area
                     type="monotone"
                     dataKey="revenue"
-                    name="revenue"
+                    name="Revenue"
                     stroke="var(--rehanza-chart)"
                     strokeWidth={2.5}
                     fill="url(#trendRevenue)"
@@ -279,7 +282,7 @@ export function DailyFinancialTrends({
                   <Area
                     type="monotone"
                     dataKey="settlement"
-                    name="settlement"
+                    name="Settlement"
                     className="finexy-area-settlement"
                     stroke="#111111"
                     strokeWidth={2.5}
@@ -295,7 +298,7 @@ export function DailyFinancialTrends({
                   <Area
                     type="monotone"
                     dataKey="profit"
-                    name="profit"
+                    name="Order-level profit before ads/fees"
                     stroke="#10b981"
                     strokeWidth={2.5}
                     fill="url(#trendProfit)"

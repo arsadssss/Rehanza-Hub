@@ -23,7 +23,7 @@ export async function GET(request: Request) {
         COUNT(t.id) FILTER (WHERE t.status = 'Completed')::int AS completed
       FROM tasks t
       JOIN users u ON t.created_by = u.id
-      WHERE t.is_deleted = false AND t.task_group = ${group}
+      WHERE t.is_deleted = false AND (${group} = 'all' OR t.task_group = ${group})
       GROUP BY u.name, t.created_by
       ORDER BY total_tasks DESC;
     `;

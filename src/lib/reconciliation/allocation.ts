@@ -53,3 +53,35 @@ export function monthsTouched(startDate: string, endDate: string): number {
   const months = (e[0] - s[0]) * 12 + (e[1] - s[1]) + 1;
   return Math.max(1, months);
 }
+
+/**
+ * Filing-charge months for [start, end] inclusive, prorated by calendar
+ * month: each month contributes (days of the range inside it / days in
+ * that month). One basis for every period type — a preset and a custom
+ * range over the exact same dates charge the same, a full calendar
+ * month charges exactly 1, and slicing a span at month boundaries sums
+ * back to the span total. A period with no orders still charges its
+ * prorated share (fee-only period policy).
+ */
+export function filingMonthsForRange(startDate: string, endDate: string): number {
+  const parse = (v: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+    return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : NaN;
+  };
+  let cursor = parse(startDate);
+  const end = parse(endDate);
+  if (Number.isNaN(cursor) || Number.isNaN(end) || end < cursor) return 1;
+  let months = 0;
+  while (cursor <= end) {
+    const d = new Date(cursor);
+    const year = d.getUTCFullYear();
+    const month = d.getUTCMonth();
+    const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const monthEnd = Date.UTC(year, month, daysInMonth);
+    const sliceEnd = Math.min(monthEnd, end);
+    const sliceDays = Math.round((sliceEnd - cursor) / 86400000) + 1;
+    months += sliceDays / daysInMonth;
+    cursor = monthEnd + 86400000;
+  }
+  return Math.round(months * 10000) / 10000;
+}

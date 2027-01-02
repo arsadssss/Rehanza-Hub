@@ -39,7 +39,11 @@ export function PeriodFilter({
     if (currentFilter.month) setActiveTab(currentFilter.month);
     else if (currentFilter.range === 'all') setActiveTab('all');
     else if (currentFilter.range === 'month') setActiveTab('this_month');
-    else if (currentFilter.range === 'custom') setActiveTab('custom');
+    else if (currentFilter.range === 'custom') {
+      setActiveTab('custom');
+      if (currentFilter.startDate) setCustomStart(currentFilter.startDate);
+      if (currentFilter.endDate) setCustomEnd(currentFilter.endDate);
+    }
   }, [currentFilter]);
 
   const handleSelectMonth = (month: string) => {

@@ -8,7 +8,11 @@ import type { RehanzaOrder } from '@/lib/rehanza/types';
 export const revalidate = 0;
 
 /**
- * GET /api/all-orders?from=yyyy-mm-dd&to=yyyy-mm-dd&page=&per_page=
+ * GET /api/all-orders?from=yyyy-mm-dd&to=yyyy-mm-dd&page=&per_page=&account=&status=
+ * account: 'Rehanza Shop' | 'Rehanza Lifestyle' | 'rehanza.in' (store).
+ * status: a status label, or 'not-picked' (marketplace Pending / Ready
+ * to Ship + store Pending / Processing / On Hold — the Sales pending
+ * card's exact scope).
  *
  * Rehanza Store + Marketplace orders merged newest-first with real
  * server pagination. Store orders are read across every upstream page
@@ -67,6 +71,17 @@ export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const from = dateParam(sp.get('from'));
   const to = dateParam(sp.get('to'));
+  const accountParam = sp.get('account');
+  const accountFilter = ['Rehanza Shop', 'Rehanza Lifestyle', 'rehanza.in'].includes(accountParam || '')
+    ? accountParam
+    : null;
+  const statusParam = sp.get('status');
+  const NOT_PICKED = ['Pending', 'Ready to Ship', 'Processing', 'On Hold'];
+  const statusFilter = statusParam === 'not-picked'
+    ? NOT_PICKED
+    : statusParam && statusParam !== 'all'
+      ? [statusParam]
+      : null;
   const page = Math.max(1, Number.parseInt(sp.get('page') || '1', 10) || 1);
   const perPage = Math.min(100, Math.max(1, Number.parseInt(sp.get('per_page') || '50', 10) || 50));
   const today = todayIST();
@@ -134,9 +149,12 @@ export async function GET(request: NextRequest) {
     todayPromise,
   ]);
 
-  const combined = [...marketplace, ...store].sort((a, b) =>
-    a.date < b.date ? 1 : a.date > b.date ? -1 : a.key < b.key ? 1 : -1,
-  );
+  const combined = [...marketplace, ...store]
+    .filter((o) => !accountFilter || o.account === accountFilter)
+    .filter((o) => !statusFilter || statusFilter.includes(o.status))
+    .sort((a, b) =>
+      a.date < b.date ? 1 : a.date > b.date ? -1 : a.key < b.key ? 1 : -1,
+    );
   const total = combined.length;
   const totalPages = Math.max(1, Math.ceil(total / perPage));
   const safePage = Math.min(page, totalPages);

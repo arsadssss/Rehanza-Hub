@@ -109,7 +109,7 @@ export function FinancialBreakdown({
           name: 'Return Filing Charge',
           value: costs.returnFilingCharge ? -Math.abs(costs.returnFilingCharge) : 0,
           desc: costs.returnFilingMonths
-            ? `Monthly rate x ${costs.returnFilingMonths} month${costs.returnFilingMonths === 1 ? '' : 's'} in period`
+            ? `Monthly rate x ${costs.returnFilingMonths} month${costs.returnFilingMonths === 1 ? '' : 's'} in period (prorated by calendar month; charged even in a fee-only period with no orders)`
             : 'Return administrative fee',
           icon: Scale,
           isExpense: true,

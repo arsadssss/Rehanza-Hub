@@ -38,6 +38,8 @@ interface FinancialDashboardProps {
   platform?: ReconPlatform;
   refreshTrigger?: number; // Increment to trigger refresh from parent
   onSummaryChange?: (summary: FinancialSummary | null) => void;
+  /** Opening period from a drilldown link (QA-06); default All Time. */
+  initialFilter?: ReconciliationDateFilter;
 }
 
 export function FinancialDashboard({
@@ -45,11 +47,12 @@ export function FinancialDashboard({
   platform = 'Meesho',
   refreshTrigger,
   onSummaryChange,
+  initialFilter,
 }: FinancialDashboardProps) {
   const [summary, setSummary] = useState<FinancialSummary | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<ReconciliationDateFilter>({ range: 'all' });
+  const [filter, setFilter] = useState<ReconciliationDateFilter>(initialFilter || { range: 'all' });
   const fetchSeqRef = useRef(0);
   const onSummaryChangeRef = useRef(onSummaryChange);
   onSummaryChangeRef.current = onSummaryChange;

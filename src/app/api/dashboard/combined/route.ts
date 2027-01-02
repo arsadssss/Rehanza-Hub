@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { sql } from '@/lib/db';
+import { getCanonicalAccounts } from '@/lib/account-canonical';
 import { getDashboardData, getPaymentsSummary } from '@/lib/dashboard-data';
 import { calculateReconciliationFinancials } from '@/lib/reconciliation/financial-calculator';
-import { calculateDailyFinancialTrends, calculateDailyFinancialTrendsByPlatform } from '@/lib/reconciliation/sku-analytics-calculator';
+import { calculateDailyFinancialTrends } from '@/lib/reconciliation/sku-analytics-calculator';
 import { RECON_PLATFORMS } from '@/lib/reconciliation/platform';
 import { autoConfigureKnownSkuCosts } from '@/lib/reconciliation/sku-master-service';
 import { ReconciliationDateFilter } from '@/lib/reconciliation/types';
@@ -106,23 +106,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, dashboard, payments });
     }
 
-    // Accounts — wahi query jo /api/accounts chalata tha.
-    let accounts: { id: string; label: string }[] = [];
+    // Accounts — canonical resolver (QA-01): alias names (RehanzaHome,
+    // rehanzacollection, ...) classify as Lifestyle instead of the old
+    // substring guess, and every alias id gets its own financials combo
+    // under the canonical label so no account's data is dropped.
+    let accounts: { id: string; label: string; canonical: string; aliasIds: string[] }[] = [];
     try {
-      const rows = await sql`
-        SELECT id, name
-        FROM accounts
-        WHERE LOWER(TRIM(name)) NOT LIKE '%cosmetic%'
-        ORDER BY CASE WHEN LOWER(TRIM(name)) IN ('rehanza', 'rehanza shop') THEN 0 ELSE 1 END, name ASC
-      `;
-      const seen = new Set<string>();
-      accounts = (rows || [])
-        .filter((a: any) => a.id)
-        .map((a: any) => ({
-          id: String(a.id),
-          label: String(a.name || '').toLowerCase().includes('lifestyle') ? 'Rehanza Lifestyle' : 'Rehanza Shop',
-        }))
-        .filter((a: any) => (seen.has(a.label) ? false : (seen.add(a.label), true)));
+      const canonical = await getCanonicalAccounts();
+      accounts = canonical
+        .filter((a) => !a.unmapped)
+        .map((a) => ({ id: a.id, label: a.label, canonical: a.canonical, aliasIds: a.aliasIds }));
     } catch (err) {
       console.error('Combined dashboard accounts fetch failed:', err);
     }
@@ -131,39 +124,19 @@ export async function GET(request: NextRequest) {
     const iso = (d: Date) => d.toISOString().slice(0, 10);
     const dailyFilter: ReconciliationDateFilter = { startDate: iso(dailyStart), endDate: iso(dailyEnd) };
     const combos = accounts.flatMap((account) =>
-      RECON_PLATFORMS.map((platform) => ({ account, platform }))
+      account.aliasIds.flatMap((aliasId) =>
+        RECON_PLATFORMS.map((platform) => ({ account: { ...account, id: aliasId }, platform })))
     );
 
     // SKU cost auto-configure har account ke liye ek baar (pehle har
     // financials call par hota tha, single-flight se share ho jata tha).
     await Promise.all(
-      accounts.map((account) =>
-        autoConfigureKnownSkuCosts(account.id).catch((skuErr) => {
+      accounts.flatMap((account) => account.aliasIds).map((accountId) =>
+        autoConfigureKnownSkuCosts(accountId).catch((skuErr) => {
           console.error('Auto-configuring known SKU costs failed:', skuErr);
         })
       )
     );
-
-    const getDailyResults = async () => {
-      // Two account-scoped aggregate queries in the normal case instead of
-      // eight per-platform calls. On any batch failure retry only that
-      // account's original queries to preserve individual partial results.
-      const grouped = await runLimited(accounts.map((account) => () =>
-        calculateDailyFinancialTrendsByPlatform(account.id, dailyFilter)));
-      const results: PromiseSettledResult<Awaited<ReturnType<typeof calculateDailyFinancialTrends>>>[] = [];
-      for (let i = 0; i < accounts.length; i++) {
-        const result = grouped[i];
-        if (result.status === 'fulfilled') {
-          for (const platform of RECON_PLATFORMS) {
-            results.push({ status: 'fulfilled', value: result.value[platform] });
-          }
-        } else {
-          results.push(...await runLimited(RECON_PLATFORMS.map((platform) => () =>
-            calculateDailyFinancialTrends(accounts[i].id, dailyFilter, platform))));
-        }
-      }
-      return results;
-    };
 
     const [dashboard, payments, finResults, dailyResults] = await Promise.all([
       part === 'reconciliation' ? Promise.resolve(null) : getDashboardData('all', startDate, endDate).catch((err) => {
@@ -176,7 +149,8 @@ export async function GET(request: NextRequest) {
       }),
       runLimited(combos.map(({ account, platform }) => () =>
         calculateReconciliationFinancials(account.id, filter, platform))),
-      getDailyResults(),
+      runLimited(combos.map(({ account, platform }) => () =>
+        calculateDailyFinancialTrends(account.id, dailyFilter, platform))),
     ]);
 
     const financials = combos.map(({ account, platform }, i) => {

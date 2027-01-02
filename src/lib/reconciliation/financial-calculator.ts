@@ -17,7 +17,7 @@ import {
   PendingCostWarning,
 } from './types';
 import type { ReconPlatform } from './platform';
-import { monthsTouched } from './allocation';
+import { filingMonthsForRange } from './allocation';
 
 /**
  * Format a numeric value safely to 2 decimal places
@@ -202,12 +202,14 @@ export async function getNonOrderSettlement(
 
 /**
  * Return filing charge on ONE basis everywhere: the configured charge
- * is a per-month rate. A month period charges 1 month, a custom range
- * charges the calendar months it touches, rolling 7/30/90-day windows
- * prorate by days/30, and All Time charges the months spanned by the
- * data. So All Time equals the sum of the monthly charges over the
- * same span (previously All Time charged once while each month in the
- * 6-month chart charged in full — the two never added up).
+ * is a per-month rate, prorated by calendar month over the resolved
+ * start/end dates only (filingMonthsForRange). The filter type never
+ * matters — a 7/30/90-day preset and a custom range over the exact
+ * same dates charge the same, a full calendar month charges 1, and
+ * month-by-month slices sum to the date-span total. All Time prorates
+ * over the first-to-last transaction dates in scope. A period with no
+ * orders still charges its prorated share (fee-only period policy —
+ * labelled as such in the UI).
  */
 export async function calculateReturnFilingCharge(
   accountId: string,
@@ -221,7 +223,7 @@ export async function calculateReturnFilingCharge(
   const { startDate, endDate } = resolveDateFilter(filter);
   let months: number;
   if (!filter || filter.range === 'all' || !startDate || !endDate) {
-    // All Time: months from first to last transaction month in scope.
+    // All Time: prorated months from first to last transaction date.
     try {
       const rows = await sql`
         SELECT MIN(COALESCE(order_date, created_at)) AS first_at,
@@ -233,7 +235,7 @@ export async function calculateReturnFilingCharge(
       const last = rows[0]?.last_at;
       months =
         first && last
-          ? monthsTouched(
+          ? filingMonthsForRange(
               new Date(first).toISOString().slice(0, 10),
               new Date(last).toISOString().slice(0, 10)
             )
@@ -241,11 +243,8 @@ export async function calculateReturnFilingCharge(
     } catch {
       months = 1;
     }
-  } else if (filter.range === '7d' || filter.range === '30d' || filter.range === '90d') {
-    const days = filter.range === '7d' ? 7 : filter.range === '30d' ? 30 : 90;
-    months = round2(days / 30);
   } else {
-    months = monthsTouched(startDate, endDate);
+    months = filingMonthsForRange(startDate, endDate);
   }
   return { monthlyRate, months, total: round2(Math.abs(monthlyRate) * months) };
 }

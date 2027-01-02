@@ -2,7 +2,7 @@
 
 import { FilterSelect } from "@/components/ui/filter-select";
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { apiFetch } from '@/lib/apiFetch';
 import { resolveActiveAccount, getStoredAccountId, ACTIVE_ACCOUNT_CHANGED_EVENT } from '@/lib/account';
@@ -54,6 +54,8 @@ export default function AnalyticsReportsPage() {
   const [platformFilter, setPlatformFilter] = useState<string>('all');
   const [accounts, setAccounts] = useState<{id:string;name:string}[]>([]);
 
+  const reportSeqRef = useRef(0);
+
   // Fetch Management Report from Backend Engine
   const fetchReportData = useCallback(
     async (targetAccountId?: string, activeFilter?: ReconciliationDateFilter, scope?: {account?: string; platform?: string}) => {
@@ -62,6 +64,8 @@ export default function AnalyticsReportsPage() {
         setLoading(false);
         return;
       }
+      const seq = ++reportSeqRef.current;
+      const current = () => seq === reportSeqRef.current;
 
       setLoading(true);
       setError(null);
@@ -86,6 +90,7 @@ export default function AnalyticsReportsPage() {
         apiFetch(`/api/reconciliation/decision-engine${qs}`, { headers: biHeaders }),
         apiFetch(`/api/reconciliation/sku-analytics${qs}`, { headers: biHeaders }),
       ]).then(async ([decRes, skuRes]) => {
+        if (!current()) return;
         if (decRes.status === 'fulfilled' && decRes.value.ok) {
           try {
             const dec = await decRes.value.json();
@@ -118,12 +123,14 @@ export default function AnalyticsReportsPage() {
         }
 
         const data = await res.json();
+        if (!current()) return;
         if (data.report) {
           setReport(data.report);
         } else {
           throw new Error('Analytics payload format unexpected');
         }
       } catch (err: any) {
+        if (!current()) return;
         console.error('Reports fetch error:', err);
         setError(err.message || 'Failed to generate management report');
         toast({
@@ -132,8 +139,10 @@ export default function AnalyticsReportsPage() {
           description: err.message || 'Unable to load report for selected period.',
         });
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (current()) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [activeAccountId, filter, toast, accountFilter, platformFilter]
@@ -154,7 +163,7 @@ export default function AnalyticsReportsPage() {
       }
     }
     initAccount();
-    apiFetch('/api/accounts').then(r => r.json()).then(j => { if (j?.data) setAccounts(j.data); }).catch(() => {});
+    apiFetch('/api/accounts').then(r => r.json()).then(j => { if (j?.data) setAccounts(j.data.filter((a: any) => !a.unmapped)); }).catch(() => {});
 
     const handleAccountChange = (e: any) => {
       const freshId = e?.detail?.id || getStoredAccountId();
@@ -217,6 +226,14 @@ export default function AnalyticsReportsPage() {
           >
             {platformFilter === 'all' ? 'All platforms' : platformFilter} · {accountFilter === 'all' ? 'Both accounts' : (accounts.find(a => a.id === accountFilter)?.name || 'Selected account')}
           </Badge>
+          {report?.completeness?.partial && (
+            <Badge
+              variant="outline"
+              className="h-7 px-3 rounded-full border border-amber-500/40 bg-amber-500/10 font-semibold text-xs text-amber-700"
+            >
+              Partial data — {report.completeness.failedSlices} of {report.completeness.totalSlices} slices failed
+            </Badge>
+          )}
           </div>
         </div>
 

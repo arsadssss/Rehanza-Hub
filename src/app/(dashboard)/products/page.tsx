@@ -48,12 +48,7 @@ import { apiFetch } from '@/lib/apiFetch';
 import { formatINR } from '@/lib/format';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import dynamic from 'next/dynamic';
-
-const PricingSection = dynamic(() => import('./pricing-section'), {
-  ssr: false,
-  loading: () => <Skeleton className="h-64 w-full rounded-2xl" />,
-});
+import PricingSection from './pricing-section';
 
 const PLATFORMS = ['All', 'Meesho', 'Flipkart', 'Amazon', 'Myntra'] as const;
 const TYPES = [
@@ -134,7 +129,9 @@ function ProductsPageContent() {
   const [deleteTarget, setDeleteTarget] = useState<Listing | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const loadSeqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -144,13 +141,16 @@ function ProductsPageContent() {
       if (search.trim()) params.set('search', search.trim());
       const res = await apiFetch(`/api/products/listings?${params.toString()}`);
       const json = await res.json();
+      if (seq !== loadSeqRef.current) return;
       if (!json.success) throw new Error(json.message || 'Failed to load listings');
       setListings(json.listings || []); setPage(1);
       setCounts(json.counts || { total: 0, byPlatform: {}, byType: {}, byShop: {} });
     } catch (e: any) {
-      toast({ title: 'Products could not be loaded', description: e.message, variant: 'destructive' });
+      if (seq === loadSeqRef.current) {
+        toast({ title: 'Products could not be loaded', description: e.message, variant: 'destructive' });
+      }
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, [platform, account, type, search, toast]);
 
@@ -173,7 +173,7 @@ function ProductsPageContent() {
     setForm({
       id: l.id,
       platform: l.platform,
-      account: l.shopKey || 'shop',
+      account: l.shopKey === 'unmapped' ? l.accountId : (l.shopKey || 'shop'),
       productType: l.productType,
       sku: l.sku,
       title: l.title || '',
@@ -321,7 +321,7 @@ function ProductsPageContent() {
         <FilterSelect label="Platform" value={platform} onChange={setPlatform}
           options={PLATFORMS.map(p => ({ value: p, label: p + ' (' + (counts ? (p === 'All' ? counts.total : counts.byPlatform[p] || 0) : '…') + ')' }))} />
         <FilterSelect label="Account" value={account} onChange={setAccount}
-          options={[{value:'all', label:'Both Accounts'}, {value:'shop', label:'Rehanza Shop (' + (counts ? counts.byShop.shop || 0 : '…') + ')'}, {value:'lifestyle', label:'Rehanza Lifestyle (' + (counts ? counts.byShop.lifestyle || 0 : '…') + ')'}]} />
+          options={[{value:'all', label:'Both Accounts'}, {value:'shop', label:'Rehanza Shop (' + (counts ? counts.byShop.shop || 0 : '…') + ')'}, {value:'lifestyle', label:'Rehanza Lifestyle (' + (counts ? counts.byShop.lifestyle || 0 : '…') + ')'}, ...((counts?.byShop.unmapped || 0) > 0 ? [{value:'unmapped', label:'Unmapped (' + counts!.byShop.unmapped + ')'}] : [])]} />
         <FilterSelect label="Type" value={type} onChange={setType}
           options={TYPES.map(t => ({ value: t.key, label: t.label + (t.key === 'all' ? '' : ' (' + (counts ? counts.byType[t.key] || 0 : '…') + ')') }))} />
         <div className="relative w-full">
@@ -466,6 +466,9 @@ function ProductsPageContent() {
                 onChange={(e) => setForm({ ...form, account: e.target.value })}>
                 <option value="shop">Rehanza Shop</option>
                 <option value="lifestyle">Rehanza Lifestyle</option>
+                {form.account !== 'shop' && form.account !== 'lifestyle' && (
+                  <option value={form.account}>Current account (unmapped)</option>
+                )}
               </select>
             ))}
             {field('Product Type', (

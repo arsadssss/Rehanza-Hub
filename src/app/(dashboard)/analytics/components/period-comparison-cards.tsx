@@ -40,6 +40,7 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
   }
 
   const { revenue, netProfit, orders, margin, profitVelocity, hasPriorData, priorLabel } = comparison;
+  const isEmpty = orders.current === 0 && revenue.current === 0;
 
   return (
     <div className="space-y-3">
@@ -75,7 +76,7 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
 
             <div>
               <div className="text-2xl font-black font-headline tracking-tight text-foreground">
-                {formatINR(revenue.current)}
+                {isEmpty ? '—' : formatINR(revenue.current)}
               </div>
               <div className="flex items-center gap-2 mt-1">
                 {hasPriorData && revenue.deltaPercent !== null ? (
@@ -124,7 +125,7 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
                   netProfit.current >= 0 ? 'text-emerald-600' : 'text-rose-600'
                 )}
               >
-                {formatINR(netProfit.current)}
+                {isEmpty ? '—' : formatINR(netProfit.current)}
               </div>
               <div className="flex items-center gap-2 mt-1">
                 {hasPriorData && netProfit.deltaPercent !== null ? (
@@ -168,7 +169,7 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
 
             <div>
               <div className="text-2xl font-black font-headline tracking-tight text-foreground">
-                {margin.currentPercent}%
+                {isEmpty ? '—' : `${margin.currentPercent}%`}
               </div>
               <div className="flex items-center gap-2 mt-1">
                 {hasPriorData ? (
@@ -222,7 +223,9 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
                     : 'text-foreground'
                   )}
                 >
-                  {profitVelocity === 'expanding'
+                  {isEmpty || !hasPriorData
+                    ? 'No data'
+                    : profitVelocity === 'expanding'
                     ? '⚡ Expanding'
                     : profitVelocity === 'lagging'
                     ? '⚠️ Lagging'
@@ -232,7 +235,11 @@ export function PeriodComparisonCards({ comparison, loading }: PeriodComparisonC
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground mt-1">
-                {profitVelocity === 'expanding'
+                {isEmpty
+                  ? 'No transactions in this scope'
+                  : !hasPriorData
+                  ? 'No prior period to compare'
+                  : profitVelocity === 'expanding'
                   ? 'Profits growing faster than order volume (scale efficiency)'
                   : profitVelocity === 'lagging'
                   ? 'Order volume growing faster than profits (margin dilution)'

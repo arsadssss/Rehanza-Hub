@@ -61,6 +61,23 @@ export function ensureInventorySchema(): Promise<void> {
           CREATE INDEX IF NOT EXISTS idx_inventory_movements_created_at
           ON inventory_movements(account_id, created_at DESC);
         `,
+        // 4. Order stock ledger (QA-03): what each marketplace order has
+        // ACTUALLY deducted / reserved, per account + SKU. Restock and
+        // qty/product changes reconcile against this, never against the
+        // order's current qty. Rows are seeded from legacy movement
+        // notes on first touch; historical stock is never rebuilt.
+        sql`
+          CREATE TABLE IF NOT EXISTS order_stock_ledger (
+            order_key TEXT NOT NULL,
+            account_id VARCHAR NOT NULL,
+            inventory_id UUID,
+            main_sku VARCHAR NOT NULL,
+            deducted_qty INTEGER NOT NULL DEFAULT 0,
+            reserved_qty INTEGER NOT NULL DEFAULT 0,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            PRIMARY KEY (order_key, account_id, main_sku)
+          );
+        `,
       ]);
     })().catch((error) => {
       ensurePromise = null;

@@ -80,7 +80,7 @@ export function FinanceOverview() {
     const finance = apiFetch('/api/finance-summary', { headers });
     const global = apiFetch('/api/accounts').then(res => res.json()).then(async accountsData => {
       if (!accountsData.success || !Array.isArray(accountsData.data) || accountsData.data.length === 0) return null;
-      const summaries = await Promise.all(accountsData.data.map((acc: any) =>
+      const summaries = await Promise.all(accountsData.data.filter((acc: any) => !acc.unmapped).map((acc: any) =>
         apiFetch('/api/payments-summary', { headers: { 'x-account-id': acc.id } })
           .then(async r => { if (!r.ok) throw new Error('summary failed'); return r.json(); }).catch(() => null)
       ));
