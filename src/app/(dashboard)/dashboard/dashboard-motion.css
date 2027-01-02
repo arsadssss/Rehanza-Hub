@@ -94,3 +94,64 @@
 @media (prefers-reduced-motion: reduce) {
   .daily-orders-v2 .daily-kpi,.daily-orders-v2 .daily-platform-row { transition: none; }
 }
+
+/* Returns & RTO: same approved Manrope typography and platform palette as
+   Daily Orders. Source data, filter control and status drilldowns unchanged. */
+.returns-rto-v2 .returns-total-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; min-width: 0; min-height: 5.4rem; padding: .7rem .85rem; border-radius: 1rem; background: #0b6b46; color: #fff; text-decoration: none; }
+.returns-rto-v2 .returns-total-number { font-size: clamp(1.95rem,8cqw,2.65rem); font-weight: 700; line-height: 1.06; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.returns-rto-v2 .returns-total-icon { position: absolute; top: .2rem; right: .25rem; width: 3.9rem; height: 3.9rem; pointer-events: none; object-fit: contain; }
+.returns-rto-v2 .returns-outcome-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; }
+.returns-rto-v2 .returns-outcome-tile { display: flex; flex-direction: column; justify-content: space-between; gap: .4rem; min-width: 0; overflow: hidden; border-radius: 1rem; padding: .6rem; text-decoration: none; min-height: 4.5rem; }
+.returns-rto-v2 .returns-outcome-ring-tile { min-height: 6.6rem; }
+.returns-rto-v2 .returns-tile-label { font-size: .78rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.returns-rto-v2 .returns-tile-body { display: flex; align-items: center; justify-content: space-between; gap: .35rem; min-width: 0; flex: 1; }
+.returns-rto-v2 .returns-big-number { display: block; font-size: clamp(1.55rem,6.2cqw,2.2rem); line-height: 1.08; font-weight: 700; letter-spacing: -.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.returns-rto-v2 .returns-tile-sub { display: block; margin-top: .25rem; font-size: .7rem; line-height: 1.25; }
+.returns-rto-v2 .returns-ring { position: relative; flex: 0 0 auto; width: clamp(2.65rem,17cqw,4.45rem); aspect-ratio: 1; }
+.returns-rto-v2 .returns-ring svg { display: block; width: 100%; height: 100%; }
+.returns-rto-v2 .returns-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; line-height: 1; }
+.returns-rto-v2 .returns-ring-text strong { font-size: clamp(.72rem,3.2cqw,1.05rem); font-weight: 700; }
+.returns-rto-v2 .returns-ring-text small { font-size: .51rem; }
+@keyframes returns-ring-grow { from { stroke-dasharray: 0 100; } }
+.returns-rto-v2 .returns-ring-fill { animation: returns-ring-grow .9s cubic-bezier(.22,1,.36,1) both; }
+.returns-rto-v2 .returns-rate-inline { font-size: .72rem; font-weight: 700; text-align: right; line-height: 1.25; max-width: 60%; overflow-wrap: anywhere; }
+.returns-rto-v2 .returns-progress-track { height: .32rem; width: 100%; border-radius: 999px; overflow: hidden; }
+.returns-rto-v2 .returns-section-title { font-size: 1rem; font-weight: 700; letter-spacing: -.025em; }
+.returns-rto-v2 .returns-platform-row { display: grid; grid-template-columns: minmax(0,1.55fr) repeat(4,minmax(0,1fr)); align-items: center; gap: .25rem; padding: .48rem; min-width: 0; border-radius: .8rem; }
+.returns-rto-v2 .returns-platform-main { display: flex; align-items: center; min-width: 0; gap: .35rem; text-decoration: none; }
+.returns-rto-v2 .returns-platform-name { display: block; font-size: .75rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.returns-rto-v2 .returns-platform-total { display: block; font-size: .62rem; color: #68756c; line-height: 1.2; margin-top: .1rem; }
+.returns-rto-v2 .returns-platform-stat { display: flex; flex-direction: column; align-items: center; min-width: 0; gap: .17rem; text-align: center; border-radius: .4rem; text-decoration: none; }
+.returns-rto-v2 .returns-platform-label { font-size: .57rem; color: #68756c; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.returns-rto-v2 .returns-platform-stat strong { font-size: .94rem; font-weight: 700; line-height: 1; color: #18251e; }
+.returns-rto-v2 .returns-platform-stat small { font-size: .62rem; color: #68756c; line-height: 1.15; }
+.returns-rto-v2 .returns-platform-unavailable { grid-column: 2 / -1; text-align: right; color: #68756c; }
+.returns-rto-v2 a:focus-visible { outline: 2px solid #0b6b46; outline-offset: 2px; }
+.returns-rto-v2 a:hover { filter: brightness(.97); }
+@container (min-width: 440px) {
+  .returns-rto-v2 .returns-total-tile { padding: .85rem 1rem; min-height: 6.4rem; }
+  .returns-rto-v2 .returns-tile-label { font-size: .95rem; }
+  .returns-rto-v2 .returns-tile-sub { font-size: .83rem; }
+  .returns-rto-v2 .returns-outcome-tile { padding: .85rem; }
+  .returns-rto-v2 .returns-outcome-ring-tile { min-height: 7rem; }
+  .returns-rto-v2 .returns-platform-row { padding: .6rem; gap: .4rem; }
+  .returns-rto-v2 .returns-platform-name { font-size: .94rem; }
+  .returns-rto-v2 .returns-platform-total, .returns-rto-v2 .returns-platform-stat small { font-size: .75rem; }
+  .returns-rto-v2 .returns-platform-label { font-size: .7rem; }
+  .returns-rto-v2 .returns-platform-stat strong { font-size: 1.2rem; }
+  .returns-rto-v2 .returns-ring-text small { font-size: .65rem; }
+  .returns-rto-v2 .returns-section-title { font-size: 1.15rem; }
+}
+@container (max-width: 360px) {
+  .returns-rto-v2 .returns-platform-row { grid-template-columns: repeat(4,minmax(0,1fr)); gap: .4rem; }
+  .returns-rto-v2 .returns-platform-main { grid-column: 1 / -1; }
+  .returns-rto-v2 .returns-platform-main > span { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex: 1; }
+  .returns-rto-v2 .returns-platform-name { font-size: .85rem; }
+  .returns-rto-v2 .returns-platform-label { font-size: .66rem; }
+  .returns-rto-v2 .returns-platform-stat strong { font-size: 1.05rem; }
+  .returns-rto-v2 .returns-platform-stat small { font-size: .68rem; }
+  .returns-rto-v2 .returns-platform-unavailable { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .returns-rto-v2 .returns-ring-fill { animation: none; }
+}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Undo2 } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { apiFetch } from "@/lib/apiFetch";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -48,37 +48,6 @@ const PLATFORM_CARDS = [
   { key: "myntra", label: "Myntra", dot: "bg-[#FF3F6C]", logo: "/images/platforms/myntra.svg", tint: "#fff0f1" },
   { key: "website", label: "Website", dot: "bg-[#087346]", logo: "/images/favicon.png", tint: "#eaf7ee" },
 ] as const;
-
-function Metric({
-  label,
-  value,
-  sub,
-  href,
-  valueClass,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  href: string;
-  valueClass?: string;
-}) {
-  return (
-    <Link
-      href={href}
-      title="Open these orders in Sales Channels"
-      className="group block min-w-0 rounded-2xl border border-neutral-200 bg-white px-3 py-3 transition-all hover:-translate-y-0.5 hover:shadow-sm sm:px-4"
-    >
-      <p className="flex items-center gap-1 text-[11px] font-bold uppercase leading-tight tracking-wide text-neutral-500">
-        <span className="min-w-0 flex-1">{label}</span>
-        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-50 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
-      </p>
-      <p className={cn("mt-1 truncate text-xl font-black tabular-nums text-neutral-900 sm:text-2xl", valueClass)}>
-        <DashboardNumber value={value} />
-      </p>
-      {sub && <p className="mt-0.5 truncate text-[11px] font-medium text-neutral-500">{sub}</p>}
-    </Link>
-  );
-}
 
 const displayOrderNumber = (value: number | null | undefined) =>
   value === null || value === undefined ? "—" : String(value);
@@ -255,16 +224,141 @@ interface Analytics {
 }
 
 const OUTCOMES = [
-  { key: "returned", label: "Return", status: "Return", valueClass: "text-rose-600" },
-  { key: "rto", label: "RTO", status: "RTO", valueClass: "text-purple-600" },
-  { key: "cancelled", label: "Cancellation", status: "Cancelled", valueClass: "text-red-600" },
-  { key: "delivered", label: "Delivered", status: "Delivered", valueClass: "text-emerald-600" },
+  { key: "returned", label: "Return", title: "Customer returns", status: "Return", color: "#b93355", tint: "#fdebf0", track: "#f2d5de", ring: true },
+  { key: "rto", label: "RTO", title: "RTO", status: "RTO", color: "#7550bf", tint: "#f1ecfb", track: "#dfd0f4", ring: true },
+  { key: "cancelled", label: "Cancel", title: "Cancellation", status: "Cancelled", color: "#a86b1b", tint: "#fff3db", track: "#f2dfba", ring: false },
+  { key: "delivered", label: "Delivered", title: "Delivered", status: "Delivered", color: "#107a50", tint: "#e9f7ec", track: "#cce8d3", ring: false },
 ] as const;
 
 const pct = (count: number | null, total: number | null) =>
   count === null || total === null || total === 0
     ? "—"
     : `${Math.round((count / total) * 1000) / 10}%`;
+
+/** Same rate calculation; clamp only the graphic's dimensions. */
+function visualPercent(rate: string) {
+  const value = Number.parseFloat(rate);
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : null;
+}
+
+type Outcome = (typeof OUTCOMES)[number];
+function OutcomeTile({ outcome, count, total, href }: {
+  outcome: Outcome; count: number | null; total: number | null; href: string;
+}) {
+  const rate = pct(count, total);
+  const fraction = visualPercent(rate);
+  return (
+    <Link href={href} title="Open these orders in Sales Channels"
+      className={cn("returns-outcome-tile", outcome.ring && "returns-outcome-ring-tile")}
+      style={{ color: outcome.color, backgroundColor: outcome.tint }}>
+      <span className="returns-tile-label">{outcome.title}</span>
+      <div className="returns-tile-body">
+        <div className="min-w-0">
+          <span className="returns-big-number"><DashboardNumber value={count === null ? "—" : String(count)} /></span>
+          {outcome.ring && <span className="returns-tile-sub">Orders</span>}
+        </div>
+        {outcome.ring ? (
+          <div className="returns-ring">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="43" stroke={outcome.track} strokeWidth="9" fill="none" />
+              {fraction !== null && fraction > 0 && (
+                <circle className="returns-ring-fill" cx="50" cy="50" r="43" stroke={outcome.color}
+                  strokeWidth="9" fill="none" pathLength={100} strokeLinecap="round"
+                  transform="rotate(-90 50 50)" strokeDasharray={`${fraction} 100`} />
+              )}
+            </svg>
+            <span className="returns-ring-text">
+              <strong><DashboardNumber value={rate} /></strong>
+              <small>of total</small>
+            </span>
+          </div>
+        ) : (
+          <span className="returns-rate-inline"><DashboardNumber value={rate} /><span> of total</span></span>
+        )}
+      </div>
+      {!outcome.ring && (
+        <div className="returns-progress-track" style={{ backgroundColor: outcome.track }} aria-hidden="true">
+          {fraction !== null && fraction > 0 && (
+            <div className="animate-progress-grow dashboard-progress-motion h-full rounded-full"
+              style={{ width: `${fraction}%`, backgroundColor: outcome.color }} />
+          )}
+        </div>
+      )}
+    </Link>
+  );
+}
+
+/** Pure UI; all original count and percentage fields and platform/status URLs
+ * are passed through from the operational Sales Channels analytics response. */
+export function ReturnsRtoMetrics({ data, hrefFor }: {
+  data: Analytics; hrefFor: (status?: string, platform?: string) => string;
+}) {
+  const totals = data.totals;
+  return (
+    <div className="mt-3" key={data.range}>
+      <Link href={hrefFor()} title="Open these orders in Sales Channels" className="returns-total-tile">
+        <span className="returns-tile-label text-[#cfedda]">Total orders</span>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pr-16">
+          <span className="returns-total-number"><DashboardNumber value={totals.total === null ? "—" : String(totals.total)} /></span>
+          <span className="returns-tile-sub text-[#c6e9d6]">{RANGE_OPTIONS.find((r) => r.value === data.range)?.label}</span>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/dashboard-illustrations/orders.svg" width={128} height={128} alt="" aria-hidden="true"
+          decoding="async" className="returns-total-icon" />
+      </Link>
+      <div className="returns-outcome-grid mt-2">
+        {OUTCOMES.map((outcome) => (
+          <OutcomeTile key={outcome.key} outcome={outcome} count={totals[outcome.key]} total={totals.total} href={hrefFor(outcome.status)} />
+        ))}
+      </div>
+      <div className="mt-4">
+        <h3 className="returns-section-title">Platform breakdown</h3>
+        <p className="daily-subtitle mt-0.5">Count and rate for each platform</p>
+        <div className="mt-2 grid gap-1.5">
+          {PLATFORM_CARDS.map(({ key, label, logo, tint }) => {
+            const row = data.platforms[label];
+            const down = !row || row.total === null;
+            return (
+              <div key={key} className="returns-platform-row" style={{ backgroundColor: tint }}>
+                <Link href={hrefFor(undefined, label)} title={`Open ${label} orders`} className="returns-platform-main">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={logo} alt="" width={36} height={36} decoding="async" className="daily-platform-logo" />
+                  <span className="min-w-0">
+                    <span className="returns-platform-name">{label}</span>
+                    <span className="returns-platform-total">
+                      {down ? "Unavailable" : <><DashboardNumber value={String(row.total)} /> orders</>}
+                    </span>
+                  </span>
+                </Link>
+                {down ? (
+                  <span className="returns-platform-unavailable">—</span>
+                ) : OUTCOMES.map((outcome) => {
+                  const count = row[outcome.key];
+                  const rate = pct(count, row.total);
+                  const display = (
+                    <>
+                      <span className="returns-platform-label">{outcome.label}</span>
+                      <strong style={{ color: count !== null && count > 0 ? outcome.color : "#65796e" }}>
+                        <DashboardNumber value={count === null ? "—" : String(count)} />
+                      </strong>
+                      <small><DashboardNumber value={rate} /></small>
+                    </>
+                  );
+                  return count === null ? (
+                    <span key={outcome.key} className="returns-platform-stat">{display}</span>
+                  ) : (
+                    <Link key={outcome.key} href={hrefFor(outcome.status, label)} title={`Open ${label} ${outcome.status} orders`}
+                      className="returns-platform-stat">{display}</Link>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function ReturnsRtoAnalyticsCard() {
   const [range, setRange] = useState<AnalyticsRange>("7d");
@@ -315,23 +409,17 @@ export function ReturnsRtoAnalyticsCard() {
 
   return (
     <Card className="h-full transition-all duration-300 hover:shadow-[0_16px_40px_rgba(16,16,16,0.10)]">
-      <CardContent className="flex h-full flex-col p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Undo2 className="h-4 w-4" aria-hidden /> Returns &amp; RTO Analytics
-            </p>
-            <p className="mt-1 text-xs font-medium text-muted-foreground">
-              Operational Sales Channels orders · both accounts
-            </p>
-          </div>
+      <CardContent className="daily-orders-v2 returns-rto-v2 flex h-full flex-col p-3 sm:p-5 lg:p-6">
+        <div>
+          <h2 className="daily-title">Returns &amp; RTO analytics</h2>
+          <p className="daily-subtitle mt-1">Operational orders · Both accounts</p>
           <FilterSelect
             label="Date range"
             icon={CalendarDays}
             value={range}
             options={RANGE_OPTIONS}
             onChange={(v) => setRange(v)}
-            className="w-40 shrink-0"
+            className="mt-3 w-full"
           />
         </div>
 
@@ -348,89 +436,7 @@ export function ReturnsRtoAnalyticsCard() {
           </p>
         ) : data && totals ? (
           <>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-              <Metric
-                label="Total Orders"
-                value={totals.total === null ? "—" : String(totals.total)}
-                sub={RANGE_OPTIONS.find((r) => r.value === data.range)?.label}
-                href={hrefFor()}
-              />
-              {OUTCOMES.map(({ key, label, status, valueClass }) => (
-                <Metric
-                  key={key}
-                  label={label}
-                  value={totals[key] === null ? "—" : String(totals[key])}
-                  sub={`${pct(totals[key], totals.total)} of total`}
-                  valueClass={valueClass}
-                  href={hrefFor(status)}
-                />
-              ))}
-            </div>
-
-            <div className="mt-4 overflow-x-auto rounded-2xl border border-neutral-200">
-              <table className="w-full min-w-[560px] text-left text-sm">
-                <thead>
-                  <tr className="bg-[#111111] text-xs uppercase tracking-wide text-white">
-                    <th className="whitespace-nowrap px-4 py-3 font-semibold">Platform</th>
-                    <th className="whitespace-nowrap px-4 py-3 text-right font-semibold">Total</th>
-                    {OUTCOMES.map(({ label }) => (
-                      <th key={label} className="whitespace-nowrap px-4 py-3 text-right font-semibold">
-                        {label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {PLATFORM_CARDS.map(({ key, label, dot }) => {
-                    const row = data.platforms[label];
-                    const down = !row || row.total === null;
-                    return (
-                      <tr key={key} className="border-b border-neutral-100 last:border-0">
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <Link
-                            href={hrefFor(undefined, label)}
-                            title={`Open ${label} orders`}
-                            className="inline-flex items-center gap-1.5 font-bold text-neutral-900 hover:underline"
-                          >
-                            <span className={cn("h-2 w-2 rounded-full", dot)} aria-hidden />
-                            {label}
-                          </Link>
-                        </td>
-                        {down ? (
-                          <td colSpan={5} className="px-4 py-3 text-right font-semibold text-neutral-500">
-                            Unavailable
-                          </td>
-                        ) : (
-                          <>
-                            <td className="whitespace-nowrap px-4 py-3 text-right font-black tabular-nums text-neutral-900">
-                              {row.total}
-                            </td>
-                            {OUTCOMES.map(({ key: outcomeKey, status }) => (
-                              <td key={outcomeKey} className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
-                                {row[outcomeKey] === null ? (
-                                  <span className="font-semibold text-neutral-500">—</span>
-                                ) : (
-                                  <Link
-                                    href={hrefFor(status, label)}
-                                    title={`Open ${label} ${status} orders`}
-                                    className="font-semibold text-neutral-900 hover:underline"
-                                  >
-                                    {row[outcomeKey]}{" "}
-                                    <span className="text-[11px] font-medium text-neutral-500">
-                                      ({pct(row[outcomeKey], row.total)})
-                                    </span>
-                                  </Link>
-                                )}
-                              </td>
-                            ))}
-                          </>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <ReturnsRtoMetrics data={data} hrefFor={hrefFor} />
 
             {(data.partial || stale) && (
               <p className="mt-3 text-[11px] font-semibold text-amber-600">
