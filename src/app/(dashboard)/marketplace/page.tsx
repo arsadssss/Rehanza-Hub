@@ -39,18 +39,23 @@ function MarketplacePageContent() {
     else if (tab === 'all') setView('all');
     else if (tab === 'store') setView('store');
   }, [searchParams]);
+  const channelFilter = (
+    <FilterSelect label="Sales channel" value={view} onChange={setView}
+      options={[{ value: "all", label: "All" }, { value: "store", label: "Rehanza Store" }, { value: "orders", label: "Marketplace Orders" }]} />
+  );
   return (
-    <div>
-      <div className="space-y-3 px-4 pt-4 md:px-6 md:pt-6">
+    <div className="min-w-0">
+      <div className="min-w-0 px-4 pt-4 md:px-6 md:pt-6">
         <PendingCards />
-        <FilterSelect label="Sales channel" value={view} onChange={setView} className="sm:max-w-xs"
-          options={[{ value: "all", label: "All" }, { value: "store", label: "Rehanza Store" }, { value: "orders", label: "Marketplace Orders" }]} />
       </div>
       {view === "store" ? (
-        <WebsiteStoreContent />
+        <>
+          <div className="px-4 pt-4 md:px-6"><div className="max-w-xs">{channelFilter}</div></div>
+          <WebsiteStoreContent />
+        </>
       ) : (
-        <div className="p-4 md:p-6">
-          {view === "all" ? <AllOrders /> : <MarketplaceOrders />}
+        <div className="min-w-0 p-4 md:px-6 md:py-5">
+          {view === "all" ? <AllOrders channelFilter={channelFilter} /> : <MarketplaceOrders channelFilter={channelFilter} />}
         </div>
       )}
     </div>
