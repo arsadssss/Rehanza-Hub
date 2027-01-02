@@ -18,7 +18,11 @@ import {
  * status pending / processing / on-hold. Picked/Shipped/Delivered/
  * Cancelled/RTO/Return never count as pending, so an order leaves the
  * pending count as soon as pickup is recorded in the CRM, and card
- * counts always add up to totalPending.
+ * counts always add up to totalPending. Upcoming orders (owner order
+ * 2 Jan 2027) never count in totalPending, dispatchToday or the
+ * platform cards on any platform until they actually arrive in the
+ * dispatch window — they are reported separately as totalUpcoming
+ * (and per-platform `upcoming`).
  *
  * dispatchToday is the subset that must go out today by each
  * platform's daily cutoff (IST): Flipkart 2 PM, Meesho 11 AM, Amazon
@@ -49,18 +53,20 @@ export async function getOrdersSummary() {
     {
       orders: number | null;
       pending: number | null;
+      upcoming: number | null;
       todayOrders: number | null;
       sales: number | null;
       available?: boolean;
     }
   > = {
-    amazon: { orders: 0, pending: 0, todayOrders: 0, sales: 0 },
-    flipkart: { orders: 0, pending: 0, todayOrders: 0, sales: 0 },
-    meesho: { orders: 0, pending: 0, todayOrders: 0, sales: 0 },
-    myntra: { orders: 0, pending: 0, todayOrders: 0, sales: 0 },
+    amazon: { orders: 0, pending: 0, upcoming: 0, todayOrders: 0, sales: 0 },
+    flipkart: { orders: 0, pending: 0, upcoming: 0, todayOrders: 0, sales: 0 },
+    meesho: { orders: 0, pending: 0, upcoming: 0, todayOrders: 0, sales: 0 },
+    myntra: { orders: 0, pending: 0, upcoming: 0, todayOrders: 0, sales: 0 },
     website: {
       orders: null,
       pending: null,
+      upcoming: null,
       todayOrders: null,
       sales: null,
       available: false,
@@ -71,6 +77,7 @@ export async function getOrdersSummary() {
   let totalSales = 0;
   let totalPending = 0;
   let dispatchToday = 0;
+  let totalUpcoming = 0;
 
   await ensureMarketplaceOrdersTable();
   const todayRows = await sql`
@@ -93,9 +100,12 @@ export async function getOrdersSummary() {
   // rule). Only Pending / Ready to Ship count; picked/Shipped and
   // beyond never do.
   const pendingRows = await sql`
-    SELECT platform, COUNT(*)::int AS pending,
+    SELECT platform,
+           COUNT(*) FILTER (WHERE status IN ('Pending', 'Ready to Ship'))::int AS pending,
+           COUNT(*) FILTER (WHERE status = 'Upcoming')::int AS upcoming,
            COUNT(*) FILTER (
-             WHERE created_at <= ((${date}::date + CASE LOWER(platform)
+             WHERE status IN ('Pending', 'Ready to Ship')
+               AND created_at <= ((${date}::date + CASE LOWER(platform)
                WHEN 'flipkart' THEN TIME '14:00'
                WHEN 'meesho' THEN TIME '11:00'
                WHEN 'amazon' THEN TIME '16:00'
@@ -103,7 +113,7 @@ export async function getOrdersSummary() {
                ELSE TIME '23:59' END) AT TIME ZONE 'Asia/Kolkata')
            )::int AS dispatch_today
     FROM marketplace_orders
-    WHERE status IN ('Pending', 'Ready to Ship')
+    WHERE status IN ('Pending', 'Ready to Ship', 'Upcoming')
     GROUP BY platform`;
   for (const row of pendingRows) {
     const key = String(row.platform).toLowerCase();
@@ -111,7 +121,9 @@ export async function getOrdersSummary() {
       // Card number = all pending for that platform.
       platforms[key].orders = Number(row.pending);
       platforms[key].pending = Number(row.pending);
+      platforms[key].upcoming = Number(row.upcoming || 0);
       totalPending += Number(row.pending);
+      totalUpcoming += Number(row.upcoming || 0);
       dispatchToday += Number(row.dispatch_today || 0);
     }
   }
@@ -134,6 +146,7 @@ export async function getOrdersSummary() {
     platforms.website = {
       orders: websitePending,
       pending: websitePending,
+      upcoming: 0,
       todayOrders: websiteOrders,
       sales: websiteSales,
       available: true,
@@ -157,11 +170,12 @@ export async function getOrdersSummary() {
     totalSales: Math.round(totalSales * 100) / 100,
     platforms,
     totalPending,
+    totalUpcoming,
     dispatchToday,
     // Older widget scripts read pendingDispatch for the dispatch card.
     pendingDispatch: dispatchToday,
     available: true,
     scope:
-      'Both accounts combined · Total pending and cards show all not-yet-picked orders · Dispatch today by platform cutoff (Flipkart 2 PM, Meesho 11 AM, Amazon/Myntra 4 PM IST, on CRM entry time) · Cancelled/RTO/Return excluded',
+      'Both accounts combined · Total pending and cards show all not-yet-picked orders, upcoming excluded and shown separately · Dispatch today by platform cutoff (Flipkart 2 PM, Meesho 11 AM, Amazon/Myntra 4 PM IST, on CRM entry time) · Cancelled/RTO/Return excluded',
   };
 }

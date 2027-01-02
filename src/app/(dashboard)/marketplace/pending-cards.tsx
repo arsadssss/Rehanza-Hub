@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Widget-style small cards at the top of the Sales Channels page
- * (owner order 2 Jan 2027): Total Pending, Dispatch Today, Today's
+ * (owner order 2 Jan 2027): Total Pending, Dispatch Today, Upcoming
+ * (separate — never inside Total Pending), Today's
  * Sales and platform-wise pending — both accounts combined, same
  * numbers as the iPhone/Mac widgets (shared /api/marketplace/summary
  * → getOrdersSummary). Fresh on page open, auto-refresh every minute
@@ -16,11 +17,13 @@ import { cn } from "@/lib/utils";
 
 interface PlatformSummary {
   pending: number | null;
+  upcoming?: number | null;
   available?: boolean;
 }
 
 interface Summary {
   totalPending: number;
+  totalUpcoming?: number;
   dispatchToday: number;
   totalSales: number;
   platforms: Record<string, PlatformSummary>;
@@ -113,7 +116,7 @@ export function PendingCards() {
 
   return (
     <section aria-label="Pending orders summary" className="space-y-2 sm:space-y-3">
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         <Card
           label="Total Pending"
           value={summary ? num(summary.totalPending) : "—"}
@@ -125,6 +128,12 @@ export function PendingCards() {
           value={summary ? num(summary.dispatchToday) : "—"}
           sub="By platform cutoff"
           valueClass="text-amber-600"
+        />
+        <Card
+          label="Upcoming"
+          value={summary ? num(summary.totalUpcoming ?? 0) : "—"}
+          sub="Not in pending yet"
+          valueClass="text-sky-600"
         />
         <Card
           label="Today's Sales"

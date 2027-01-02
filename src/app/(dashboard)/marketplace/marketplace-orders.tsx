@@ -30,6 +30,7 @@ import { OrderAnalytics } from "./order-analytics";
 const PLATFORMS = ["All", "Amazon", "Flipkart", "Meesho", "Myntra"] as const;
 const ACCOUNTS = ["Both", "Rehanza Shop", "Rehanza Lifestyle"] as const;
 const STATUSES = [
+  "Upcoming",
   "Pending",
   "Ready to Ship",
   "Shipped",
@@ -62,6 +63,7 @@ interface Order {
 }
 
 export const STATUS_STYLE: Record<string, string> = {
+  Upcoming: "bg-sky-100 text-sky-800",
   Pending: "bg-amber-100 text-amber-800",
   "Ready to Ship": "bg-orange-100 text-orange-800",
   Shipped: "bg-blue-100 text-blue-800",

@@ -115,8 +115,9 @@ export async function GET(request: Request) {
     }
 
     // Pending = every not-yet-picked order, whatever its date (Sir's
-    // rule). Only Pending / Ready to Ship count; picked/Shipped,
-    // Delivered, Cancelled, RTO and Return never do.
+    // rule). Only Pending / Ready to Ship count; Upcoming (not yet in
+    // the dispatch window), picked/Shipped, Delivered, Cancelled, RTO
+    // and Return never do.
     const [pending] = await sql`
       SELECT COUNT(*)::int AS count FROM marketplace_orders
       WHERE status IN ('Pending', 'Ready to Ship')`;

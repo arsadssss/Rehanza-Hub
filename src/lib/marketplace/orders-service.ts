@@ -10,6 +10,7 @@ import { sql } from '@/lib/db';
 export const ORDER_PLATFORMS = ['Amazon', 'Flipkart', 'Meesho', 'Myntra'] as const;
 export const ORDER_ACCOUNTS = ['Rehanza Shop', 'Rehanza Lifestyle'] as const;
 export const ORDER_STATUSES = [
+  'Upcoming',
   'Pending',
   'Ready to Ship',
   'Shipped',
@@ -19,7 +20,19 @@ export const ORDER_STATUSES = [
   'Return',
 ] as const;
 
-/** Statuses still waiting for dispatch (widget pending count). */
+/**
+ * Statuses still waiting for dispatch (widget pending count).
+ *
+ * UPCOMING RULE (owner order 2 Jan 2027, STANDING): an order still in
+ * the platform's Upcoming queue — placed but not yet in the dispatch
+ * window — is entered with status "Upcoming", NOT "Pending". Upcoming
+ * orders never count in Total Pending, Dispatch Today or the platform
+ * pending cards on any platform; they show only in the separate
+ * Upcoming count. Daily sync: when the order actually arrives in the
+ * dispatch queue (To Accept / To Pack / To Dispatch, Meesho Pending /
+ * Ready to Ship), move it Upcoming → Pending / Ready to Ship. Picked
+ * (Shipped) orders likewise never count as pending.
+ */
 export const PENDING_DISPATCH_STATUSES = ['Pending', 'Ready to Ship'] as const;
 
 /**
@@ -31,6 +44,7 @@ export const PENDING_DISPATCH_STATUSES = ['Pending', 'Ready to Ship'] as const;
 export function normalizeOrderStatus(status?: string | null): string {
   const value = String(status || '').trim();
   if (!value || value === 'Processing') return 'Pending';
+  if (value.toLowerCase() === 'upcoming') return 'Upcoming';
   return value;
 }
 
