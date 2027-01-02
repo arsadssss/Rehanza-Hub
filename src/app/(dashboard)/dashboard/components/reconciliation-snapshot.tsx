@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatINRWithDecimals } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { DashboardNumber } from './dashboard-motion';
 import {
   Undo2,
   CheckCircle2,
@@ -294,13 +295,13 @@ export function ReconciliationSnapshot({
 
         <div className="mt-5 h-2.5 w-full overflow-hidden rounded-full bg-muted">
           <div
-            className="animate-progress-grow h-full rounded-full bg-gradient-to-r from-[#147b4f] to-[#076741]"
+            className="animate-progress-grow dashboard-progress-motion h-full rounded-full bg-gradient-to-r from-[#147b4f] to-[#076741]"
             style={{ width: `${settlementBarPct}%` }}
           />
         </div>
         <div className="mt-2.5 flex items-center justify-between text-xs">
           <span className="font-black text-foreground">
-            {formatINRWithDecimals(summary.settlementAmount)}{' '}
+            <DashboardNumber value={formatINRWithDecimals(summary.settlementAmount)} />{' '}
             <span className="font-semibold text-muted-foreground">settled</span>
           </span>
           <span className="font-semibold text-muted-foreground">
@@ -311,18 +312,18 @@ export function ReconciliationSnapshot({
         <div className="mt-5 grid grid-cols-1 gap-3 min-[520px]:grid-cols-3">
           <Link href={`${scopeHref}#returns-rto`} className="rounded-2xl bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:bg-amber-500/10">
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Imported Returns & RTO</p>
-            <p className="mt-1 text-lg font-black leading-none text-amber-700">{combinedReturnRtoRate}%</p>
+            <p className="mt-1 text-lg font-black leading-none text-amber-700"><DashboardNumber value={`${combinedReturnRtoRate}%`} /></p>
             <p className="mt-1 text-[11px] font-semibold text-muted-foreground">{totalReturnAndRto} units</p>
           </Link>
           <Link href={`${scopeHref}#order-performance`} className="rounded-2xl bg-muted/40 p-3 transition-all hover:-translate-y-0.5 hover:bg-emerald-500/10">
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Delivered</p>
-            <p className="mt-1 text-lg font-black leading-none text-foreground">{orders.deliveredOrders}</p>
+            <p className="mt-1 text-lg font-black leading-none text-foreground"><DashboardNumber value={String(orders.deliveredOrders)} /></p>
             <p className="mt-1 text-[11px] font-semibold text-emerald-600">{orders.deliveredRate}% of {orders.totalOrders}</p>
           </Link>
           <Link href={`${scopeHref}#settlement-profit`} className={cn('rounded-2xl p-3 transition-all hover:-translate-y-0.5', isLoss ? 'bg-rose-500/10' : 'bg-emerald-500/10')}>
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{isLoss ? 'Net Loss' : 'Net Profit'}</p>
             <p className={cn('mt-1 truncate text-lg font-black leading-none', isLoss ? 'text-rose-600' : 'text-emerald-600')}>
-              {formatINRWithDecimals(netProfit)}
+              <DashboardNumber value={formatINRWithDecimals(netProfit)} />
             </p>
             <p className="mt-1 text-[11px] font-semibold text-muted-foreground">Net {orders.netOrders} orders</p>
           </Link>

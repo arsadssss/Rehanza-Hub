@@ -20,6 +20,7 @@ import {
 import { DailyTrendMetric } from '@/lib/reconciliation/types';
 import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { DashboardNumber, useDashboardReducedMotion } from './dashboard-motion';
 
 interface DailyFinancialTrendsProps {
   dailyTrends: DailyTrendMetric[];
@@ -56,6 +57,7 @@ export function DailyFinancialTrends({
   loading,
   periodLabel,
 }: DailyFinancialTrendsProps) {
+  const reducedMotion = useDashboardReducedMotion();
   const [activeSeries, setActiveSeries] = useState<SeriesKey>('all');
   const [activeRange, setActiveRange] = useState<RangeKey>('30d');
 
@@ -153,17 +155,17 @@ export function DailyFinancialTrends({
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-bold text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[var(--rehanza-chart)]" />
-            Revenue <span className="font-black text-foreground">{formatINR(totalRevenue)}</span>
+            Revenue <span className="font-black text-foreground"><DashboardNumber value={formatINR(totalRevenue)} /></span>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#111111] dark:bg-white" />
-            Settlement <span className="font-black text-foreground">{formatINR(totalSettlement)}</span>
+            Settlement <span className="font-black text-foreground"><DashboardNumber value={formatINR(totalSettlement)} /></span>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
             Order-level profit before ads/fees{' '}
             <span className={cn('font-black', totalProfit >= 0 ? 'text-emerald-600' : 'text-rose-600')}>
-              {formatINR(totalProfit)}
+              <DashboardNumber value={formatINR(totalProfit)} />
             </span>
           </span>
         </div>
@@ -273,7 +275,7 @@ export function DailyFinancialTrends({
                     fill="url(#trendRevenue)"
                     dot={false}
                     activeDot={{ r: 4, strokeWidth: 2, stroke: '#ffffff' }}
-                    isAnimationActive
+                    isAnimationActive={!reducedMotion}
                     animationDuration={1100}
                     animationEasing="ease-out"
                   />
@@ -289,7 +291,7 @@ export function DailyFinancialTrends({
                     fill="url(#trendSettlement)"
                     dot={false}
                     activeDot={{ r: 4, strokeWidth: 2, stroke: '#ffffff' }}
-                    isAnimationActive
+                    isAnimationActive={!reducedMotion}
                     animationDuration={1100}
                     animationEasing="ease-out"
                   />
@@ -304,7 +306,7 @@ export function DailyFinancialTrends({
                     fill="url(#trendProfit)"
                     dot={false}
                     activeDot={{ r: 4, strokeWidth: 2, stroke: '#ffffff' }}
-                    isAnimationActive
+                    isAnimationActive={!reducedMotion}
                     animationDuration={1100}
                     animationEasing="ease-out"
                   />

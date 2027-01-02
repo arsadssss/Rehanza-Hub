@@ -4,6 +4,7 @@ import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { DashboardNumber } from './dashboard-motion';
 import { getPulseRows, pulseShare, summarizePulse, type PulseRow } from './marketplace-pulse-data';
 
 const NUMBER = new Intl.NumberFormat('en-IN');
@@ -52,7 +53,7 @@ export function MarketplacePulse({ rows, loading, error, coverageLabel }: Market
               <div className="relative min-w-0">
                 <p className="finexy-sub text-[10px] font-black uppercase tracking-wide">Total imported reconciliation units</p>
                 <p className="mt-1 break-words font-headline text-[clamp(24px,7vw,36px)] font-black leading-tight tracking-tight tabular-nums !text-white">
-                  {total === null ? '—' : NUMBER.format(total)}
+                  <DashboardNumber value={total === null ? '—' : NUMBER.format(total)} />
                 </p>
               </div>
               <div className="relative min-w-0 rounded-xl bg-white/15 p-2.5">
@@ -61,7 +62,7 @@ export function MarketplacePulse({ rows, loading, error, coverageLabel }: Market
                   <p className="break-words text-[13px] font-black !text-white" title={leaders.map((r) => r.platform).join(', ')}>
                     {complete ? leader : '—'}
                   </p>
-                  {share !== null && leaders.length === 1 && <span className="text-xs font-black !text-white">{PERCENT.format(share)}%</span>}
+                  {share !== null && leaders.length === 1 && <span className="text-xs font-black !text-white"><DashboardNumber value={`${PERCENT.format(share)}%`} /></span>}
                 </div>
               </div>
             </div>
@@ -78,15 +79,15 @@ export function MarketplacePulse({ rows, loading, error, coverageLabel }: Market
                       <p className="text-[13px] font-black text-foreground">{platform}</p>
                       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
                         {percent !== null && percent > 0 && (
-                          <div className="animate-progress-grow h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: BAR_SHADES[index] }} />
+                          <div className="animate-progress-grow dashboard-progress-motion h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: BAR_SHADES[index] }} />
                         )}
                       </div>
                     </div>
                     <div className="min-w-[3rem] text-right tabular-nums">
                       <p className={cn('font-headline text-base font-black leading-tight', units === null && 'text-muted-foreground')}>
-                        {units === null ? '—' : NUMBER.format(units)}
+                        <DashboardNumber value={units === null ? '—' : NUMBER.format(units)} />
                       </p>
-                      <p className="text-[10px] font-semibold text-muted-foreground">{percent === null ? '—' : `${PERCENT.format(percent)}%`}</p>
+                      <p className="text-[10px] font-semibold text-muted-foreground"><DashboardNumber value={percent === null ? '—' : `${PERCENT.format(percent)}%`} /></p>
                     </div>
                   </li>
                 );

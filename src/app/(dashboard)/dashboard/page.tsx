@@ -29,6 +29,8 @@ import { Button } from '@/components/ui/button';
 
 // Reconciliation-driven Intelligence Components
 import { MarketplacePulse } from './components/marketplace-pulse';
+import { DashboardNumber } from './components/dashboard-motion';
+import './dashboard-motion.css';
 import { getPulseRows, type PulseRow } from './components/marketplace-pulse-data';
 import { WebsiteOrdersPanel } from './components/website-orders-panel';
 import { DailyOrdersCard, ReturnsRtoAnalyticsCard } from './components/orders-analytics-cards';
@@ -60,17 +62,8 @@ const AnimatedValue = ({
   suffix?: string;
   isCurrency?: boolean;
 }) => {
-  // Final value only — no count-up: intermediate amounts (₹2,917 on
-  // the way to ₹36,464) read as real figures. Loading states show a
-  // skeleton until the real total arrives.
-  if (isCurrency) return <span>{formatINR(value)}</span>;
-  return (
-    <span>
-      {prefix}
-      {Math.floor(value).toLocaleString()}
-      {suffix}
-    </span>
-  );
+  // Animate presentation only; final formatted amount and data stay unchanged.
+  return <DashboardNumber value={isCurrency ? formatINR(value) : `${prefix}${Math.floor(value).toLocaleString()}${suffix}`} />;
 };
 
 /** Staggered card entrance wrapper (fade + rise), reference motion. */
@@ -236,7 +229,7 @@ const BalanceCard = ({
                     <Skeleton className="mt-2 h-5 w-20 bg-muted" />
                   ) : (
                     <span className="mt-2 block truncate text-base font-black text-foreground">
-                      {formatINR(cell.total)}
+                      <DashboardNumber value={formatINR(cell.total)} />
                     </span>
                   )}
                   <span className={cn(
@@ -307,8 +300,11 @@ const Sparkline = ({ data, stroke }: { data: number[]; stroke: string }) => {
           <stop offset="100%" stopColor={stroke} stopOpacity={0.02} />
         </linearGradient>
       </defs>
-      <path d={`${line} L ${w - pad},${h} L ${pad},${h} Z`} fill={`url(#spark-${gid})`} stroke="none" />
-      <path d={line} fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path className="dashboard-spark-area" d={`${line} L ${w - pad},${h} L ${pad},${h} Z`} fill={`url(#spark-${gid})`} stroke="none" />
+      <path className="dashboard-spark-path" pathLength={1} d={line} fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <circle className="dashboard-line-highlight" r={1.5} fill={stroke} opacity={0.85}>
+        <animateMotion path={line} dur="4.8s" begin="1.2s" repeatCount="indefinite" />
+      </circle>
     </svg>
   );
 };
@@ -364,7 +360,7 @@ const SmallCard = ({
             {typeof progress === 'number' && (
               <div className={cn('mt-2 h-1.5 overflow-hidden rounded-full', isDark ? 'bg-white/15' : 'bg-border/70')}>
                 <div
-                  className="h-full rounded-full bg-[#087346] animate-progress-grow"
+                  className="h-full rounded-full bg-[#087346] animate-progress-grow dashboard-progress-motion"
                   style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
                 />
               </div>

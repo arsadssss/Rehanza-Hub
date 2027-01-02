@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, PackageCheck, Undo2 } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Undo2 } from "lucide-react";
 import { apiFetch } from "@/lib/apiFetch";
 import { formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardNumber } from "./dashboard-motion";
 
 /**
  * Dashboard Daily Orders + operational Returns & RTO Analytics
@@ -41,11 +42,11 @@ interface Summary {
 }
 
 const PLATFORM_CARDS = [
-  { key: "amazon", label: "Amazon", dot: "bg-[#FF9900]" },
-  { key: "flipkart", label: "Flipkart", dot: "bg-[#2874F0]" },
-  { key: "meesho", label: "Meesho", dot: "bg-[#F43397]" },
-  { key: "myntra", label: "Myntra", dot: "bg-[#FF3F6C]" },
-  { key: "website", label: "Website", dot: "bg-[#087346]" },
+  { key: "amazon", label: "Amazon", dot: "bg-[#FF9900]", logo: "/images/platforms/amazon.svg", tint: "#fff4df" },
+  { key: "flipkart", label: "Flipkart", dot: "bg-[#2874F0]", logo: "/images/platforms/flipkart.svg", tint: "#edf5ff" },
+  { key: "meesho", label: "Meesho", dot: "bg-[#F43397]", logo: "/images/platforms/meesho.svg", tint: "#ffedf4" },
+  { key: "myntra", label: "Myntra", dot: "bg-[#FF3F6C]", logo: "/images/platforms/myntra.svg", tint: "#fff0f1" },
+  { key: "website", label: "Website", dot: "bg-[#087346]", logo: "/images/favicon.png", tint: "#eaf7ee" },
 ] as const;
 
 function Metric({
@@ -72,10 +73,89 @@ function Metric({
         <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-50 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
       </p>
       <p className={cn("mt-1 truncate text-xl font-black tabular-nums text-neutral-900 sm:text-2xl", valueClass)}>
-        {value}
+        <DashboardNumber value={value} />
       </p>
       {sub && <p className="mt-0.5 truncate text-[11px] font-medium text-neutral-500">{sub}</p>}
     </Link>
+  );
+}
+
+const displayOrderNumber = (value: number | null | undefined) =>
+  value === null || value === undefined ? "—" : String(value);
+
+type DailyIllustration = "wallet" | "orders" | "truck" | "pending" | "calendar";
+
+function DailyKpi({
+  label, value, sub, href, illustration, background, color, secondaryColor,
+}: {
+  label: string; value: string; sub: string; href: string;
+  illustration: DailyIllustration; background: string; color: string; secondaryColor?: string;
+}) {
+  return (
+    <Link href={href} title="Open these orders in Sales Channels"
+      className="daily-kpi" style={{ backgroundColor: background, color }}>
+      <span className="daily-kpi-label" style={{ color: secondaryColor ?? color }}>{label}</span>
+      <span className="daily-kpi-number"><DashboardNumber value={value} /></span>
+      <span className="daily-kpi-sub" style={{ color: secondaryColor ?? color }}>{sub}</span>
+      {/* Local decorative SVG assets; no remote requests or extra data access. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/images/dashboard-illustrations/${illustration}.svg`} alt="" aria-hidden="true"
+        width={128} height={128} decoding="async" className={cn("daily-illustration", illustration === "orders" && "daily-orders-art")} />
+    </Link>
+  );
+}
+
+/** Pure render only: exactly the same summary values and drilldown URLs. */
+export function DailyOrdersMetrics({ summary }: { summary: Summary }) {
+  return (
+    <>
+      <div className="daily-hero-grid mt-4">
+        <DailyKpi label="Today’s sales" value={formatINR(summary.totalSales)} sub="Selling price total"
+          href="/marketplace?tab=all&range=today" illustration="wallet" background="#0b6b46" color="#ffffff" secondaryColor="#cfedda" />
+        <DailyKpi label="Orders" value={displayOrderNumber(summary.totalOrders)} sub="All platforms"
+          href="/marketplace?tab=all&range=today" illustration="orders" background="#e4f6eb" color="#073f2b" secondaryColor="#32684d" />
+      </div>
+      <div className="daily-status-grid mt-2">
+        <DailyKpi label="Dispatch today" value={displayOrderNumber(summary.dispatchToday)} sub="By platform cutoff"
+          href="/marketplace?tab=all&status=not-picked&range=all" illustration="truck" background="#fff0d6" color="#986016" />
+        <DailyKpi label="Total pending" value={displayOrderNumber(summary.totalPending)} sub="Not picked yet"
+          href="/marketplace?tab=all&status=not-picked&range=all" illustration="pending" background="#edf8ec" color="#176e45" />
+        <DailyKpi label="Upcoming" value={displayOrderNumber(summary.totalUpcoming ?? 0)} sub="Not pending yet"
+          href="/marketplace?tab=all&status=Upcoming&range=all" illustration="calendar" background="#edf5ff" color="#176ba2" />
+      </div>
+      <div className="mt-4">
+        <h3 className="text-base font-bold tracking-tight">Orders by platform</h3>
+        <div className="daily-platform-head mt-1.5">
+          <span>Platform</span><span className="text-right">Today</span><span className="text-right">Pending</span>
+        </div>
+        <div className="mt-1.5 grid gap-1.5">
+          {PLATFORM_CARDS.map(({ key, label, logo, tint }) => {
+            const platform = summary.platforms[key];
+            const down = platform?.todayOrders === null || platform?.todayOrders === undefined;
+            const hasPending = !down && typeof platform.pending === "number" && platform.pending > 0;
+            return (
+              <Link key={key} href={`/marketplace?tab=all&range=today&platform=${encodeURIComponent(label)}`}
+                title={`Open today's ${label} orders`}
+                className="daily-platform-row" style={{ backgroundColor: tint }}>
+                <span className="flex min-w-0 items-center gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={logo} alt="" width={36} height={36} decoding="async" className="daily-platform-logo" />
+                  <span className="daily-platform-name">{label}
+                    {down && <span className="block text-[10px] font-normal text-neutral-500">Unavailable</span>}
+                  </span>
+                </span>
+                <span className={cn("daily-platform-number", (down || platform.todayOrders === 0) && "text-[#718177]")}>
+                  <DashboardNumber value={down ? "—" : displayOrderNumber(platform.todayOrders)} />
+                </span>
+                <span className={cn("daily-platform-number", hasPending ? "daily-pending-count bg-[#f8d4e5] text-[#a6205e]" : "text-[#718177]")}>
+                  <DashboardNumber value={down ? "—" : displayOrderNumber(platform.pending)} />
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -110,30 +190,24 @@ export function DailyOrdersCard() {
     };
   }, [load]);
 
-  const num = (value: number | null | undefined) =>
-    value === null || value === undefined ? "—" : String(value);
   const unavailable = failed && !summary;
 
   return (
     <Card className="h-full transition-all duration-300 hover:shadow-[0_16px_40px_rgba(16,16,16,0.10)]">
-      <CardContent className="flex h-full flex-col p-5 sm:p-6">
+      <CardContent className="daily-orders-v2 flex h-full flex-col p-3 sm:p-5 lg:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <PackageCheck className="h-4 w-4" aria-hidden /> Daily Orders
-            </p>
-            <p className="mt-1 text-xs font-medium text-muted-foreground">
-              Today · both accounts · same data as Sales Channels
-            </p>
+            <h2 className="daily-title">Daily orders</h2>
+            <p className="daily-subtitle mt-1">Today · Both accounts</p>
           </div>
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black",
-              unavailable ? "bg-red-500/10 text-red-600" : "bg-emerald-500/10 text-emerald-600",
+              "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold",
+              unavailable ? "bg-red-500/10 text-red-600" : failed ? "bg-amber-500/10 text-amber-700" : "bg-emerald-500/10 text-emerald-600",
             )}
           >
-            <span className={cn("h-1.5 w-1.5 rounded-full", unavailable ? "bg-red-500" : "bg-emerald-500")} aria-hidden />
-            {unavailable ? "Unavailable" : "Live"}
+            <span className={cn("h-1.5 w-1.5 rounded-full", unavailable ? "bg-red-500" : failed ? "bg-amber-500" : "bg-emerald-500 animate-pulse")} aria-hidden />
+            {unavailable ? "Unavailable" : failed ? "Retrying" : !summary ? "Loading" : "Live"}
           </span>
         </div>
 
@@ -148,68 +222,7 @@ export function DailyOrdersCard() {
             Order data unavailable — retrying automatically.
           </p>
         ) : summary ? (
-          <>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-              <Metric
-                label="Today Orders"
-                value={num(summary.totalOrders)}
-                sub="All platforms"
-                href="/marketplace?tab=all&range=today"
-              />
-              <Metric
-                label="Today Sales"
-                value={formatINR(summary.totalSales)}
-                sub="Selling price total"
-                href="/marketplace?tab=all&range=today"
-              />
-              <Metric
-                label="Dispatch Today"
-                value={num(summary.dispatchToday)}
-                sub="By platform cutoff"
-                valueClass="text-amber-600"
-                href="/marketplace?tab=all&status=not-picked&range=all"
-              />
-              <Metric
-                label="Total Pending"
-                value={num(summary.totalPending)}
-                sub="Not picked yet"
-                valueClass="text-[#087346]"
-                href="/marketplace?tab=all&status=not-picked&range=all"
-              />
-              <Metric
-                label="Upcoming"
-                value={num(summary.totalUpcoming ?? 0)}
-                sub="Not in pending yet"
-                valueClass="text-sky-600"
-                href="/marketplace?tab=all&status=Upcoming&range=all"
-              />
-            </div>
-            <div className="mt-2 grid grid-cols-3 gap-2 sm:mt-3 sm:grid-cols-5 sm:gap-3">
-              {PLATFORM_CARDS.map(({ key, label, dot }) => {
-                const platform = summary.platforms[key];
-                const down = platform?.todayOrders === null || platform?.todayOrders === undefined;
-                return (
-                  <Link
-                    key={key}
-                    href={`/marketplace?tab=all&range=today&platform=${encodeURIComponent(label)}`}
-                    title={`Open today's ${label} orders`}
-                    className="block min-w-0 rounded-2xl border border-neutral-200 bg-white px-3 py-3 transition-all hover:-translate-y-0.5 hover:shadow-sm"
-                  >
-                    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase leading-tight tracking-wide text-neutral-500">
-                      <span className={cn("h-2 w-2 shrink-0 rounded-full", dot)} aria-hidden />
-                      <span className="truncate">{label}</span>
-                    </p>
-                    <p className="mt-1 truncate text-xl font-black tabular-nums text-neutral-900">
-                      {down ? "—" : num(platform.todayOrders)}
-                    </p>
-                    <p className="mt-0.5 truncate text-[11px] font-medium text-neutral-500">
-                      {down ? "Unavailable" : `Today · ${num(platform.pending)} pending`}
-                    </p>
-                  </Link>
-                );
-              })}
-            </div>
-          </>
+          <DailyOrdersMetrics summary={summary} />
         ) : null}
       </CardContent>
     </Card>

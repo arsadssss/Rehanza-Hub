@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardNumber } from "./dashboard-motion";
 
 /**
  * Dashboard Reconciliation Analytics (owner order 2 Jan 2027), at the
@@ -90,7 +91,7 @@ function StatCard({ label, value, sub, valueClass }: { label: string; value: str
   return (
     <div className="min-w-0 rounded-2xl border border-neutral-200 bg-white px-3 py-3 sm:px-4">
       <p className="text-[11px] font-bold uppercase leading-tight tracking-wide text-neutral-500">{label}</p>
-      <p className={cn("mt-1 truncate text-xl font-black tabular-nums text-neutral-900 sm:text-2xl", valueClass)}>{value}</p>
+      <p className={cn("mt-1 truncate text-xl font-black tabular-nums text-neutral-900 sm:text-2xl", valueClass)}><DashboardNumber value={value} /></p>
       {sub && <p className="mt-0.5 truncate text-[11px] font-medium text-neutral-500">{sub}</p>}
     </div>
   );
@@ -298,14 +299,14 @@ export function ReconciliationAnalyticsSection() {
                         <div
                           key={bar.name}
                           title={`${r.label} ${bar.name}: ${formatINR(bar.v)}`}
-                          className={cn("w-2.5 rounded-t sm:w-4", bar.cls)}
+                          className={cn("dashboard-month-bar w-2.5 rounded-t sm:w-4", bar.cls)}
                           style={{ height: `${Math.max(2, (Math.abs(bar.v) / maxBar) * 100)}%` }}
                         />
                       ))}
                     </div>
                     <p className="mt-1.5 truncate text-center text-[10px] font-bold text-neutral-500 sm:text-[11px]">{r.label}</p>
                     <p className={cn("truncate text-center text-[10px] font-black tabular-nums sm:text-[11px]", r.profit < 0 ? "text-red-600" : "text-emerald-600")}>
-                      {formatINR(r.profit)}
+                      <DashboardNumber value={formatINR(r.profit)} />
                     </p>
                   </div>
                 ))}
