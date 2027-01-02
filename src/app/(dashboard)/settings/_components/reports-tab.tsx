@@ -23,6 +23,7 @@ export function ReportsTab() {
   const [accountId, setAccountId] = useState('all');
   const [platform, setPlatform] = useState('all');
   const [productType, setProductType] = useState('all');
+  const [includeLegacy, setIncludeLegacy] = useState(false);
   const [accounts, setAccounts] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
@@ -40,6 +41,9 @@ export function ReportsTab() {
     if (report?.account && accountId !== 'all') p.set('accountId', accountId);
     if (report?.platform && platform !== 'all') p.set('platform', platform);
     if ((type === 'products' || type === 'sku') && productType !== 'all') p.set('productType', productType);
+    // Legacy unclassified listings are opt-in only (default off = the
+    // 251 visible bottle/juicer/makhana listings, same as Products UI).
+    if ((type === 'products' || type === 'sku') && includeLegacy && productType === 'all') p.set('includeLegacy', '1');
     return p.toString();
   };
 
@@ -124,6 +128,22 @@ export function ReportsTab() {
                 <SelectItem value="juicer">Manual Hand Juicer</SelectItem>
                 <SelectItem value="makhana">Makhana</SelectItem>
               </SelectContent></Select></label>
+          <label className="space-y-1 text-xs font-bold">Legacy Listings
+            <span className={`flex h-11 items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-semibold ${productType !== 'all' ? 'opacity-50' : ''}`}>
+              <input
+                type="checkbox"
+                checked={includeLegacy && productType === 'all'}
+                disabled={productType !== 'all'}
+                onChange={(e) => setIncludeLegacy(e.target.checked)}
+                className="h-4 w-4 shrink-0 accent-[#087346]"
+                aria-label="Include legacy unclassified listings in Products and SKU reports"
+              />
+              <span className="truncate">Include legacy</span>
+            </span>
+            <span className="block text-[11px] font-medium text-muted-foreground">
+              Off: visible listings only · On: + old unclassified records (Products/SKU, All Types)
+            </span>
+          </label>
         </div>
         <div className="space-y-3">
           {REPORTS.map((r) => (

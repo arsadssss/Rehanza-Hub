@@ -60,35 +60,14 @@ const AnimatedValue = ({
   suffix?: string;
   isCurrency?: boolean;
 }) => {
-  const [displayValue, setDisplayValue] = useState(0);
-
-  useEffect(() => {
-    let start = 0;
-    const end = value;
-    if (start === end) {
-      setDisplayValue(end);
-      return;
-    }
-    const totalDuration = 1000;
-    const increment = end / (totalDuration / 16);
-
-    const timer = setInterval(() => {
-      start += increment;
-      if ((increment > 0 && start >= end) || (increment < 0 && start <= end)) {
-        setDisplayValue(end);
-        clearInterval(timer);
-      } else {
-        setDisplayValue(start);
-      }
-    }, 16);
-    return () => clearInterval(timer);
-  }, [value]);
-
-  if (isCurrency) return <span>{formatINR(displayValue)}</span>;
+  // Final value only — no count-up: intermediate amounts (₹2,917 on
+  // the way to ₹36,464) read as real figures. Loading states show a
+  // skeleton until the real total arrives.
+  if (isCurrency) return <span>{formatINR(value)}</span>;
   return (
     <span>
       {prefix}
-      {Math.floor(displayValue).toLocaleString()}
+      {Math.floor(value).toLocaleString()}
       {suffix}
     </span>
   );
@@ -253,9 +232,13 @@ const BalanceCard = ({
                     />
                     <span className="truncate text-[13px] font-bold text-foreground">{cell.name}</span>
                   </span>
-                  <span className="mt-2 block truncate text-base font-black text-foreground">
-                    {loading ? '—' : formatINR(cell.total)}
-                  </span>
+                  {loading ? (
+                    <Skeleton className="mt-2 h-5 w-20 bg-muted" />
+                  ) : (
+                    <span className="mt-2 block truncate text-base font-black text-foreground">
+                      {formatINR(cell.total)}
+                    </span>
+                  )}
                   <span className={cn(
                     'mt-0.5 flex items-center gap-1 text-[10px] font-bold',
                     cell.active ? 'text-emerald-600' : 'text-muted-foreground'

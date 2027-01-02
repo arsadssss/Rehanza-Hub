@@ -257,10 +257,14 @@ export function ReturnsRtoAnalyticsCard() {
   const [range, setRange] = useState<AnalyticsRange>("7d");
   const [data, setData] = useState<Analytics | null>(null);
   const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
   const requestId = useRef(0);
 
   const load = useCallback(async (nextRange: AnalyticsRange) => {
     const id = ++requestId.current;
+    // Skeleton until the new range lands — never show the previous
+    // range's figures under the new date label.
+    setLoading(true);
     try {
       const res = await apiFetch(`/api/marketplace/orders-analytics?range=${nextRange}`, {
         cache: "no-store",
@@ -273,6 +277,8 @@ export function ReturnsRtoAnalyticsCard() {
     } catch {
       if (id !== requestId.current) return;
       setFailed(true);
+    } finally {
+      if (id === requestId.current) setLoading(false);
     }
   }, []);
 
@@ -282,9 +288,13 @@ export function ReturnsRtoAnalyticsCard() {
 
   const unavailable = failed && !data;
   const stale = failed && !!data;
+  // Figures belong to data.range; while a different range is loading
+  // (or after it failed) they must not wear the new range's label.
+  const rangeMismatch = !!data && data.range !== range;
+  const showSkeleton = loading || rangeMismatch;
   const totals = data?.totals;
   const hrefFor = (status?: string, platform?: string) => {
-    const params = new URLSearchParams({ tab: "all", range });
+    const params = new URLSearchParams({ tab: "all", range: data?.range ?? range });
     if (status) params.set("status", status);
     if (platform) params.set("platform", platform);
     return `/marketplace?${params.toString()}`;
@@ -312,11 +322,12 @@ export function ReturnsRtoAnalyticsCard() {
           />
         </div>
 
-        {!data && !unavailable ? (
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+        {showSkeleton && !unavailable ? (
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" aria-busy="true">
             {Array.from({ length: 5 }).map((_, i) => (
               <Skeleton key={i} className="h-[76px] rounded-2xl" />
             ))}
+            <Skeleton className="col-span-2 h-[180px] rounded-2xl sm:col-span-3" />
           </div>
         ) : unavailable ? (
           <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
@@ -328,7 +339,7 @@ export function ReturnsRtoAnalyticsCard() {
               <Metric
                 label="Total Orders"
                 value={totals.total === null ? "—" : String(totals.total)}
-                sub={RANGE_OPTIONS.find((r) => r.value === range)?.label}
+                sub={RANGE_OPTIONS.find((r) => r.value === data.range)?.label}
                 href={hrefFor()}
               />
               {OUTCOMES.map(({ key, label, status, valueClass }) => (

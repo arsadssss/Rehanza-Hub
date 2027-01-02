@@ -116,6 +116,11 @@ export function CostWaterfall({ steps, loading }: CostWaterfallProps) {
                       ? 'Final realized ledger profit'
                       : `${step.percentOfGross.toFixed(1)}% of gross sales`}
                   </p>
+                  {step.detail && (
+                    <p className="mt-0.5 max-w-[520px] text-[10px] leading-snug text-muted-foreground/80">
+                      {step.detail}
+                    </p>
+                  )}
                 </div>
               </div>
 

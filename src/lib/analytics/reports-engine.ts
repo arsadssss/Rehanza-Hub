@@ -116,6 +116,8 @@ export interface WaterfallStep {
   type: 'starting' | 'deduction' | 'addition' | 'final';
   runningTotal: number;
   percentOfGross: number;
+  /** Exact ledger source of this line — where the amount came from. */
+  detail?: string;
 }
 
 export interface AnomalyRiskItem {
@@ -379,6 +381,13 @@ async function aggregateFinancials(
     })));
   return {
     summary: mergeFinancials(results.filter(Boolean) as FinancialSummary[]),
+    // Per-platform slices kept so the waterfall can apply each
+    // platform's exact profit formula (Meesho fees/claims are added
+    // on top; other platforms' fees/claims are already inside
+    // settlement and must not be deducted/added again).
+    slices: combos
+      .map(([, pl], i) => ({ platform: pl, summary: results[i] as FinancialSummary | null }))
+      .filter((s): s is { platform: ReconPlatform; summary: FinancialSummary } => !!s.summary),
     totalSlices: combos.length,
     failed,
   };
@@ -502,18 +511,32 @@ export async function generateManagementReport(
   const logisticsTotalAmount = forwardShippingAmount + returnShippingAmount;
   const adSpendAmount = Math.abs(costs.adsCost);
 
-  const marketplaceFeesAmount = round2(
-    Math.abs(costs.fixedFee) +
-    Math.abs(costs.meeshoCommission) +
-    Math.abs(costs.warehousingFee) +
-    Math.abs(costs.recoveryFees) +
-    Math.abs(costs.returnFilingCharge)
-  );
+  // Exact ledger lines, per platform profit formula
+  // (financial-calculator.ts): Meesho deducts recovery/fixed/
+  // commission/warehousing and adds claims on top of settlement;
+  // Flipkart/Amazon/Myntra settlement is already net of those fees
+  // and claims, so deducting/adding them again double-counts — that
+  // double-count was the unexplained gap between the waterfall
+  // running total and Final Net Profit. Return filing charge is
+  // deducted on every platform; TCS/TDS credits add back everywhere.
+  const slices = currentAgg.slices;
+  const meeshoSlices = slices.filter((s) => s.platform === 'Meesho');
+  const sumSlice = (list: typeof slices, fn: (s: FinancialSummary) => number) =>
+    round2(list.reduce((a, s) => a + (fn(s.summary) || 0), 0));
+  const filingAmount = sumSlice(slices, (s) => Math.abs(s.costs.returnFilingCharge));
+  const meeshoRecovery = sumSlice(meeshoSlices, (s) => Math.abs(s.costs.recoveryFees));
+  const meeshoFixedFee = sumSlice(meeshoSlices, (s) => Math.abs(s.costs.fixedFee));
+  const meeshoCommission = sumSlice(meeshoSlices, (s) => Math.abs(s.costs.meeshoCommission));
+  const meeshoWarehousing = sumSlice(meeshoSlices, (s) => Math.abs(s.costs.warehousingFee));
+  const meeshoFeesAmount = round2(meeshoRecovery + meeshoFixedFee + meeshoCommission + meeshoWarehousing);
+  const marketplaceFeesAmount = round2(filingAmount + meeshoFeesAmount);
+  const meeshoClaims = sumSlice(meeshoSlices, (s) => s.costs.claims);
+  const taxCreditsAmount = round2(Math.abs(costs.tcs) + Math.abs(costs.tds));
 
   const taxesAmount = round2(Math.abs(costs.tcs) + Math.abs(costs.tds));
 
   const totalLeakageAmount = round2(
-    cogsAmount + packagingAmount + logisticsTotalAmount + marketplaceFeesAmount + adSpendAmount + taxesAmount - costs.claims
+    cogsAmount + packagingAmount + logisticsTotalAmount + marketplaceFeesAmount + adSpendAmount + taxesAmount - meeshoClaims
   );
 
   const safeDiv = (val: number, base: number) => (base > 0 ? round2((val / base) * 100) : 0);
@@ -534,27 +557,32 @@ export async function generateManagementReport(
     totalLeakagePercentage: safeDiv(totalLeakageAmount, currRev),
   };
 
-  // Cost Structure Waterfall — mathematically continuous.
-  // NetProfit = settlement - COGS - packaging - ads - fees + claims + |tcs| + |tds|
-  // (financial-calculator.ts). Logistics is already inside settlement, so it is
-  // NOT deducted again here. Every step: runningTotal = previous + amount.
+  // Cost Structure Waterfall — mathematically continuous, every line
+  // is an exact ledger deduction/credit from the profit formula, so
+  // the running total before the final line equals Final Net Profit.
   const settlementAmount = currentFinancials.settlementAmount;
   const settlementGap = round2(currRev - settlementAmount);
-  const taxCreditsAmount = round2(costs.claims + Math.abs(costs.tcs) + Math.abs(costs.tds));
+  const inr = (v: number) => `₹${Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
   let running = currRev;
-  const step = (label: string, amount: number, type: WaterfallStep['type']): WaterfallStep => {
+  const step = (label: string, amount: number, type: WaterfallStep['type'], detail: string): WaterfallStep => {
     running = round2(running + amount);
-    return { label, amount: round2(amount), type, runningTotal: running, percentOfGross: safeDiv(Math.abs(amount), currRev) };
+    return { label, amount: round2(amount), type, runningTotal: running, percentOfGross: safeDiv(Math.abs(amount), currRev), detail };
   };
   const costWaterfall: WaterfallStep[] = [
-    { label: 'Gross Invoice Sales', amount: currRev, type: 'starting', runningTotal: running, percentOfGross: 100 },
-    step('Marketplace Deductions, Returns & Settlement Gap', -settlementGap, 'deduction'),
-    step('Cost of Goods Sold (COGS)', -cogsAmount, 'deduction'),
-    step('Packaging Materials', -packagingAmount, 'deduction'),
-    step('Campaign Ad Spend', -adSpendAmount, 'deduction'),
-    step('Marketplace Fees', -marketplaceFeesAmount, 'deduction'),
-    step('Tax Credits & Claims (TCS/TDS/Claims)', taxCreditsAmount, 'addition'),
-    { label: 'Final Realized Net Profit', amount: currProfit, type: 'final', runningTotal: currProfit, percentOfGross: safeDiv(currProfit, currRev) },
+    { label: 'Gross Invoice Sales', amount: currRev, type: 'starting', runningTotal: running, percentOfGross: 100, detail: 'Imported order invoice total, selected scope' },
+    step('Marketplace Deductions, Returns & Settlement Gap', -settlementGap, 'deduction',
+      `Gross ${inr(currRev)} − bank settlement ${inr(settlementAmount)} (commission, logistics, returns/RTO and unsettled orders are inside this gap)`),
+    step('Cost of Goods Sold (COGS)', -cogsAmount, 'deduction', 'SKU purchase cost from Cost Master, imported orders'),
+    step('Packaging Materials', -packagingAmount, 'deduction', 'Packaging cost per imported order'),
+    step('Campaign Ad Spend', -adSpendAmount, 'deduction', 'Imported ads cost, deduction month'),
+    step('Return Filing Charge', -filingAmount, 'deduction', 'Monthly return filing charge, all platforms in scope'),
+    step('Meesho Fees (Recovery, Fixed, Commission, Warehousing)', -meeshoFeesAmount, 'deduction',
+      `Meesho ledger only: recovery ${inr(meeshoRecovery)} + fixed ${inr(meeshoFixedFee)} + commission ${inr(meeshoCommission)} + warehousing ${inr(meeshoWarehousing)}. Flipkart/Amazon/Myntra fees are already inside settlement — not deducted again`),
+    step('Meesho Claims', meeshoClaims, 'addition',
+      'Meesho claim credits added on top of settlement. Other platforms’ claims are already inside settlement — not added again'),
+    step('Tax Credits (TCS/TDS)', taxCreditsAmount, 'addition',
+      `TCS ${inr(costs.tcs)} + TDS ${inr(costs.tds)} claimable credits, all platforms`),
+    { label: 'Final Realized Net Profit', amount: currProfit, type: 'final', runningTotal: currProfit, percentOfGross: safeDiv(currProfit, currRev), detail: 'Running total above — no unexplained adjustment' },
   ];
 
   // 6. SETTLEMENT & RECONCILIATION INTELLIGENCE

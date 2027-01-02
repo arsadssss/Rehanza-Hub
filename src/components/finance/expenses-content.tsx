@@ -273,7 +273,7 @@ export function ExpensesContent() {
                     <div className="min-w-0 flex flex-col">
                         <p className="order-1 min-h-[2.25em] pr-5 text-[9px] leading-tight font-black uppercase tracking-normal sm:min-h-0 sm:pr-0 sm:text-[11px] sm:tracking-[0.14em] finexy-sub">Net Cash Flow</p>
                         <p title="Received from both accounts − total expenses" className="order-3 mt-1.5 text-[9px] leading-tight finexy-sub sm:order-2 sm:mt-0.5 sm:text-[11px] sm:font-semibold"><span className="sm:hidden">Both accounts − expenses</span><span className="hidden sm:inline">Received from both accounts − total expenses</span></p>
-                        {netCashFlow === null ? <span className="order-2 block text-2xl font-black text-white">—</span> : <AnimatedINR value={netCashFlow} className="order-2 block text-[clamp(11px,4.1vw,18px)] leading-tight sm:order-3 sm:text-2xl lg:text-4xl font-black font-headline tracking-tight tabular-nums mt-1 sm:mt-2 break-words text-white" />}
+                        {loading ? <Skeleton className="order-2 mt-1 h-8 w-32 bg-white/20 sm:order-3 sm:mt-2" /> : netCashFlow === null ? <span className="order-2 block text-2xl font-black text-white">—</span> : <AnimatedINR value={netCashFlow} className="order-2 block text-[clamp(11px,4.1vw,18px)] leading-tight sm:order-3 sm:text-2xl lg:text-4xl font-black font-headline tracking-tight tabular-nums mt-1 sm:mt-2 break-words text-white" />}
                     </div>
                     <div className="absolute right-2 top-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full sm:static sm:h-9 sm:w-9 lg:h-10 lg:w-10 bg-white/15 text-white">
                         {(netCashFlow ?? 0) >= 0 ? <TrendingUp className="h-3 w-3 sm:h-5 sm:w-5" /> : <TrendingDown className="h-3 w-3 sm:h-5 sm:w-5" />}
@@ -395,7 +395,11 @@ export function ExpensesContent() {
                 </div>
 
                 {/* Current view summary chips (aggregated from fetched rows) */}
-                {expenses.length > 0 && (
+                {loading ? (
+                  <div className="flex flex-wrap gap-2 mb-5" aria-busy="true">
+                    {[1,2,3,4].map(i => <Skeleton key={i} className="h-9 w-36 rounded-full" />)}
+                  </div>
+                ) : expenses.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-5">
                     <span className="rounded-full bg-[#111111] text-white px-4 py-2 text-xs font-black">
                       Filtered total · {formatINR(filteredSummary.total)}
@@ -424,7 +428,9 @@ export function ExpensesContent() {
                           </TableRow>
                       </TableHeader>
                       <TableBody>
-                          {expenses.length > 0 ? expenses.map(e => (
+                          {loading ? [1,2,3,4,5].map(i => (
+                            <TableRow key={i} className="border-border h-16"><TableCell colSpan={5}><Skeleton className="h-8 w-full" /></TableCell></TableRow>
+                          )) : expenses.length > 0 ? expenses.map(e => (
                               <TableRow key={e.id} className="border-border hover:bg-muted/50 transition-colors h-16">
                                   <TableCell className="px-6 font-medium text-xs">{format(new Date(e.expense_date), 'dd MMM yyyy')}</TableCell>
                                   <TableCell className="px-6 font-bold text-sm text-foreground">{expenseText(e.description)}</TableCell>
@@ -456,7 +462,7 @@ export function ExpensesContent() {
                 {/* Pagination Controls */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8">
                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Showing <span className="text-foreground">{(page - 1) * 10 + 1}</span> to <span className="text-foreground">{Math.min(page * 10, totalRows)}</span> of <span className="text-foreground">{totalRows}</span> expenses
+                    {loading ? 'Loading…' : <>Showing <span className="text-foreground">{(page - 1) * 10 + 1}</span> to <span className="text-foreground">{Math.min(page * 10, totalRows)}</span> of <span className="text-foreground">{totalRows}</span> expenses</>}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-2 max-w-full">
                     <Button 
