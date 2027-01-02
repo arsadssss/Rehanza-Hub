@@ -57,6 +57,12 @@ export async function POST(request: Request) {
         if (!key || value === undefined || !allowedKeys.includes(key)) {
             return NextResponse.json({ message: 'Setting key and value are required' }, { status: 400 });
         }
+        // QA-18: numeric rules are validated server-side too. Blank/null
+        // charge = not configured; negatives and >100% are rejected.
+        const numericError = validateNumericSettings(key, value);
+        if (numericError) {
+            return NextResponse.json({ message: numericError }, { status: 400 });
+        }
         if (JSON.stringify(value)?.length > 100000) {
             return NextResponse.json({ message: 'Setting value is too large' }, { status: 400 });
         }
@@ -95,4 +101,39 @@ export async function POST(request: Request) {
         console.error("API Settings POST Error:", error);
         return NextResponse.json({ message: 'Failed to save settings', error: error.message }, { status: 500 });
     }
+}
+
+function validateNumericSettings(key: string, value: any): string | null {
+    const check = (v: any, max: number, label: string): string | null => {
+        if (v === null || v === undefined || v === '') return null; // not configured
+        const n = Number(v);
+        if (!Number.isFinite(n) || n < 0 || n > max) return `${label} must be between 0 and ${max}`;
+        return null;
+    };
+    if (key === 'platform_charges' && value && typeof value === 'object') {
+        for (const [platform, charges] of Object.entries<any>(value)) {
+            if (!charges || typeof charges !== 'object') continue;
+            const err =
+                check(charges.commission, 100, `${platform} commission %`) ||
+                check(charges.collectionFee, 100, `${platform} collection fee %`) ||
+                check(charges.fixedFee, 100000, `${platform} fixed fee`) ||
+                check(charges.shippingFee, 100000, `${platform} shipping fee`);
+            if (err) return err;
+        }
+    }
+    if (key === 'profit_rules' && value && typeof value === 'object') {
+        return check(value.defaultMargin, 100000, 'Default margin') ||
+            check(value.packingCost, 100000, 'Packing cost') ||
+            check(value.promoAdsCost, 100000, 'Promo & ads cost');
+    }
+    if (key === 'return_rules' && value && typeof value === 'object') {
+        return check(value.restockableFixedLoss, 100000, 'Return fixed loss');
+    }
+    if (key === 'inventory_settings' && value && typeof value === 'object') {
+        return check(value.defaultLowStockThreshold, 100000, 'Low stock threshold');
+    }
+    if (key === 'business_config' && value && typeof value === 'object') {
+        return check(value.gstRate, 100, 'GST rate %');
+    }
+    return null;
 }

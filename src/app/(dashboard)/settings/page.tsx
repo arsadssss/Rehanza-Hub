@@ -55,17 +55,30 @@ const businessConfigSchema = z.object({
   gstRate: z.coerce.number().min(0, 'GST rate cannot be negative.').max(100, 'GST rate cannot exceed 100.'),
 });
 
+// QA-18: a blank charge means "not configured" (null) — it must never be
+// saved or read as a real ₹0 fee. Percentages 0–100, flat fees 0–100000.
+const percentCharge = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? null : Number(v)),
+  z.number().min(0, 'Cannot be negative.').max(100, 'Cannot exceed 100%.').nullable()
+);
+const flatCharge = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? null : Number(v)),
+  z.number().min(0, 'Cannot be negative.').max(100000, 'Value looks too large.').nullable()
+);
+const platformChargesSchema = z.object({
+  commission: percentCharge, fixedFee: flatCharge, collectionFee: percentCharge, shippingFee: flatCharge,
+});
 const platformsSchema = z.object({
-  meesho: z.object({ commission: z.coerce.number(), fixedFee: z.coerce.number(), collectionFee: z.coerce.number(), shippingFee: z.coerce.number() }),
-  flipkart: z.object({ commission: z.coerce.number(), fixedFee: z.coerce.number(), collectionFee: z.coerce.number(), shippingFee: z.coerce.number() }),
-  amazon: z.object({ commission: z.coerce.number(), fixedFee: z.coerce.number(), collectionFee: z.coerce.number(), shippingFee: z.coerce.number() }),
-  myntra: z.object({ commission: z.coerce.number(), fixedFee: z.coerce.number(), collectionFee: z.coerce.number(), shippingFee: z.coerce.number() }).optional(),
+  meesho: platformChargesSchema,
+  flipkart: platformChargesSchema,
+  amazon: platformChargesSchema,
+  myntra: platformChargesSchema.optional(),
 });
 
 const profitRulesSchema = z.object({
-  defaultMargin: z.coerce.number().min(0),
-  packingCost: z.coerce.number().min(0),
-  promoAdsCost: z.coerce.number().min(0),
+  defaultMargin: z.coerce.number().min(0).max(100000),
+  packingCost: z.coerce.number().min(0).max(100000),
+  promoAdsCost: z.coerce.number().min(0).max(100000),
 });
 
 const returnRulesSchema = z.object({
@@ -99,7 +112,7 @@ const DEFAULT_SETTINGS: Settings = {
         meesho: { commission: 15, fixedFee: 10, collectionFee: 2.5, shippingFee: 0 },
         flipkart: { commission: 18, fixedFee: 15, collectionFee: 3, shippingFee: 0 },
         amazon: { commission: 20, fixedFee: 20, collectionFee: 3.5, shippingFee: 80 },
-        myntra: { commission: 0, fixedFee: 0, collectionFee: 0, shippingFee: 0 },
+        myntra: { commission: null, fixedFee: null, collectionFee: null, shippingFee: null },
     },
     profit_rules: { defaultMargin: 50, packingCost: 15, promoAdsCost: 20 },
     return_rules: { restockableFixedLoss: 45 },
@@ -125,6 +138,10 @@ export default function SettingsPage() {
         const mergedSettings = {
           ...DEFAULT_SETTINGS,
           ...loadedSettings,
+          platform_charges: {
+            ...DEFAULT_SETTINGS.platform_charges,
+            ...(loadedSettings.platform_charges || {}),
+          },
           preferences: { ...DEFAULT_SETTINGS.preferences, ...(loadedSettings.preferences || {}), theme: 'classic' as const },
           sidebar_config: {
             ...DEFAULT_SETTINGS.sidebar_config,
@@ -282,7 +299,7 @@ export default function SettingsPage() {
         <TabsContent value="finance_rules" role="region" aria-labelledby={undefined} aria-label="Finance Rules" className="space-y-6">
             <SettingsForm
                 title="Platform Charges"
-                description="Channel reference rates saved for pricing checks."
+                description="Platform reference rates for pricing estimates only. Actual fees are SKU/order specific and come from settlement. Leave a field blank if it is not configured — blank is not ₹0."
                 settingKey="platform_charges"
                 initialData={settings.platform_charges!}
                 schema={platformsSchema}
@@ -299,7 +316,7 @@ export default function SettingsPage() {
                             render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Commission (%)</FormLabel>
-                                <FormControl><Input type="number" {...field} /></FormControl>
+                                <FormControl><Input type="number" min="0" placeholder="Not configured" {...field} value={field.value ?? ''} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                             )}
@@ -310,7 +327,7 @@ export default function SettingsPage() {
                             render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Fixed Fee (₹)</FormLabel>
-                                <FormControl><Input type="number" {...field} /></FormControl>
+                                <FormControl><Input type="number" min="0" placeholder="Not configured" {...field} value={field.value ?? ''} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                             )}
@@ -321,7 +338,7 @@ export default function SettingsPage() {
                             render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Collection Fee (%)</FormLabel>
-                                <FormControl><Input type="number" {...field} /></FormControl>
+                                <FormControl><Input type="number" min="0" placeholder="Not configured" {...field} value={field.value ?? ''} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                             )}
@@ -332,7 +349,7 @@ export default function SettingsPage() {
                             render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Shipping Fee (₹)</FormLabel>
-                                <FormControl><Input type="number" {...field} /></FormControl>
+                                <FormControl><Input type="number" min="0" placeholder="Not configured" {...field} value={field.value ?? ''} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                             )}
@@ -346,7 +363,7 @@ export default function SettingsPage() {
 
           <SettingsForm
             title="Profit & Cost Rules"
-            description="Used in Pricing break-even and Analytics return loss."
+            description="Default costs used in Pricing break-even and Analytics return loss. A product-level cost overrides these defaults."
             settingKey="profit_rules"
             initialData={settings.profit_rules!}
             schema={profitRulesSchema}
@@ -384,7 +401,7 @@ export default function SettingsPage() {
                     <FormItem>
                       <FormLabel>Promo & Ads Cost (₹)</FormLabel>
                       <FormControl><Input type="number" {...field} /></FormControl>
-                       <FormDescription>Default promotional cost allocation.</FormDescription>
+                       <FormDescription>Default ads cost per order (₹20 unless changed). No-ads variants exclude this.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

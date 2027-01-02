@@ -21,6 +21,8 @@ import {
   Plus,
   CircleHelp,
   LogOut,
+  Truck,
+  Tags,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -48,6 +50,8 @@ export const navItems = [
   { href: '/inventory', icon: Warehouse, label: 'Inventory', group: 'CATALOG', pinned: false },
   { href: '/finance', icon: Wallet, label: 'Finance', group: 'FINANCE', pinned: false },
   { href: '/analytics', icon: BarChart2, label: 'Reports', group: 'SECONDARY', pinned: false },
+  { href: '/vendors', icon: Truck, label: 'Vendors', group: 'SECONDARY', pinned: false },
+  { href: '/wholesale-pricing', icon: Tags, label: 'Wholesale', group: 'SECONDARY', pinned: false },
   { href: '/profile', icon: User, label: 'Profile', group: 'SECONDARY', pinned: true },
   { href: '/settings', icon: Settings, label: 'Settings', group: 'SECONDARY', pinned: true },
 ];

@@ -61,7 +61,7 @@ export function ReportsTab() {
         p{color:#555;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}
         th,td{border:1px solid #ddd;padding:6px 8px;text-align:left}th{background:#111;color:#fff;text-transform:capitalize}
         .total{margin-top:12px;font-weight:bold}</style></head><body>
-        <h1>Rehanza — ${label}</h1><p>${from || 'Start'} to ${to || 'Today'} · ${rows.length} rows</p>
+        <h1>Rehanza — ${label}</h1><p>${from || 'Start'} to ${to || 'Today'} · ${accountId === 'all' ? 'Both Accounts' : esc(accounts.find((a) => a.id === accountId)?.name || 'Selected account')} · ${platform === 'all' ? 'All Platforms' : esc(platform)} · ${rows.length} rows</p>
         <table><thead><tr>${cols.map((c) => `<th>${esc(c.replace(/_/g, ' '))}</th>`).join('')}</tr></thead>
         <tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table>
         ${total ? `<div class="total">Total Amount: ₹${total.toLocaleString('en-IN')}</div>` : ''}

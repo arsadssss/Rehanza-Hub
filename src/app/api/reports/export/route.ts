@@ -46,8 +46,12 @@ export async function GET(request: Request) {
         message: `Filter not supported for ${type} report: ${unsupported.join(', ')}`,
       }, { status: 400 });
     }
-    if ((from && Number.isNaN(Date.parse(from))) || (to && Number.isNaN(Date.parse(to))) || (from && to && from > to)) {
+    const dateOk = (d: string | null) => !d || /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
+    if (!dateOk(from) || !dateOk(to) || (from && to && from > to)) {
       return NextResponse.json({ success: false, message: 'Invalid date range' }, { status: 400 });
+    }
+    if (platform && !['Meesho', 'Flipkart', 'Amazon', 'Myntra'].includes(platform)) {
+      return NextResponse.json({ success: false, message: 'Unknown platform' }, { status: 400 });
     }
 
     // Canonical scope (QA-02): a selected shop covers its alias account
@@ -106,14 +110,25 @@ export async function GET(request: Request) {
       ? { ...r, account: r.account == null ? r.account : canonicalLabel(classifyAccountName(r.account), r.account) }
       : r);
 
-    if (format === 'json') return NextResponse.json({ success: true, type, rows });
+    // QA-21: the export carries its exact scope so a file can be matched
+    // back to the table/filter it came from.
+    const scope = { type, from, to, accountId, platform, productType, rowCount: rows.length };
+    if (format === 'json') return NextResponse.json({ success: true, type, scope, rows });
 
-    const cols = rows.length ? Object.keys(rows[0]) : ['date'];
+    const knownCols: Record<string, string[]> = {
+      payouts: ['date', 'account', 'platform', 'amount', 'reference'],
+      expenses: ['date', 'description', 'amount', 'added_by'],
+      products: ['account', 'platform', 'sku', 'product_type', 'variant', 'price', 'mrp', 'stock', 'listing_status', 'listing_url', 'updated_at'],
+      sku: ['account', 'platform', 'sku', 'product_type', 'variant', 'price', 'mrp', 'stock', 'listing_status', 'listing_url', 'updated_at'],
+      tasks: ['date', 'title', 'status', 'assignee'],
+    };
+    const cols = rows.length ? Object.keys(rows[0]) : knownCols[type];
     const csv = [cols.join(','), ...rows.map((r) => cols.map((c) => csvEscape(r[c])).join(','))].join('\n');
+    const scopeTag = [platform, from && to ? `${from}_to_${to}` : from || to].filter(Boolean).join('-');
     return new NextResponse(csv, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename="rehanza-${type}-report.csv"`,
+        'Content-Disposition': `attachment; filename="rehanza-${type}-report${scopeTag ? `-${scopeTag}` : ''}.csv"`,
       },
     });
   } catch (error: any) {

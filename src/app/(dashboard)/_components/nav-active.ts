@@ -8,8 +8,8 @@
  * - Exact match, or a nested route under the item (href + '/...').
  * - Dashboard is exact-only so it never stays lit on other pages.
  * - Grouped routes light their parent item: Sales Channels covers the
- *   Store pages (/website); Finance covers its tab pages and Vendors
- *   (vendor purchases/payments).
+ *   Store pages (/website); Finance covers its tab pages. Vendors and
+ *   Wholesale are their own nav items.
  */
 const ROUTE_GROUPS: Record<string, string[]> = {
   '/marketplace': ['/marketplace', '/website'],
@@ -18,8 +18,6 @@ const ROUTE_GROUPS: Record<string, string[]> = {
     '/payments',
     '/expenses',
     '/reconciliation',
-    '/wholesale-pricing',
-    '/vendors',
   ],
 };
 

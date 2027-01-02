@@ -14,6 +14,8 @@ import {
   BarChart3,
   Settings,
   User,
+  Truck,
+  Tags,
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -32,6 +34,8 @@ const moreItems = [
   { href: '/inventory', icon: Boxes, label: 'Inventory' },
   { href: '/tasks', icon: CheckSquare, label: 'Tasks' },
   { href: '/analytics', icon: BarChart3, label: 'Reports' },
+  { href: '/vendors', icon: Truck, label: 'Vendors' },
+  { href: '/wholesale-pricing', icon: Tags, label: 'Wholesale' },
   { href: '/settings', icon: Settings, label: 'Settings' },
   { href: '/profile', icon: User, label: 'Profile' },
 ];

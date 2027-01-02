@@ -432,7 +432,10 @@ export default function PricingSection() {
         const packaging = costRules.packingCost, ads = withAds ? costRules.promoAdsCost : 0, returns = costRules.returnLoss;
         const promo = withAds && e.price ? Math.round(e.price * 0.05) : 0;
         const charge = platformCharges[String(e.platform || '').toLowerCase()] || {};
-        const estimatedFees = e.price !== null
+        // QA-18: blank/null charges = not configured, not a ₹0 estimate.
+        const chargesConfigured = ['commission', 'collectionFee', 'fixedFee', 'shippingFee']
+          .some((k) => charge[k] !== null && charge[k] !== undefined && charge[k] !== '');
+        const estimatedFees = e.price !== null && chargesConfigured
           ? Math.round(e.price * ((Number(charge.commission) || 0) + (Number(charge.collectionFee) || 0)) / 100 + (Number(charge.fixedFee) || 0) + (Number(charge.shippingFee) || 0)) : null;
         const feesShipping = e.price !== null && e.bank !== null
           ? Math.max(e.price - e.bank - promo, 0) : estimatedFees;
@@ -445,7 +448,7 @@ export default function PricingSection() {
           ['Ads', ads ? formatINR(ads) : '—'],
           ['Returns', formatINR(returns)],
           ['Promo (5%)', promo ? formatINR(promo) : '—'],
-          ['Platform Fees & Shipping (Settings estimate)', feesShipping !== null ? formatINR(feesShipping) : '—'],
+          ['Platform Fees & Shipping (Settings estimate)', feesShipping !== null ? formatINR(feesShipping) : 'Not configured in Settings'],
           ['Break-even Price (bank needed)', breakEven !== null ? formatINR(breakEven) : '—'],
           ['Settlement Price (Bank)', e.bank !== null ? formatINR(e.bank) : '—'],
           ['Margin on cost', e.margin !== null ? `${e.margin}%` : '—'],

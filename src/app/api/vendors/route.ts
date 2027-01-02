@@ -20,8 +20,14 @@ export async function GET(request: Request) {
             // Global Account Summary (Top Cards)
             sql`
                 SELECT 
-                    (SELECT COALESCE(SUM(COALESCE(NULLIF(total_amount, 0), quantity * cost_per_unit)), 0) FROM vendor_purchases WHERE account_id = ${accountId} AND is_deleted = false) as total_purchase_value,
-                    (SELECT COALESCE(SUM(amount), 0) FROM vendor_payments WHERE account_id = ${accountId} AND is_deleted = false) as total_paid_value
+                    -- QA-19: summary uses the same vendor scope as the rows
+                    -- below, so Total Due always equals the sum of vendor dues.
+                    (SELECT COALESCE(SUM(COALESCE(NULLIF(vp.total_amount, 0), vp.quantity * vp.cost_per_unit)), 0)
+                       FROM vendor_purchases vp JOIN vendors v ON v.id = vp.vendor_id
+                      WHERE vp.account_id = ${accountId} AND v.account_id = ${accountId} AND vp.is_deleted = false) as total_purchase_value,
+                    (SELECT COALESCE(SUM(vpay.amount), 0)
+                       FROM vendor_payments vpay JOIN vendors v ON v.id = vpay.vendor_id
+                      WHERE vpay.account_id = ${accountId} AND v.account_id = ${accountId} AND vpay.is_deleted = false) as total_paid_value
             `,
             // Per Vendor Detail
             sql`
